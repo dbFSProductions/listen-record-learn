@@ -567,3 +567,19 @@ the Worker passcode wording, the `Xerra/` Swift folder and the repo. *Xerra*
 stays the project's name for whoever works on it; *fin·o·lingo* is what the
 person using it sees. As with the icon, iOS keeps the name it took when the
 app was added — delete and re-add from Safari to see it.
+
+### v146 — the icons get new file names
+
+After v144/v145 deployed (Pages confirmed), the phone still showed the old
+icon on the home screen. The images had changed but their URLs had not, and
+three things can hand back an old image for an unchanged URL: Safari's HTTP
+cache (Pages sends ten minutes), iOS's own touch-icon cache, and an older
+service worker that precached `icons/apple-touch-icon.png` and serves it
+cache-first. So the icons were renamed — `crest-touch-180.png`,
+`crest-192.png`, `crest-512.png`, `crest-512-maskable.png` — and the
+`apple-touch-icon` link says `sizes="180x180"`. A new URL cannot be served
+from any of those caches.
+
+**If an icon changes again, change its file name too.** Re-adding to the home
+screen still has to be done after the new version has loaded in Safari
+(Settings → Version), not from the old home-screen app.

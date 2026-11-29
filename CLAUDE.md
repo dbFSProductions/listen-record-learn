@@ -324,7 +324,7 @@ state below changed, update this one.
 
 ## State
 
-- **v145 / `xerra-v145`** — `js/version.js` first, `sw.js` second.
+- **v146 / `xerra-v146`** — `js/version.js` first, `sw.js` second.
 - Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, About me, All Phrases; plus the Review strip, the Match strip, the
   streak, search, and the gear to Settings.
@@ -373,6 +373,8 @@ state below changed, update this one.
   crest on white. `notes/home-and-navigation.md`.
 - v145: the app's visible name (home screen, manifest, `<title>`) is
   fin·o·lingo; storage keys and cache names keep `xerra`.
+- v146: the icons renamed `crest-*.png` so no cache serves the old one; an
+  icon that changes gets a new file name.
 - Not built: shadowing along with continuous speech. Known small issue: a tap
   on Record in the drill before the model audio has finished loading is lost
   to the re-render that follows.
