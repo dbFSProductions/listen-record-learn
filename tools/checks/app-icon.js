@@ -11,6 +11,11 @@ const { ok, done } = tally("app-icon");
   const manifest = await page.evaluate(async () => (await fetch("manifest.webmanifest")).json());
   const icons = [{ src: touch, sizes: "180x180" }, ...manifest.icons];
   ok(icons.length === 4, "apple-touch-icon and three manifest icons");
+  // v145: the name under the icon is the wordmark, not Xerra.
+  const title = await page.getAttribute('meta[name="apple-mobile-web-app-title"]', "content");
+  ok(title === "fin·o·lingo", `home-screen title is fin·o·lingo (${title})`);
+  ok(manifest.short_name === "fin·o·lingo", `manifest short_name is fin·o·lingo (${manifest.short_name})`);
+  ok((await page.title()) === "fin·o·lingo", "document title is fin·o·lingo");
   for (const { src, sizes } of icons) {
     const got = await page.evaluate(async (src) => {
       const img = new Image(); img.src = src; await img.decode();

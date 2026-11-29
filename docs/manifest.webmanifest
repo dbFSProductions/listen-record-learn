@@ -1,6 +1,6 @@
 {
-  "name": "Xerra — Catalan pronunciation",
-  "short_name": "Xerra",
+  "name": "fin·o·lingo — Catalan pronunciation",
+  "short_name": "fin·o·lingo",
   "description": "Listen, record, compare. A Catalan pronunciation trainer built around your own phrases.",
   "start_url": "./index.html",
   "scope": "./",

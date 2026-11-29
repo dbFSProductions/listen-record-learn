@@ -265,7 +265,7 @@ export function renderSettings() {
       <button class="btn" id="s-update" style="width:100%;margin-top:10px">Check for an update</button>
     </div>
 
-    <p class="tiny muted center" style="margin-top:22px">Xerra · pronunciation drilling for ${esc(language.name)}</p>`;
+    <p class="tiny muted center" style="margin-top:22px">fin·o·lingo · pronunciation drilling for ${esc(language.name)}</p>`;
 
   wireDeckManager();
 

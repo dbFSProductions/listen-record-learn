@@ -4,8 +4,9 @@ A Catalan pronunciation trainer, used every day by one person on one iPhone.
 You hear a native model, record yourself, and the app shows where the two
 differ. Around that core it has grown a message reader, a rehearsal chat, a
 reader for podcasts, articles and books, grammar and vocabulary decks, and a
-streak. The repo, the `<title>` and the manifest say **Xerra**; the home screen
-says **fin·o·lingo**.
+streak. The repo and the code say **Xerra**; everything the user sees — the
+home header, the `<title>`, the manifest, the name under the home-screen icon —
+says **fin·o·lingo** (since v145). Storage keys and cache names keep `xerra`.
 
 `README.md` is for the person using the app. This file is for whoever is
 working on it. It is deliberately short: the rules, the map, and an index.
@@ -323,7 +324,7 @@ state below changed, update this one.
 
 ## State
 
-- **v144 / `xerra-v144`** — `js/version.js` first, `sw.js` second.
+- **v145 / `xerra-v145`** — `js/version.js` first, `sw.js` second.
 - Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, About me, All Phrases; plus the Review strip, the Match strip, the
   streak, search, and the gear to Settings.
@@ -370,6 +371,8 @@ state below changed, update this one.
   three decks, 33 cards, one rung off is near. `notes/grammar.md`.
 - v144: the home-screen icon (apple-touch-icon and the manifest's) is the
   crest on white. `notes/home-and-navigation.md`.
+- v145: the app's visible name (home screen, manifest, `<title>`) is
+  fin·o·lingo; storage keys and cache names keep `xerra`.
 - Not built: shadowing along with continuous speech. Known small issue: a tap
   on Record in the drill before the model audio has finished loading is lost
   to the re-render that follows.
