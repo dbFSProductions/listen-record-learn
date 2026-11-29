@@ -530,3 +530,24 @@ say the line."* Her 6 / 8 / 10 pairs did not come with it — not asked for.
 
 Asserted in `tools/checks/match-listen.js` against a fake Azure that writes
 down what it was asked to say.
+
+### v144 — the home-screen icon is the crest
+
+Added to the home screen, the app still showed Xerra's waveform tile. The four
+app icons are now made from `docs/icons/crest.png`: `apple-touch-icon.png`
+(180, the one iOS uses), `icon-192.png` and `icon-512.png` for the manifest,
+each with the crest at 94% on white; `icon-512-maskable.png` with it at 78% so
+it sits inside the maskable safe circle. White because it is the page ground
+the crest sits on in the header, and because the crest's own outer ring is a
+bright gradient band that reads as an edge only on a light ground. It is a
+square on purpose: iOS fills a transparent icon with black and rounds the
+corners itself.
+
+- The source is only 160px, so the 180 icon is a slight upscale and the 512s
+  are soft. Fine on a phone's home screen; a higher-resolution crest would fix
+  it if one turns up.
+- **iOS keeps the icon it took when the app was added.** The new one shows
+  only after the home-screen app is deleted and added again from Safari, once
+  v144 is loaded.
+- The name under the icon is still *Xerra* (`apple-mobile-web-app-title` and
+  the manifest's `short_name`). Renaming is a separate decision.
