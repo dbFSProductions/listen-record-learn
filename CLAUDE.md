@@ -258,6 +258,7 @@ dependency); `run.sh` sets `NODE_PATH` to the global npm root.
 - `phone-voice.js`: the phone voice marker, offline and with a clip.
 - `vocab-basics.js`: the days, months and numbers decks arrive and are queued.
 - `book-build.js`: Build over a pasted book page, against a stubbed Worker.
+- `app-icon.js`: the home-screen and manifest icons are the crest, square and opaque.
 - `review-ladder.js` plants attempt histories and reads `reviewOf` back:
   step back, rest, and the shuffled session. `review-fresh.js`: put aside,
   the top-up, the day's ten and *Review done for today*.
@@ -322,7 +323,7 @@ state below changed, update this one.
 
 ## State
 
-- **v143 / `xerra-v143`** — `js/version.js` first, `sw.js` second.
+- **v144 / `xerra-v144`** — `js/version.js` first, `sw.js` second.
 - Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, About me, All Phrases; plus the Review strip, the Match strip, the
   streak, search, and the gear to Settings.
@@ -367,6 +368,8 @@ state below changed, update this one.
   the drill's Listen button says *phone voice*; read-alouds toast it.
 - v143: Quant, the how-much scale (gens … moltíssim) on the Grammar gate —
   three decks, 33 cards, one rung off is near. `notes/grammar.md`.
+- v144: the home-screen icon (apple-touch-icon and the manifest's) is the
+  crest on white. `notes/home-and-navigation.md`.
 - Not built: shadowing along with continuous speech. Known small issue: a tap
   on Record in the drill before the model audio has finished loading is lost
   to the re-render that follows.
