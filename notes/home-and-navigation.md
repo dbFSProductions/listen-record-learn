@@ -551,3 +551,19 @@ corners itself.
   v144 is loaded.
 - The name under the icon is still *Xerra* (`apple-mobile-web-app-title` and
   the manifest's `short_name`). Renaming is a separate decision.
+
+### v145 — the app is called fin·o·lingo
+
+The name under the home-screen icon is now *fin·o·lingo*, the wordmark the
+home header has worn since the brand change: `apple-mobile-web-app-title`
+(what iOS prints), the manifest's `name` and `short_name`, the `<title>`, and
+the line at the foot of Settings. Eleven characters, short enough that iOS does
+not truncate it.
+
+Deliberately **not** renamed, because changing any of these loses data or
+breaks something: the `xerra.*` localStorage keys, the IndexedDB name, the
+service worker's `xerra-vNNN` cache names (Settings → Version compares them),
+the Worker passcode wording, the `Xerra/` Swift folder and the repo. *Xerra*
+stays the project's name for whoever works on it; *fin·o·lingo* is what the
+person using it sees. As with the icon, iOS keeps the name it took when the
+app was added — delete and re-add from Safari to see it.
