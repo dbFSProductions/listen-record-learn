@@ -10,6 +10,8 @@ const { ok, done } = tally("app-icon");
   const touch = await page.getAttribute('link[rel="apple-touch-icon"]', "href");
   const manifest = await page.evaluate(async () => (await fetch("manifest.webmanifest")).json());
   const icons = [{ src: touch, sizes: "180x180" }, ...manifest.icons];
+  // v146: new file names, so no cache on the phone can hand back the old bird.
+  ok(icons.every(({ src }) => /\/crest-/.test(src)), `icons are the crest-* files (${icons.map((i) => i.src)})`);
   ok(icons.length === 4, "apple-touch-icon and three manifest icons");
   // v145: the name under the icon is the wordmark, not Xerra.
   const title = await page.getAttribute('meta[name="apple-mobile-web-app-title"]', "content");

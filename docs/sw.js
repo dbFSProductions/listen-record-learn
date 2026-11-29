@@ -6,7 +6,7 @@
 
 // Bumped with VERSION in js/version.js — Settings shows the two side by side,
 // so forgetting one of them shows up as two different numbers on screen.
-const VERSION = "xerra-v145";
+const VERSION = "xerra-v146";
 const SHELL = [
   "./",
   "./index.html",
@@ -44,9 +44,9 @@ const SHELL = [
   "./js/version.js",
   "./js/voices.js",
   "./vendor/fonts/nunito-latin.woff2",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/apple-touch-icon.png",
+  "./icons/crest-192.png",
+  "./icons/crest-512.png",
+  "./icons/crest-touch-180.png",
   "./icons/crest.png",
 ];
 
