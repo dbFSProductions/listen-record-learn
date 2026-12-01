@@ -255,6 +255,7 @@ dependency); `run.sh` sets `NODE_PATH` to the global npm root.
 - `review-tasks.js` steers `Math.random` to ask a due card each of Review's
   three ways; `match.js` plays two rounds of Match.
 - `review-first.js`: seed cards queued to open Review.
+- `drill-dock.js`: Listen, Record, Next and the score stay on screen on a tall card.
 - `quant.js`: the how-much gate — the ladder, near and far verdicts.
 - `phone-voice.js`: the phone voice marker, offline and with a clip.
 - `vocab-basics.js`: the days, months and numbers decks arrive and are queued.
@@ -324,7 +325,7 @@ state below changed, update this one.
 
 ## State
 
-- **v147 / `xerra-v147`** — `js/version.js` first, `sw.js` second.
+- **v148 / `xerra-v148`** — `js/version.js` first, `sw.js` second.
 - Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, About me, All Phrases; plus the Review strip, the Match strip, the
   flame in the header, search, and the gear to Settings.
@@ -378,6 +379,9 @@ state below changed, update this one.
 - v147: the Review strip is always on home (with nothing due it offers the
   top-up: *Nothing due · 10 to keep your hand in*); the streak strip is gone,
   leaving the flame and count in the header.
+- v148: the drill's dock — Listen, Record and Next fixed to the foot of the
+  screen, the score above them after a go (not in road or quiet mode). The
+  phrases-ready line left home for Settings → Language. `notes/drill.md`.
 - Not built: shadowing along with continuous speech. Known small issue: a tap
   on Record in the drill before the model audio has finished loading is lost
   to the re-render that follows.

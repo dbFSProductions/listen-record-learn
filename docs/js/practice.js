@@ -232,7 +232,9 @@ export function renderPractice(section = null) {
   /* The home page leads with the brand rather than a Practice banner, as the
      sister apps do: the colla's crest and the wordmark, the gear beside them,
      and the language and its count on a quiet line underneath — the one thing
-     this app has to say at the top that the single-language forks don't. */
+     this app has to say at the top that the single-language forks don't.
+     v148: that line is gone — asked for, *"That number can just live in
+     settings"* — and the count is under Settings → Language. */
   const head = section
     ? pageHead(section, TILE_BY_KEY[section].title, sectionSub(), backLink())
     : `<header class="home-head">
@@ -245,9 +247,6 @@ export function renderPractice(section = null) {
            ${gearButton()}
          </div>
        </header>
-       <p class="muted section-intro">${esc(language.name)} · ${
-         library.drillable(settings.language).length
-       } phrases ready</p>
        ${dueStrip()}
        ${matchStrip()}`;
 

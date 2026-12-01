@@ -816,3 +816,37 @@ on a day with nothing due it read as gone.
 
 Asserted in `review-fresh.js` (nothing due: the strip offers ten) and
 `review-first.js` (a first install shows the top-up strip, nothing queued).
+
+## The dock: Listen, Record, Next and the score always on screen (v148)
+
+Reported with three screenshots: *"After I record a phrase it pushes the next
+button off the screen. The main three buttons I always want on screen are
+listen, record and next. And I want to see the score. Everything else is
+secondary."* A grammar verdict plus a card with a Listen-for note is taller
+than the phone before the score is reached, so no order of the page could
+keep all four in view.
+
+- **`.drill-dock`**, fixed to the foot of the drill: Listen (Show me during
+  a level-two question), the record button (70px, same ids, so
+  `toggleRecording` is untouched), Next / Done, and the record label under
+  them. Next is white before a go and green after.
+- **The score above them** once there is one: `scoreGlance()` in `score.js`
+  — a small dial and the verdict line, or *Scoring…*. Tapping it scrolls to
+  the full score card, which stays in the page with Word by word and
+  Compare.
+- **Slow and History stay in the page** where Listen was (`.drill-secondary`).
+  Everything else — context, replies, notes, the check, the ask box — is
+  where it was, scrolled to under the dock.
+- **Not in road mode** (already those four, bigger), **quiet mode** (no
+  Record) or **the shape gate** (its own screen); those keep the old layout,
+  including Next under the score.
+- The page is padded (`.view:has(.drill-dock)`) so its end clears the dock;
+  toasts sit above it; while an input or textarea has focus the dock is
+  hidden by CSS so iOS does not float it over the keyboard. `:has` needs iOS
+  15.4+.
+
+Asserted in `tools/checks/drill-dock.js` at 390×700 on a card made taller
+than two screens: Listen, Record, Next on screen before a go; score, Listen,
+Record, Next on screen after, and still when scrolled to the bottom; the
+page's end clears the dock; the score scrolls to the details; none in road
+or quiet mode. `drill.js` now asserts Next is in the dock.
