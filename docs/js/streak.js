@@ -85,33 +85,6 @@ export function flameButton() {
   </button>`;
 }
 
-/* The strip under the language line: today's minutes against the target,
-   and the week's seven dots. A white card with the flame's orange down its
-   side rather than another filled slab — the Review strip below it is teal
-   and the squares under that are the colour on this page. */
-export function streakStrip() {
-  const today = localDay();
-  const run = streak.current(today);
-  const minutes = Math.floor(streak.secondsOn(today) / 60);
-  const target = Math.round(DAY_DONE_SECONDS / 60);
-  const left = Math.max(1, Math.ceil((DAY_DONE_SECONDS - streak.secondsOn(today)) / 60));
-  const title = run.alive ? `${run.days} day${run.days === 1 ? "" : "s"} in a row` : "Start a streak today";
-  const sub = run.todayDone
-    ? `Today counts ✓ · ${minutes} min`
-    : run.alive
-    ? `${minutes} of ${target} min today · ${left} more to keep it`
-    : `${minutes} of ${target} min today`;
-  return `
-    <button class="streak-strip" data-open-streak="1" aria-label="Streak">
-      ${weekDots(streak.weekOf(today))}
-      <span class="streak-main">
-        <span class="streak-title">${esc(title)}</span>
-        <span class="streak-sub">${esc(sub)}</span>
-      </span>
-      <span class="streak-go">Streak ›</span>
-    </button>`;
-}
-
 /** Seven dots, Monday to Sunday: done, today, missed or still to come. */
 function weekDots(week, { labels = false } = {}) {
   const names = ["S", "M", "T", "W", "T", "F", "S"];

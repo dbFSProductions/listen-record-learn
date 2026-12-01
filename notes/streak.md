@@ -76,3 +76,12 @@ inside a drill with the `.drill-text` still on screen and a toast reading
 then reads a lit *2* and *Today counts ✓*; Settings carries the copy and a
 `[data-open-streak]`; export carries `streak`, import restores it, and a
 backup without one imports with a fresh record.
+
+## The strip is gone from home (v147)
+
+Asked with the Review strip's return: *"take the streak section out but just
+have that as the number and the flame at the top."* `streakStrip()` is
+removed; the header's flame and count (`flameButton`) stay and still open
+the streak page, which keeps the week's dots and minutes. Home now goes
+language line, Review, Match, tiles. Asserted in `review-first.js`: no
+`.streak-strip`, a `.head-flame` in the header.

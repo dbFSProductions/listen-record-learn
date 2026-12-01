@@ -799,3 +799,20 @@ cards falling due after a miss.
 
 Asserted in `tools/checks/review-fresh.js`: the done strip has no count and
 still has *Ten more*; the path node says done.
+
+## The strip is always there (v147)
+
+Reported: *"The review section has disappeared. Put it back where it was."*
+It had not been removed: since v135 it was absent whenever nothing was due
+or queued ("the top-up keeps a session fresh; it does not invent one"), and
+on a day with nothing due it read as gone.
+
+- **`reviewToday()` no longer returns early** when nothing is due or queued;
+  the session is then the top-up alone (met, then new). The strip reads
+  *Nothing due · 10 to keep your hand in* and Start deals that session. The
+  Practice path's Review node follows it.
+- Still absent only when the language has no cards to deal (Italian, fresh).
+- The done shape and every other wording are unchanged.
+
+Asserted in `review-fresh.js` (nothing due: the strip offers ten) and
+`review-first.js` (a first install shows the top-up strip, nothing queued).

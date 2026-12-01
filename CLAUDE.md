@@ -324,10 +324,10 @@ state below changed, update this one.
 
 ## State
 
-- **v146 / `xerra-v146`** — `js/version.js` first, `sw.js` second.
+- **v147 / `xerra-v147`** — `js/version.js` first, `sw.js` second.
 - Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, About me, All Phrases; plus the Review strip, the Match strip, the
-  streak, search, and the gear to Settings.
+  flame in the header, search, and the gear to Settings.
 - 573 seed phrases: 460 Catalan in forty-five decks, 113 Spanish in fourteen.
   Italian starts empty.
 - Azure (key on the phone) does voices, scoring and transcription. The Worker
@@ -375,6 +375,9 @@ state below changed, update this one.
   fin·o·lingo; storage keys and cache names keep `xerra`.
 - v146: the icons renamed `crest-*.png` so no cache serves the old one; an
   icon that changes gets a new file name.
+- v147: the Review strip is always on home (with nothing due it offers the
+  top-up: *Nothing due · 10 to keep your hand in*); the streak strip is gone,
+  leaving the flame and count in the header.
 - Not built: shadowing along with continuous speech. Known small issue: a tap
   on Record in the drill before the model audio has finished loading is lost
   to the re-render that follows.

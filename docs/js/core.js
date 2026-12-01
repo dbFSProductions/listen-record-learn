@@ -275,8 +275,10 @@ export function reviewToday() {
   const doneToday = library.reviewedToday(settings.language);
   const done = doneToday >= REVIEW_CAP;
   const cap = done ? REVIEW_CAP : REVIEW_CAP - doneToday;
-  const empty = { due, cards: [], session: 0, first: 0, firstDeck: null, dueIn: 0, fresh: 0, rest: 0, doneToday, done };
-  if (!due.length && !queued.length) return empty;
+  /* No early return when nothing is due (v147): the strip is always on the
+     home page, and with nothing due or queued its session is the top-up
+     alone — cards met and not yet due, then new ones. Reported: *"The review
+     section has disappeared. Put it back where it was."* */
   const cards = library.reviewSession(settings.language, cap);
   const queuedIds = new Set(queued.slice(0, cap).map((p) => p.id));
   const dueLeft = due.filter((p) => !queuedIds.has(p.id));
