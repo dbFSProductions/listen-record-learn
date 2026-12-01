@@ -143,9 +143,10 @@ const { ok, done } = tally("review-fresh");
   ok(g.met.every((id) => top.slice(3, 8).includes(id)), "then the five already met");
   ok(top.slice(8).every((id) => !g.due.includes(id) && !g.met.includes(id)), "then two never tried");
 
-  // 5. Nothing due, no strip: the top-up keeps a session fresh, it does not invent one.
+  // 5. Nothing due: the strip stays (v147) and offers the top-up alone.
   await plant(0, 4);
-  ok(!(await page.$("[data-review]")), "nothing due and nothing done: no strip");
+  const idle = ((await page.textContent("[data-review]")) || "").replace(/\s+/g, " ").trim();
+  ok(/Nothing due · 10 to keep your hand in/.test(idle), `nothing due and nothing done: the strip offers ten ("${idle}")`);
 
   // 6. What is put aside rides in a backup.
   const round = await page.evaluate(async () => {

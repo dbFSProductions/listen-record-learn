@@ -14,7 +14,7 @@ import { bookList } from "./books.js";
 import { loadPhrase } from "./drill.js";
 import { isMessage } from "./message.js";
 import { editPhrase, showPhrase } from "./phrase.js";
-import { flameButton, streakStrip } from "./streak.js";
+import { flameButton } from "./streak.js";
 import { matchLanguageName, matchPool } from "./match.js";
 
 // ---------------------------------------------------------------- practice
@@ -248,7 +248,6 @@ export function renderPractice(section = null) {
        <p class="muted section-intro">${esc(language.name)} · ${
          library.drillable(settings.language).length
        } phrases ready</p>
-       ${streakStrip()}
        ${dueStrip()}
        ${matchStrip()}`;
 
@@ -326,13 +325,17 @@ export function renderPractice(section = null) {
        backlog is a quieter clause after it. "90 phrases due today" over a
        button that drills a session was the number the phone reported as too
        many, and it was never the number being asked of anyone. */
+    /* Nothing due and nothing queued: the strip stays (v147) and offers the
+       top-up on its own, in the same slab, so Review is always where it was. */
     return `
       <button class="due-strip" data-review="1">
         <span class="due-mark" aria-hidden="true">${CLOCK_SVG}</span>
         <span class="due-main">
           <span class="due-title">Review</span>
           <span class="due-sub">${
-            first || fresh
+            !first && !dueIn
+              ? `Nothing due · ${session} to keep your hand in`
+              : first || fresh
               ? parts.join(" + ")
               : `${session} phrase${session === 1 ? "" : "s"} to review today`
           }${rest ? ` · ${rest} more waiting` : ""}</span>
@@ -466,8 +469,8 @@ export function renderPractice(section = null) {
           ${
             /* What has come round for review, as the first node of the last
                unit: the path is where you go to practise, and the review is
-               the practice that is actually owed today. Absent when nothing
-               is due, like the strip on the home page. */
+               the practice that is actually owed today. Shown whenever the
+               home strip is (v147: always, unless the language has no cards). */
             due
               ? `<div class="node-slot" style="--offset:${favourites.length ? 1 : 0}">
                    <button class="node open" data-deck="${REVIEW_DECK}" style="--node:var(--teal);--node-dark:var(--teal-dark)" aria-label="${reviewDone ? "Review ten more" : "Review what is due"}">

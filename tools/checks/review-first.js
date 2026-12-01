@@ -19,7 +19,11 @@ const { ok, done } = tally("review-first");
   }, [fn.toString(), arg]);
 
   ok((await lib(({ library }) => library.first.length)) === 0, "a first install queues nothing");
-  ok(!(await page.$("[data-review]")), "and shows no Review strip");
+  const firstStrip = (await page.textContent("[data-review]")).replace(/\s+/g, " ").trim();
+  ok(/Nothing due · 10 to keep your hand in/.test(firstStrip) && !/new from/.test(firstStrip),
+    `and the Review strip offers the top-up, nothing queued ("${firstStrip}")`);
+  ok(!(await page.$(".streak-strip")), "no streak strip on the home page");
+  ok(await page.$(".home-head .head-flame"), "the flame and its number are in the header");
 
   // A phone from before v136: everything but Nadal installed and offered.
   await page.evaluate(() => {
