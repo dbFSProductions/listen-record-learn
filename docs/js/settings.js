@@ -104,7 +104,7 @@ export function renderSettings() {
             .map(([code, l]) => `<option value="${code}" ${code === settings.language ? "selected" : ""}>${esc(l.name)}</option>`)
             .join("")}
         </select></label>
-      <p class="tiny muted" style="margin:0">Phrases are stored per language, so switching keeps both sets intact.</p>
+      <p class="tiny muted" style="margin:0" id="s-phrase-count">${library.drillable(settings.language).length} phrases ready in ${esc(language.name)}. Phrases are stored per language, so switching keeps both sets intact.</p>
     </div>
 
     ${deckManagerPanel()}

@@ -583,3 +583,10 @@ from any of those caches.
 **If an icon changes again, change its file name too.** Re-adding to the home
 screen still has to be done after the new version has loaded in Safari
 (Settings → Version), not from the old home-screen app.
+
+### v148 — the language line goes to Settings
+
+*"You can remove the text that says how many phrases ready. That number can
+just live in settings."* The *Català · 460 phrases ready* line under the
+header is gone; Settings → Language says *N phrases ready in Català* above
+the per-language note. Home is now header, Review, Match, tiles.

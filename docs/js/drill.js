@@ -16,7 +16,7 @@ import { editPhrase, showHistory } from "./phrase.js";
 import { pictureBlock, wirePicture } from "./pictures.js";
 import { finishLesson } from "./practice.js";
 import { fetchReplies, repliesBlock, wireReplies } from "./replies.js";
-import { drawCanvases, renderComparison, wireComparison } from "./score.js";
+import { drawCanvases, renderComparison, scoreGlance, wireComparison } from "./score.js";
 import { canSpeak, noVoice, sayAloud } from "./voices.js";
 
 // ------------------------------------------------------------------- drill
@@ -466,7 +466,19 @@ export function renderDrill() {
      Reported as *"I'm sure at some point we put the next button above the
      compare section"*. Before an attempt and in road mode (no Compare) it
      stays where it was. */
-  const nextUnderScore = Boolean(attempt) && !road;
+  /* The dock (v148): Listen, Record and Next pinned to the foot of the
+     screen, and the score just above them once there is one. Reported with
+     three screenshots: *"After I record a phrase it pushes the next button
+     off the screen. The main three buttons I always want on screen are
+     listen, record and next. And I want to see the score. Everything else is
+     secondary."* A grammar verdict and a card with a Listen-for note are
+     taller than the phone before the score is reached, so no order of the
+     page could keep all four in view; pinning them does. Slow and History
+     stay in the page where Listen was. Not in road mode (its screen is
+     already those four, bigger), quiet mode (there is no Record) or on the
+     shape gate (a whole screen of its own). */
+  const docked = !road && !quiet && !gating;
+  const nextUnderScore = Boolean(attempt) && !road && !docked;
   const nextRow = `
     <div class="btn-row drill-next" style="margin:18px 0 ${nextUnderScore ? "14px" : "0"}">
       ${
@@ -568,7 +580,16 @@ export function renderDrill() {
     ${road ? "" : drillPicture(phrase, questioned)}
 
     ${
-      asking
+      docked
+        ? `<div class="btn-row drill-secondary">
+             ${asking ? "" : `<button class="btn" id="slow">Slow</button>`}
+             <button class="btn" id="history">History</button>
+           </div>${
+             echoing
+               ? `<p class="center" style="margin:10px 0 0"><button class="link" id="echo-show">Show the phrase</button></p>`
+               : ""
+           }`
+        : asking
         ? `<button class="btn" id="show-me" style="width:100%">Show me</button>`
         : `<div class="btn-row">
              <button class="btn btn-primary${phoneVoice ? " btn-tagged" : ""}" id="listen">Listen${phoneVoice ? `<span class="phone-voice-tag">phone voice</span>` : ""}</button>
@@ -613,6 +634,8 @@ export function renderDrill() {
         ? typing
           ? typeBox(phrase, asking)
           : typedVerdict()
+        : docked
+        ? ""
         : `<div class="record-wrap">
       <button class="record" id="record" aria-label="Record">
         <span class="record-ring" id="ring"></span>
@@ -638,7 +661,7 @@ export function renderDrill() {
         : ""
     }
 
-    ${nextUnderScore ? "" : nextRow}
+    ${nextUnderScore || docked ? "" : nextRow}
 
     ${road ? "" : drillContext(phrase, questioned)}
     ${road ? "" : drillReplies(phrase, questioned)}
@@ -652,7 +675,39 @@ export function renderDrill() {
          would be a way round the question. Road mode takes it too — it is a
          text box, and it prints the phrase in the answer. */
       settings.hasAssistant && !questioned && !road ? `<section id="drill-chat" hidden></section>` : ""
-    }`;
+    }
+    ${docked ? drillDock() : ""}`;
+
+  /* Fixed to the foot of the screen; the page is padded to clear it. In a
+     level-two question Show me takes Listen's place, as it does in the page. */
+  function drillDock() {
+    const last = state.index >= state.queue.length - 1;
+    return `
+      <div class="drill-dock">
+        ${scoreGlance(attempt)}
+        <div class="dock-row">
+          ${
+            asking
+              ? `<button class="btn" id="show-me">Show me</button>`
+              : `<button class="btn btn-primary${phoneVoice ? " btn-tagged" : ""}" id="listen">Listen${
+                  phoneVoice ? `<span class="phone-voice-tag">phone voice</span>` : ""
+                }</button>`
+          }
+          <button class="record" id="record" aria-label="Record">
+            <span class="record-ring" id="ring"></span>
+            <svg viewBox="0 0 24 24" id="record-icon"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a7 7 0 0 1-14 0" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 18v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+          ${
+            last
+              ? `<button class="btn ${attempt ? "btn-primary" : ""}" id="done">Done ✓</button>`
+              : `<button class="btn ${attempt ? "btn-primary" : ""}" id="next">Next ›</button>`
+          }
+        </div>
+        <p class="tiny muted dock-label" id="record-label">${
+          asking ? `Tap, say it in ${esc(language)}, tap again` : "Tap, say it, tap again"
+        }</p>
+      </div>`;
+  }
 
   view.innerHTML = topbar + body;
   view.classList.toggle("road", road);
@@ -671,6 +726,9 @@ export function renderDrill() {
   document.getElementById("listen")?.addEventListener("click", () => playModel(1));
   document.getElementById("slow")?.addEventListener("click", () => playModel(settings.slowRate));
   document.getElementById("record")?.addEventListener("click", toggleRecording);
+  document.getElementById("dock-score")?.addEventListener("click", () => {
+    document.getElementById("comparison")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   /* The picture, asked for rather than shown. Re-rendering is safe here for the
      same reason it is safe on the shape gate: while the question is standing
      there is no attempt on the screen for a render() to throw away. */

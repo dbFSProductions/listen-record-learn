@@ -163,22 +163,43 @@ export function scoreDial(score) {
     </div>`;
 }
 
+/* The score at a glance, for the drill's dock (v148): the number on a small
+   dial and the verdict's one line, pinned above Listen, Record and Next so
+   it is on screen after every go however long the card above it is. The
+   full card — weakest word, Word by word — stays in the page. Bare in road
+   mode's sense when the phrase is still withheld: the verdict never spells it. */
+export function scoreGlance(attempt) {
+  if (!attempt) return "";
+  if (state.scoringNow) return `<div class="dock-score" id="dock-score"><span class="spinner"></span><span class="dock-verdict">Scoring…</span></div>`;
+  const score = attemptScore(attempt);
+  if (score == null) return "";
+  return `
+    <button class="dock-score" id="dock-score" aria-label="Score ${Math.round(score)}: see the details">
+      ${scoreDial(score)}
+      <span class="dock-verdict">${verdictFor(score)}</span>
+      <span class="dock-more" aria-hidden="true">›</span>
+    </button>`;
+}
+
+function verdictFor(score) {
+  return score >= 95
+    ? "Every word landed. Say it just like that."
+    : score >= GOOD
+    ? "Solid — even your weakest word is close."
+    : score >= OK
+    ? "Understandable. The tinted words are what's holding it back."
+    : score >= 55
+    ? "Some of it landed. Play the model again and copy the rhythm."
+    : "Not there yet. Slow it down and go word by word.";
+}
+
 function renderScore(attempt, bare = false) {
   const score = attemptScore(attempt);
 
   /* The dial is the weakest word, so the verdict talks about that rather than
      about the phrase as a whole — "90" now means every single word cleared 90,
      which is a much harder thing to have done. */
-  const verdict =
-    score >= 95
-      ? "Every word landed. Say it just like that."
-      : score >= GOOD
-      ? "Solid — even your weakest word is close."
-      : score >= OK
-      ? "Understandable. The tinted words are what's holding it back."
-      : score >= 55
-      ? "Some of it landed. Play the model again and copy the rhythm."
-      : "Not there yet. Slow it down and go word by word.";
+  const verdict = verdictFor(score);
 
   /* Bare: the number and the sentence, and nothing that spells the phrase.
      The word chips, the weakest-word line and "Heard:" all print what you were
