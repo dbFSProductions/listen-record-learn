@@ -850,3 +850,34 @@ than two screens: Listen, Record, Next on screen before a go; score, Listen,
 Record, Next on screen after, and still when scrolled to the bottom; the
 page's end clears the dock; the score scrolls to the details; none in road
 or quiet mode. `drill.js` now asserts Next is in the dock.
+
+## The dock made one slim row (v149)
+
+v148's dock was reported from the phone (dark mode, a *divuit* card) as
+*"This isn't ideal"*: the score was printed twice — the glance in the dock
+and the card in the page, same number, same sentence — the dock with its
+score line and hint took over a quarter of the screen and cut the page's
+score card in half, and Listen, Record and Next were all green.
+
+- **One row.** Before a go: Listen · Record · Next. After a go: a 46px dial
+  at the left (`scoreGlance`, number and arc only), then the three. The
+  verdict sentence is printed once, in the page's score card. Tapping the
+  dial still scrolls to it; while scoring the slot is a spinner.
+- **No *Tap, say it, tap again*.** `#record-label` stays (toggleRecording
+  writes *Recording… 2.1s*, *Working on it…*, *Too short — try again* to it
+  without a null check) but is empty and hidden at rest, and shows as a
+  line just above the row when it has something to say.
+- **One filled button after a go: Next.** Listen goes to green lettering on
+  an outline — still the model waveform's colour, which is why it was the
+  primary — and Record is the circle it always was. Before a go Next is
+  white.
+- Record is 60px in the dock; page padding and the toast offset are 100px
+  plus the safe area.
+- Considered and dropped: the score at the top of the page after a go. If
+  you had scrolled down to read the note or the replies before recording,
+  the top is off screen; only the dock is certain to be seen.
+
+`drill-dock.js` asserts the dock is under 15% of a 700px screen, the verdict
+appears once, Next is the only `.btn-primary` in the dock after a go, the
+label is hidden at rest and shows the timer while recording, and keeps a
+dark-mode screenshot.

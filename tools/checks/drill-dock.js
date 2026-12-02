@@ -1,4 +1,4 @@
-// The drill's dock (v148): Listen, Record and Next pinned to the foot of the
+// The drill's dock (v148; one slim row since v149): Listen, Record and Next pinned to the foot of the
 // screen, and the score above them after a go, on a card taller than the
 // phone. Not in road or quiet mode. Set SHOTS to keep screenshots.
 const { open, stubWorker, fakeAzure, tally } = require("./lib.js");
@@ -37,15 +37,26 @@ const { ok, done } = tally("drill-dock");
   ok(await page.$(".drill-secondary #slow") && (await page.$(".drill-secondary #history")), "Slow and History stay in the page");
   ok(!(await page.$(".record-wrap")), "no second record button in the page");
 
+  ok(await page.$eval("#record-label", (el) => el.textContent === "" && getComputedStyle(el).display === "none"),
+    "no hint under Record at rest");
   await page.click("#record");
   await page.waitForSelector("#record.recording");
   await page.waitForTimeout(700);
+  ok(/Recording…/.test(await page.textContent("#record-label")) && (await inView("#record-label")), "recording shows its timer above the row");
   await page.click("#record");
   await page.waitForSelector("#dock-score .dial-value");
   ok(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight * 1.5), "the page is much taller than the screen");
   for (const sel of ["#dock-score", "#listen", "#record", "#next"]) ok(await inView(sel), `after a go: ${sel} is on screen`);
   ok((await page.textContent("#dock-score .dial-value")).trim() === "95", "the dock shows the score");
+  const dockH = await page.$eval(".drill-dock", (el) => el.getBoundingClientRect().height);
+  ok(dockH < 700 * 0.15, `the dock is one slim row (${Math.round(dockH)}px)`);
+  ok(await page.evaluate(() => (document.body.innerText.match(/Every word landed/g) || []).length === 1), "the verdict is printed once");
+  ok(await page.evaluate(() => [...document.querySelectorAll(".drill-dock .btn-primary")].map((b) => b.id).join() === "next"),
+    "after a go Next is the one filled button");
   await shot("drill-dock-after");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await shot("drill-dock-after-dark");
+  await page.emulateMedia({ colorScheme: "light" });
 
   // Scrolled to the very bottom, the last of the page clears the dock.
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
