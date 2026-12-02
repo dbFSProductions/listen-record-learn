@@ -679,17 +679,23 @@ export function renderDrill() {
     ${docked ? drillDock() : ""}`;
 
   /* Fixed to the foot of the screen; the page is padded to clear it. In a
-     level-two question Show me takes Listen's place, as it does in the page. */
+     level-two question Show me takes Listen's place, as it does in the page.
+     v149: one slim row. After a go the score is a small dial at its left —
+     the number only, the verdict stays once in the page's score card — and
+     Next is the one filled button. The record label is empty at rest (no
+     *Tap, say it, tap again*) and shows above the row only while recording
+     or after a failed take; toggleRecording writes to it, so it must exist. */
   function drillDock() {
     const last = state.index >= state.queue.length - 1;
     return `
       <div class="drill-dock">
-        ${scoreGlance(attempt)}
-        <div class="dock-row">
+        <p class="tiny dock-label" id="record-label"></p>
+        <div class="dock-row ${attempt ? "has-score" : ""}">
+          ${scoreGlance(attempt)}
           ${
             asking
               ? `<button class="btn" id="show-me">Show me</button>`
-              : `<button class="btn btn-primary${phoneVoice ? " btn-tagged" : ""}" id="listen">Listen${
+              : `<button class="btn ${attempt ? "btn-listen-after" : "btn-primary"}${phoneVoice ? " btn-tagged" : ""}" id="listen">Listen${
                   phoneVoice ? `<span class="phone-voice-tag">phone voice</span>` : ""
                 }</button>`
           }
@@ -703,9 +709,6 @@ export function renderDrill() {
               : `<button class="btn ${attempt ? "btn-primary" : ""}" id="next">Next ›</button>`
           }
         </div>
-        <p class="tiny muted dock-label" id="record-label">${
-          asking ? `Tap, say it in ${esc(language)}, tap again` : "Tap, say it, tap again"
-        }</p>
       </div>`;
   }
 

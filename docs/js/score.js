@@ -163,22 +163,17 @@ export function scoreDial(score) {
     </div>`;
 }
 
-/* The score at a glance, for the drill's dock (v148): the number on a small
-   dial and the verdict's one line, pinned above Listen, Record and Next so
-   it is on screen after every go however long the card above it is. The
-   full card — weakest word, Word by word — stays in the page. Bare in road
-   mode's sense when the phrase is still withheld: the verdict never spells it. */
+/* The score at a glance, for the drill's dock: a small dial, the number
+   and its arc and nothing else, at the left of the Listen / Record / Next
+   row. v148 had the verdict sentence beside it too, which printed the score
+   twice and made the dock a quarter of the screen (v149). Tapping it goes
+   to the full score card in the page. */
 export function scoreGlance(attempt) {
   if (!attempt) return "";
-  if (state.scoringNow) return `<div class="dock-score" id="dock-score"><span class="spinner"></span><span class="dock-verdict">Scoring…</span></div>`;
+  if (state.scoringNow) return `<div class="dock-score" id="dock-score" aria-label="Scoring"><span class="spinner"></span></div>`;
   const score = attemptScore(attempt);
   if (score == null) return "";
-  return `
-    <button class="dock-score" id="dock-score" aria-label="Score ${Math.round(score)}: see the details">
-      ${scoreDial(score)}
-      <span class="dock-verdict">${verdictFor(score)}</span>
-      <span class="dock-more" aria-hidden="true">›</span>
-    </button>`;
+  return `<button class="dock-score" id="dock-score" aria-label="Score ${Math.round(score)}: see the details">${scoreDial(score)}</button>`;
 }
 
 function verdictFor(score) {
