@@ -33,7 +33,18 @@ const { ok, done } = tally("drill-dock");
   await page.waitForSelector(".drill-text");
   await page.waitForTimeout(1200);
 
-  for (const sel of ["#listen", "#record", "#next"]) ok(await inView(sel), `before a go: ${sel} is on screen`);
+  for (const sel of ["#dock-score", "#listen", "#record", "#next"]) ok(await inView(sel), `before a go: ${sel} is on screen`);
+  ok((await page.textContent("#dock-score .dial-value")).trim() === "", "before a go the score circle is there, empty");
+  const boxes = () => page.evaluate(() => ["#dock-score", "#listen", "#record", "#next"].map((sel) => {
+    const r = document.querySelector(sel).getBoundingClientRect();
+    return [Math.round(r.left), Math.round(r.width)];
+  }));
+  const same = (a, b) => a.every(([l, w], i) => Math.abs(l - b[i][0]) <= 1 && Math.abs(w - b[i][1]) <= 1);
+  const before = await boxes();
+  await shot("drill-dock-before");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await shot("drill-dock-before-dark");
+  await page.emulateMedia({ colorScheme: "light" });
   ok(await page.$(".drill-secondary #slow") && (await page.$(".drill-secondary #history")), "Slow and History stay in the page");
   ok(!(await page.$(".record-wrap")), "no second record button in the page");
 
@@ -44,10 +55,11 @@ const { ok, done } = tally("drill-dock");
   await page.waitForTimeout(700);
   ok(/Recording…/.test(await page.textContent("#record-label")) && (await inView("#record-label")), "recording shows its timer above the row");
   await page.click("#record");
-  await page.waitForSelector("#dock-score .dial-value");
+  await page.waitForSelector("button#dock-score");
   ok(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight * 1.5), "the page is much taller than the screen");
   for (const sel of ["#dock-score", "#listen", "#record", "#next"]) ok(await inView(sel), `after a go: ${sel} is on screen`);
   ok((await page.textContent("#dock-score .dial-value")).trim() === "95", "the dock shows the score");
+  ok(same(before, await boxes()), "nothing in the row moves when the score arrives");
   const dockH = await page.$eval(".drill-dock", (el) => el.getBoundingClientRect().height);
   ok(dockH < 700 * 0.15, `the dock is one slim row (${Math.round(dockH)}px)`);
   ok(await page.evaluate(() => (document.body.innerText.match(/Every word landed/g) || []).length === 1), "the verdict is printed once");
@@ -76,7 +88,23 @@ const { ok, done } = tally("drill-dock");
   await page.click("#next");
   await page.waitForFunction(() => /2\/15/.test(document.querySelector(".progress-pill")?.textContent ?? ""));
   await page.waitForSelector(".drill-dock #record");
-  ok(!(await page.$("#dock-score")), "a new card starts without a score");
+  ok((await page.$("#dock-score.empty")) && (await page.textContent("#dock-score .dial-value")).trim() === "",
+    "a new card starts with the circle empty again");
+  ok(same(before, await boxes()), "and the row is where it was");
+
+  // A go that cannot be scored (the scorer fails) keeps the empty circle in place.
+  await page.waitForTimeout(1200);
+  await page.evaluate(async () => {
+    const { scoring } = await import("/js/speech.js");
+    scoring.score = async () => { scoring.lastError = "Scoring failed in the check."; return null; };
+  });
+  await page.click("#record");
+  await page.waitForSelector("#record.recording");
+  await page.waitForTimeout(700);
+  await page.click("#record");
+  await page.waitForSelector("#comparison .notice.bad");
+  ok(await page.$("#dock-score.empty"), "an unscored go keeps the empty circle");
+  ok(same(before, await boxes()), "and nothing moves");
 
   await page.click("#road-toggle");
   ok(!(await page.$(".drill-dock")) && (await page.$(".record-wrap #record")), "road mode keeps its own layout");

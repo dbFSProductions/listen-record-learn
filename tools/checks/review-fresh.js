@@ -127,7 +127,7 @@ const { ok, done } = tally("review-fresh");
   await page.waitForSelector("#record.recording");
   await page.waitForTimeout(500);
   await page.click("#record");
-  await page.waitForSelector(".dial-value");
+  await page.waitForSelector("#comparison .dial-value");
   ok(!(await page.evaluate(async (id) => (await import("/js/store.js")).library.isAside(id), said)), "and taken back out when it is said");
   ok(!(await dueNow()).includes(said), "said today, it is not due again today");
   await home();

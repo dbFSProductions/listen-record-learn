@@ -21,7 +21,7 @@ const { ok, done } = tally("drill");
     const before = (await attempts()).length;
     await page.click("#record");
     await page.waitForFunction((n) => JSON.parse(localStorage.getItem("xerra.attempts") || "[]").length > n, before);
-    await page.waitForSelector(".dial-value");
+    await page.waitForSelector("#comparison .dial-value");
   };
 
   await page.click('[data-section="phrases"]');
@@ -34,7 +34,7 @@ const { ok, done } = tally("drill");
   ok(!(await page.$("#compare-details")), "no comparison before an attempt");
 
   await go();
-  ok((await page.textContent(".dial-value")).trim() === "95", "the dial is the weakest word");
+  ok((await page.textContent("#comparison .dial-value")).trim() === "95", "the dial is the weakest word");
   ok((await page.$("#word-details")) && (await page.$("#compare-details")), "Word by word and Compare are offered");
   ok(await page.$eval("#compare-details", (d) => !d.open), "Compare is shut by default");
   ok(await page.evaluate(() => {
@@ -68,9 +68,9 @@ const { ok, done } = tally("drill");
   // A low score names the weak word; road mode keeps the dial and drops the chips.
   await page.evaluate(() => { window.__sdk.score = 61; });
   await go();
-  ok((await page.textContent(".dial-value")).trim() === "61", "a low go reads low");
+  ok((await page.textContent("#comparison .dial-value")).trim() === "61", "a low go reads low");
   await page.click("#road-toggle");
-  ok((await page.$(".dial-value")) && !(await page.$(".chip")) && !(await page.$(".drill-text")), "road mode: the dial, no chips, no phrase");
+  ok((await page.$("#comparison .dial-value")) && !(await page.$(".chip")) && !(await page.$(".drill-text")), "road mode: the dial, no chips, no phrase");
 
   await done(browser, errors);
 })().catch((error) => { console.log("drill: crashed —", error.message.split("\n").slice(0, 3).join(" ")); process.exit(1); });

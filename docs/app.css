@@ -2650,8 +2650,7 @@ body:has(.drill-dock) .toast { bottom: calc(env(safe-area-inset-bottom) + 100px)
 body:has(input:focus, textarea:focus) .drill-dock { display: none; }
 body:has(input:focus, textarea:focus) .view:has(.drill-dock) { padding-bottom: 24px; }
 
-.dock-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
-.dock-row.has-score { grid-template-columns: auto 1fr auto 1fr; gap: 10px; }
+.dock-row { display: grid; grid-template-columns: auto 1fr auto 1fr; align-items: center; gap: 10px; }
 .dock-row .btn { width: 100%; padding-left: 8px; padding-right: 8px; }
 .drill-dock .record { width: 60px; height: 60px; box-shadow: 0 4px 0 var(--green-dark); }
 .drill-dock .record.recording { box-shadow: 0 4px 0 var(--red-dark); }
@@ -2672,8 +2671,15 @@ body:has(input:focus, textarea:focus) .view:has(.drill-dock) { padding-bottom: 2
   color: var(--text); font: inherit; cursor: pointer;
 }
 div.dock-score { cursor: default; }
+.dock-score .spinner { width: 16px; height: 16px; }
+/* The arc fills in once when a score arrives; it starts from empty. */
+.dock-arc.fill { animation: dock-fill 0.7s ease-out; }
+@keyframes dock-fill { from { stroke-dashoffset: var(--c); } }
+@media (prefers-reduced-motion: reduce) { .dock-arc.fill { animation: none; } }
 .dock-score .dial { width: 46px; height: 46px; }
 .dock-score .dial-value { font-size: 0.95rem; }
+/* The empty ring has to read as a place the score will go, on white too. */
+.dock-score .dial circle:first-child { stroke: var(--text-3); opacity: 0.55; }
 
 /* Listen after a go: still the model's green, as lettering, so Next is the
    one filled button — the thing to do now. */
