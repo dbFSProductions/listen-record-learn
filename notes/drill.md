@@ -881,3 +881,35 @@ score card in half, and Listen, Record and Next were all green.
 appears once, Next is the only `.btn-primary` in the dock after a go, the
 label is hidden at rest and shows the timer while recording, and keeps a
 dark-mode screenshot.
+
+## The score circle is always there (v150)
+
+Asked from the phone: *"I like the score at the bottom in line with the
+listen button but feel like the circle should always be there.
+ScoreCircle-button-mic-button. Then the score fills out after I record
+rather than everything moving across as the score appears."* In v149 the
+dial slot only existed once there was a score, so Listen, Record and Next
+jumped right when it arrived.
+
+- **`scoreGlance` always returns the 46px slot**: an empty ring (no arc, no
+  number, `div.empty`, "No score yet") before a go *and* after a go with no
+  score (no key, a failed scoring) — the second is the easy one to miss;
+  the spinner while scoring; the dial after. `.dock-row` is always
+  `auto 1fr auto 1fr`; `has-score` is gone.
+- **The arc fills in** with a keyframe on `stroke-dashoffset` (from the full
+  circumference to the score), because `render()` rebuilds the dock and a
+  transition would never run. Once per attempt (`state.dockFilled` holds the
+  attempt id), so a later re-render (Show meaning, the picture) does not
+  replay it. Off under `prefers-reduced-motion`.
+- The empty ring's track is `--text-3` at 55%: `--surface-2` and `--line`
+  are nearly white and the slot vanished in light mode.
+- Dark mode was asked about at the same time: the app has no theme of its
+  own and follows the phone's Appearance (`prefers-color-scheme`); nothing
+  in v147–v150 changed that.
+
+`drill-dock.js`: the circle is there and empty before a go; the left edge
+and width of the circle, Listen, Record and Next are unchanged (±1px) when
+the score arrives, on the next card, and after a go whose scoring fails;
+light and dark screenshots before and after. `drill.js` and
+`review-fresh.js` wait on `#comparison .dial-value`, since the dock's empty
+dial now matches a bare `.dial-value` before any go.

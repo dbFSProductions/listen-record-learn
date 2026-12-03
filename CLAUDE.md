@@ -325,7 +325,7 @@ state below changed, update this one.
 
 ## State
 
-- **v149 / `xerra-v149`** — `js/version.js` first, `sw.js` second.
+- **v150 / `xerra-v150`** — `js/version.js` first, `sw.js` second.
 - Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, About me, All Phrases; plus the Review strip, the Match strip, the
   flame in the header, search, and the gear to Settings.
@@ -384,6 +384,8 @@ state below changed, update this one.
   phrases-ready line left home for Settings → Language. `notes/drill.md`.
 - v149: the dock is one slim row — after a go a small score dial at its
   left, the verdict only in the page, Next the one filled button, no hint.
+- v150: the score circle is always in the dock (empty until scored, then
+  its arc fills), so the row never shifts.
 - Not built: shadowing along with continuous speech. Known small issue: a tap
   on Record in the drill before the model audio has finished loading is lost
   to the re-render that follows.

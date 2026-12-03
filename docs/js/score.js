@@ -163,17 +163,35 @@ export function scoreDial(score) {
     </div>`;
 }
 
-/* The score at a glance, for the drill's dock: a small dial, the number
-   and its arc and nothing else, at the left of the Listen / Record / Next
-   row. v148 had the verdict sentence beside it too, which printed the score
-   twice and made the dock a quarter of the screen (v149). Tapping it goes
-   to the full score card in the page. */
+/* The score at a glance, for the drill's dock: a small dial at the left of
+   the Listen / Record / Next row. Since v150 the slot is always there —
+   an empty ring before a go, or when a go has no score (no key, a failed
+   scoring) — so nothing moves across when the score arrives: *"the circle
+   should always be there … the score fills out after I record rather than
+   everything moving across"*. The arc fills in once per attempt (a keyframe,
+   because render() rebuilds the dock and a transition would never run). */
+const DOCK_C = 2 * Math.PI * 30;
+
 export function scoreGlance(attempt) {
-  if (!attempt) return "";
-  if (state.scoringNow) return `<div class="dock-score" id="dock-score" aria-label="Scoring"><span class="spinner"></span></div>`;
-  const score = attemptScore(attempt);
-  if (score == null) return "";
-  return `<button class="dock-score" id="dock-score" aria-label="Score ${Math.round(score)}: see the details">${scoreDial(score)}</button>`;
+  const ring = (arc = "", value = "") => `
+    <div class="dial">
+      <svg viewBox="0 0 68 68">
+        <circle cx="34" cy="34" r="30" fill="none" stroke="var(--surface-2)" stroke-width="7"/>${arc}
+      </svg>
+      <div class="dial-value">${value}</div>
+    </div>`;
+  if (attempt && state.scoringNow)
+    return `<div class="dock-score" id="dock-score" aria-label="Scoring">${ring("", `<span class="spinner"></span>`)}</div>`;
+  const score = attempt ? attemptScore(attempt) : null;
+  if (score == null) return `<div class="dock-score empty" id="dock-score" aria-label="No score yet">${ring()}</div>`;
+  const fill = state.dockFilled !== attempt.id;
+  state.dockFilled = attempt.id;
+  const offset = DOCK_C - (score / 100) * DOCK_C;
+  const arc = `
+        <circle class="dock-arc${fill ? " fill" : ""}" cx="34" cy="34" r="30" fill="none" stroke="${scoreColour(score)}"
+                stroke-width="7" stroke-linecap="round" stroke-dasharray="${DOCK_C} ${DOCK_C}"
+                stroke-dashoffset="${offset}" style="--c:${DOCK_C}"/>`;
+  return `<button class="dock-score" id="dock-score" aria-label="Score ${Math.round(score)}: see the details">${ring(arc, Math.round(score))}</button>`;
 }
 
 function verdictFor(score) {

@@ -690,7 +690,7 @@ export function renderDrill() {
     return `
       <div class="drill-dock">
         <p class="tiny dock-label" id="record-label"></p>
-        <div class="dock-row ${attempt ? "has-score" : ""}">
+        <div class="dock-row">
           ${scoreGlance(attempt)}
           ${
             asking
