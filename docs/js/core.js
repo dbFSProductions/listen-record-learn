@@ -112,6 +112,7 @@ export const state = {
   /* The last thing Quick answered, so the card survives a repaint (playing it,
      keeping it, throwing it away). Cleared when you ask again. */
   quick: null,
+  quickWhere: "", // Real life's "Where are you?" box, kept across visits
 
   /* Which deck rows are accordioned open, by deck key. Held here rather than
      in settings: a family fold is a lasting opinion about a list that is

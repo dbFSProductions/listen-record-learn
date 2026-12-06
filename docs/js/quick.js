@@ -64,8 +64,10 @@ export function renderQuick() {
     ${
       settings.hasAssistant
         ? `<div class="card">
-             <label class="field"><span>What do you need to say, and where?</span>
+             <label class="field"><span>What do you want to say?</span>
                <textarea id="quick-ask" lang="en-GB" rows="2"></textarea></label>
+             <label class="field"><span>Where are you?</span>
+               <input id="quick-where" type="text" lang="en-GB" autocomplete="off" value="${esc(state.quickWhere || "")}"></label>
              <button class="btn btn-primary" id="quick-go" style="width:100%">Get the phrase</button>
              <div class="notice bad" id="quick-error" hidden></div>
            </div>`
@@ -98,6 +100,12 @@ export function renderQuick() {
     <div id="quick-messages"></div>`;
 
   document.getElementById("quick-go")?.addEventListener("click", ask);
+  /* Where you are outlasts one question — the next thing you need at the
+     post office is still at the post office — so it stays in its box after
+     an answer, and on `state` across a visit to the drill and back. */
+  document.getElementById("quick-where")?.addEventListener("input", (event) => {
+    state.quickWhere = event.target.value;
+  });
   document.getElementById("msg-go")?.addEventListener("click", readMessage);
   document.getElementById("msg-record")?.addEventListener("click", toggleListen);
   const audioFile = document.getElementById("msg-audio-file");
@@ -420,6 +428,7 @@ export function renderQuick() {
   async function ask() {
     const field = document.getElementById("quick-ask");
     const line = field.value.trim();
+    const where = (document.getElementById("quick-where")?.value || "").trim();
     const button = document.getElementById("quick-go");
     const errorBox = document.getElementById("quick-error");
     if (!line) {
@@ -434,7 +443,10 @@ export function renderQuick() {
         {
           target: "",
           english: "",
-          situation: "",
+          /* The place, in its own box, so the assistant can read the line
+             in the light of it — "the quickest way to get this to the UK"
+             at a post office is about posting a parcel. */
+          situation: where,
           ask: line,
           deck: QUICK_DECK,
           languageCode: settings.language,
@@ -451,7 +463,7 @@ export function renderQuick() {
         text: result.text,
         translation: result.translation || line,
         deck: QUICK_DECK,
-        situation: result.situation || null,
+        situation: result.situation || where || null,
         usageNote: result.usageNote || null,
         focusNote: result.focusNote || null,
       });

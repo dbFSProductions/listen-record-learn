@@ -412,3 +412,25 @@ said it, at the speed they said it, which is the listening practice.
   remembered across a reload with no second call; answering by ear reveals the
   words; Forget drops that message's blobs only; a note transcribed then
   replaced by typed text carries no audio; cleared storage reads as text.
+
+### v153: two boxes — what you want to say, and where you are
+
+Asked for from the phone: one box made you fold the place into the question
+("…and where?"), and when you didn't, the assistant guessed. "What is the
+quickest way to get this to the UK" means nothing until you know it is said
+at a post office counter — then it is about posting a parcel, in that
+counter's words.
+
+- **The place is its own box, *Where are you?*, under *What do you want to
+  say?*.** No example text in either — asked for that way.
+- **It goes as the draft's existing `situation` field**, which `/complete-card`
+  has always taken. The only Worker change is a paragraph inside the `ask`
+  block, and only when `situation` is set, so a caller without `ask` — both
+  sister apps — gets the same prompt byte for byte (`card-test.mjs` checks it
+  against `main`).
+- **The place stays after an answer; the line is cleared.** The next thing
+  you need at the post office is still at the post office. It is held on
+  `state.quickWhere`, so it survives the drill and back, but not a reload —
+  you won't still be there tomorrow.
+- **The card's situation falls back to the place** if the model sends none.
+- Empty place: exactly the old behaviour. Checked by `tools/checks/quick-where.js`.

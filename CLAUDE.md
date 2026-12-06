@@ -261,6 +261,7 @@ dependency); `run.sh` sets `NODE_PATH` to the global npm root.
 - `vocab-basics.js`: the days, months and numbers decks arrive and are queued.
 - `book-build.js`: Build over a pasted book page, against a stubbed Worker.
 - `pitch-quiet.js`: a quiet take still draws the blue intonation line.
+- `quick-where.js`: Real life's two boxes; the place goes as `situation` and stays.
 - `eleven-voices.js`: the ElevenLabs voices in Settings' select, and Ona's key.
 - `app-icon.js`: the home-screen and manifest icons are the crest, square and opaque.
 - `review-ladder.js` plants attempt histories and reads `reviewOf` back:
@@ -327,7 +328,7 @@ state below changed, update this one.
 
 ## State
 
-- **v152 / `xerra-v152`** — `js/version.js` first, `sw.js` second.
+- **v153 / `xerra-v153`** — `js/version.js` first, `sw.js` second.
 - Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, About me, All Phrases; plus the Review strip, the Match strip, the
   flame in the header, search, and the gear to Settings.
@@ -393,6 +394,9 @@ state below changed, update this one.
   before Guillermo. `notes/voices.md`.
 - v152: the blue intonation line draws on quiet takes — the pitch tracker's
   loudness gate is relative to the clip, not fixed. `notes/audio.md`.
+- v153: Real life asks for a phrase with two boxes — *What do you want to
+  say?* and *Where are you?*; the place goes as `situation`.
+  `notes/real-life.md`.
 - Not built: shadowing along with continuous speech. Known small issue: a tap
   on Record in the drill before the model audio has finished loading is lost
   to the re-render that follows.
