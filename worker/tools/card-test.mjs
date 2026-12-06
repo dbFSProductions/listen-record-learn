@@ -112,6 +112,20 @@ console.log("\nQuick's one line");
   ok("a card comes back", body.text === CARD.text, JSON.stringify(body).slice(0, 120));
 }
 
+console.log("\nQuick's line with where you are");
+{
+  const sent = stub();
+  await post(QUICK);
+  ok("no place, no place paragraph", !promptOf(sent).includes("where they are: `situation`"));
+  const sent2 = stub();
+  const res = await post({ ...QUICK, ask: "what is the quickest way to get this to the uk", situation: "the post office" });
+  ok("200", res.status === 200, String(res.status));
+  const prompt = promptOf(sent2);
+  ok("the place paragraph is there", prompt.includes("where they are: `situation`"));
+  ok("the place reaches the model", prompt.includes('"situation":"the post office"'));
+  ok("and the line", prompt.includes("quickest way to get this to the uk"));
+}
+
 console.log("\nWhat is still refused");
 {
   stub();
