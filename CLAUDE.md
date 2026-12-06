@@ -260,6 +260,7 @@ dependency); `run.sh` sets `NODE_PATH` to the global npm root.
 - `phone-voice.js`: the phone voice marker, offline and with a clip.
 - `vocab-basics.js`: the days, months and numbers decks arrive and are queued.
 - `book-build.js`: Build over a pasted book page, against a stubbed Worker.
+- `pitch-quiet.js`: a quiet take still draws the blue intonation line.
 - `eleven-voices.js`: the ElevenLabs voices in Settings' select, and Ona's key.
 - `app-icon.js`: the home-screen and manifest icons are the crest, square and opaque.
 - `review-ladder.js` plants attempt histories and reads `reviewOf` back:
@@ -326,7 +327,7 @@ state below changed, update this one.
 
 ## State
 
-- **v151 / `xerra-v151`** — `js/version.js` first, `sw.js` second.
+- **v152 / `xerra-v152`** — `js/version.js` first, `sw.js` second.
 - Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, About me, All Phrases; plus the Review strip, the Match strip, the
   flame in the header, search, and the gear to Settings.
@@ -390,6 +391,8 @@ state below changed, update this one.
 - v151: five Catalan ElevenLabs voices — Joan, Martina, Núria, Ona
   (`say:ona-eleven`, since `say:ona` is the retired Matxa one) and Roger —
   before Guillermo. `notes/voices.md`.
+- v152: the blue intonation line draws on quiet takes — the pitch tracker's
+  loudness gate is relative to the clip, not fixed. `notes/audio.md`.
 - Not built: shadowing along with continuous speech. Known small issue: a tap
   on Record in the drill before the model audio has finished loading is lost
   to the re-render that follows.

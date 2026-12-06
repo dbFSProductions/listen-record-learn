@@ -569,21 +569,47 @@ export function pitchContour(samples, sampleRate) {
   const maxLag = Math.floor(sampleRate / 60);
   if (frameLength <= maxLag || samples.length <= frameLength) return [];
 
-  const contour = [];
-  for (let start = 0; start + frameLength <= samples.length; start += hopLength) {
-    contour.push(fundamental(samples, start, frameLength, sampleRate, minLag, maxLag));
-  }
-  return contour;
+  const starts = [];
+  for (let start = 0; start + frameLength <= samples.length; start += hopLength) starts.push(start);
+  const energies = starts.map((start) => {
+    let energy = 0;
+    for (let i = 0; i < frameLength; i++) energy += samples[start + i] * samples[start + i];
+    return energy;
+  });
+  const gate = voicingGate(energies.map((e) => e / frameLength));
+  return starts.map((start, i) =>
+    energies[i] / frameLength <= gate ? null : fundamental(samples, start, frameLength, sampleRate, minLag, maxLag, energies[i])
+  );
 }
 
-function fundamental(samples, offset, frameLength, sampleRate, minLag, maxLag) {
-  let energy = 0;
-  for (let i = 0; i < frameLength; i++) {
-    const value = samples[offset + i];
-    energy += value * value;
-  }
-  // Below this the frame is silence or breath, not a pitched sound.
-  if (energy / frameLength <= 0.0004) return null;
+/* How loud a frame must be to be read for pitch at all.
+
+   It was a fixed mean square of 0.0004 (an RMS of 0.02), from the Swift
+   original. The model clip is loud and always cleared it; a recording is
+   taken with autoGainControl off and often is not — a take that needs ten
+   times the boost to reach TARGET_RMS has vowels under 0.02, so every frame
+   was silence and the blue line never drew. Reported as *"it rarely shows any
+   blue line"*. Measured on a synthetic statement at falling levels: 130 of 197
+   frames voiced at speech RMS 0.16, 66 at 0.02, none at 0.013.
+
+   So the gate is relative to the clip's own loud frames — a twentieth of the
+   90th-percentile frame power, 13 dB under the vowels — and never stricter
+   than the old number, so a clip that read before reads exactly as it did.
+   The floor keeps digital silence and dither out. Autocorrelation is blind to
+   scale, so nothing past this gate needed to change; it is still the 0.3
+   periodicity test that tells a vowel from a room. */
+const VOICING_GATE = 0.0004;
+const VOICING_RELATIVE = 0.05;
+const VOICING_FLOOR = 1e-7;
+
+function voicingGate(powers) {
+  if (!powers.length) return VOICING_GATE;
+  const sorted = [...powers].sort((a, b) => a - b);
+  const loud = sorted[Math.min(sorted.length - 1, Math.floor(0.9 * sorted.length))];
+  return Math.min(VOICING_GATE, Math.max(VOICING_FLOOR, loud * VOICING_RELATIVE));
+}
+
+function fundamental(samples, offset, frameLength, sampleRate, minLag, maxLag, energy) {
 
   let bestLag = 0;
   let bestScore = 0;

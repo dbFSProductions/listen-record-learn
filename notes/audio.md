@@ -622,3 +622,40 @@ lets 500 through, and maps an abort during the body read to the 504 rather than
 the generic 502; and headless, that a short phrase is asked of the Matxa voice
 while a text one character over `WORKER_VOICE_MAX` is asked of `ca-ES-Joana`
 instead, whole and in one piece.
+
+## The blue line that rarely drew (v152)
+
+*"What I have never really understood is the intonation graph thing. It rarely
+shows any blue line. Is it supposed to?"* It is: blue is your pitch, and it
+should draw on every take with voiced sound in it.
+
+The tracker's frame gate was a fixed mean square of 0.0004 (RMS 0.02), carried
+over from the Swift original. The model clip is loud and always cleared it.
+A recording is made with `autoGainControl` off, and the levelling section above
+already says what that means: takes that need 3–12× to reach `TARGET_RMS`.
+The waveforms hide it because each is normalised to its own peak, so a faint
+take looks as full as the model. Measured on a synthetic statement (F0 gliding
+110 → 150 → 95 Hz) at falling speech RMS: 130 of 197 frames voiced at 0.16,
+114 at 0.05, 66 at 0.02, **none** at 0.013. Below about 0.015 the blue line
+did not exist.
+
+- **The gate is relative now** (`voicingGate`): a twentieth of the clip's
+  90th-percentile frame power, i.e. 13 dB under its vowels, with a floor for
+  digital silence, and **never stricter than the old 0.0004**. A clip that
+  read before reads the same, so the model's green line is unchanged; the same
+  phrase now reads 123 frames at every level from 0.16 down to 0.008.
+- **Nothing after the gate changed.** Normalised autocorrelation does not care
+  about scale; the 0.3 periodicity test is still what keeps a room out. White
+  noise at 0.002 and 0.02 reads no pitch, and a faint take with hiss under it
+  reads 102–150 Hz against a true 95–150.
+- **Pitch is still read off the raw take**, not the levelled playback copy:
+  levelling runs a limiter, and the tracker wants the honest waveform.
+- **audio.js is shared with the forks**, where the same gate will have hidden
+  the same line. Port it.
+
+Checked: `tools/checks/pitch-quiet.js` feeds Chromium's fake microphone the
+synthetic phrase at speech RMS 0.01, records it in the drill and counts the
+"You" colour on the pitch canvas (zero before the fix, a few hundred pixels
+after), and in the page reads the tracker at three levels and on noise. Not
+tried: an iPhone recording. The guess that quiet takes are the cause rests on
+the levelling notes and the measurement, not on one of the owner's own clips.
