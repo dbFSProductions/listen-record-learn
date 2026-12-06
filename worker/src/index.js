@@ -762,8 +762,19 @@ const MATXA_VOICES = {
    Mechanically it is the simplest of the three: one round trip, audio bytes in
    the response rather than a URL to fetch, and 44.1 kHz MP3 against Azure's
    24 kHz and Matxa's 22. No second fetch, no SSE, no WAV to narrow. */
+/* Five Catalan voices joined him in v151, found in ElevenLabs' library once it
+   had some and chosen on the ear before a line was written. Ona's key is not
+   `ona`: that is a retired Matxa voice still in MATXA_VOICES, and the phone's
+   audio cache is keyed by voice id, so reusing it would serve the old Matxa
+   clips as the new Ona. Roger is closely moderated on ElevenLabs' side and
+   answers slower than the others. */
 const ELEVEN_VOICES = {
   guillermo: { id: "qUPtETgSYRhCRb2pfOla", name: "Guillermo" },
+  joan: { id: "W7tMyslkhD9s24SbbJiM", name: "Joan" },
+  martina: { id: "OCsEi4G5LJzKMSZFmYBD", name: "Martina" },
+  nuria: { id: "22wGiua3VrViwSfoX1vU", name: "Núria" },
+  "ona-eleven": { id: "wwjcRqvD8HTFsOs1fkFm", name: "Ona" },
+  roger: { id: "jJXybUn5IrBneAMGBRxv", name: "Roger" },
 };
 
 /* The model and the format, overridable together as JSON. `eleven_v3` is not a

@@ -532,3 +532,36 @@ the Azure error but never said *which voice you were about to hear*.
   `browserSpeech` directly.
 - Checked by `tools/checks/phone-voice.js`, with a stubbed `speechSynthesis`
   (headless Chromium has no voices) and a fake Azure that fails, then works.
+
+### v151 — five Catalan voices from ElevenLabs' library
+
+ElevenLabs' public library gained Catalan speakers, and the owner listened
+first, then sent five ids: **Joan** (M) `W7tMyslkhD9s24SbbJiM`, **Martina** (F)
+`OCsEi4G5LJzKMSZFmYBD`, **Núria** (F) `22wGiua3VrViwSfoX1vU`, **Ona** (F)
+`wwjcRqvD8HTFsOs1fkFm`, **Roger** (M) `jJXybUn5IrBneAMGBRxv`. One line each in
+the Worker's `ELEVEN_VOICES` and in store.js's; same model (`eleven_v3`) and
+`language_code: "ca"` as Guillermo. The genders were inferred from the names.
+
+- **Ona's key is `ona-eleven`, not `ona`.** `say:ona` is the retired Matxa Ona,
+  still in `MATXA_VOICES` so old chats keep working, and the client's audio
+  cache is keyed by voice id: reusing `ona` would play her cached Matxa clips
+  as the new voice. The Worker test asserts plain `ona` still goes to Matxa.
+- **Catalan speakers first, Guillermo last** among the ElevenLabs entries.
+  Azure still heads the list, so `defaultVoice` and `partnerVoice`'s first
+  pick are unchanged.
+- **Mix them up re-deals the library.** `voiceFor` picks by hash modulo the
+  number of reachable voices, which went from four to nine: most Catalan cards
+  now sound in a different voice than before, and two-thirds of them in an
+  ElevenLabs one, each synthesised (and charged) once the first time it is
+  heard, then cached. The whole library is in the tens of thousands of
+  characters, so this is a one-off cost, but it is a cost the ElevenLabs quota
+  sees in the first days.
+- **Roger is slower**: moderated on ElevenLabs' side, per the owner. Not
+  measured (no key here). A drill phrase is cached after the first hearing;
+  a long book page in Roger is the case that could approach the Worker's
+  60 s `ELEVEN_ABORT_MS`.
+
+Checked: the Worker's speak test sends each key to its own id on eleven_v3
+with `ca` pinned (stubbed — there is no ElevenLabs key in the repo), and
+`tools/checks/eleven-voices.js` reads the Settings select and sends a Hear it
+through a stubbed `/speak`. Not tried: any real ElevenLabs call with these ids.

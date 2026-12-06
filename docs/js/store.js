@@ -2913,8 +2913,20 @@ export function voiceCanRead(id, language, length) {
    offers whatever is reachable and `partnerVoice` picks a voice of the other
    gender from the same list, so the rehearsal chat pairs Guillermo with one of
    Azure's women. A second ElevenLabs voice is one line here and a voice id in
-   the Worker. */
+   the Worker.
+
+   v151: five Catalan voices from ElevenLabs' library, picked on the ear —
+   real Catalan speakers at last, so Guillermo goes to the end of the list.
+   Ona is `ona-eleven` because `say:ona` is the retired Matxa Ona, and the
+   audio cache would hand her old clips to the new one. Roger is slower to
+   answer (moderated on ElevenLabs' side); the drill caches, so it is the
+   first hearing that waits. */
 const ELEVEN_VOICES = [
+  { id: `${WORKER_VOICE}joan`, name: "Joan", gender: "Male", source: "ElevenLabs" },
+  { id: `${WORKER_VOICE}martina`, name: "Martina", gender: "Female", source: "ElevenLabs" },
+  { id: `${WORKER_VOICE}nuria`, name: "Núria", gender: "Female", source: "ElevenLabs" },
+  { id: `${WORKER_VOICE}ona-eleven`, name: "Ona", gender: "Female", source: "ElevenLabs" },
+  { id: `${WORKER_VOICE}roger`, name: "Roger", gender: "Male", source: "ElevenLabs" },
   { id: `${WORKER_VOICE}guillermo`, name: "Guillermo", gender: "Male", source: "ElevenLabs" },
 ];
 

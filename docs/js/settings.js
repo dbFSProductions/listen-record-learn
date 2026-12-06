@@ -223,9 +223,11 @@ export function renderSettings() {
         said by ${esc(voiceNameOf(defaultVoice(settings.language)))}, because waiting a few seconds in a doorway is the
         one thing that section can't afford.</p>
       <p class="tiny muted" style="margin:12px 0 0">
-        The plain voices are Azure's and need the speech key below. The one marked ElevenLabs
-        comes through the card assistant instead — it is here because three voices heard every
-        day for a year stop being voices you listen to. It only appears for Català, and a text
+        The plain voices are Azure's and need the speech key below. The ones marked ElevenLabs
+        come through the card assistant instead — they are here because three voices heard every
+        day for a year stop being voices you listen to. Joan, Martina, Núria, Ona and Roger are
+        Catalan speakers; Guillermo is a Spanish voice speaking Catalan, and Roger is the slowest
+        to answer the first time. They only appear for Català, and a text
         longer than a page of a book is read by an Azure voice instead. If a voice ever sounds
         wrong, try it on a card with <strong>Check this card</strong>: if Azure marks the model's
         own words down, that is the voice, not you.
