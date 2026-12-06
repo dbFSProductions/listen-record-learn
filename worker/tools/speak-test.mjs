@@ -441,6 +441,22 @@ async function run() {
   ok("names the model it used", payload.model === "eleven_v3", payload.model);
   ok("rate limited under the speak key", limited.length === 1 && limited[0] === "speak");
 
+  // v151: the five Catalan voices, each to its own ElevenLabs id.
+  for (const [key, id] of [["joan", "W7tMyslkhD9s24SbbJiM"], ["martina", "OCsEi4G5LJzKMSZFmYBD"],
+    ["nuria", "22wGiua3VrViwSfoX1vU"], ["ona-eleven", "wwjcRqvD8HTFsOs1fkFm"], ["roger", "jJXybUn5IrBneAMGBRxv"]]) {
+    calls = [];
+    stubEleven();
+    const r = await post("/speak", { ...LINE, voice: key }, { env: EL_ENV() });
+    ok(`${key} is a 200 on its own id`, r.status === 200 &&
+      elevenCall()?.href.startsWith(`https://api.elevenlabs.io/v1/text-to-speech/${id}`), elevenCall()?.href);
+    ok(`${key} pins Catalan on eleven_v3`, JSON.parse(elevenCall().options.body).language_code === "ca" &&
+      JSON.parse(elevenCall().options.body).model_id === "eleven_v3");
+  }
+  calls = [];
+  stubEleven();
+  await post("/speak", { ...LINE, voice: "ona", text: "Una altra frase." });
+  ok("plain ona is still the retired Matxa voice, not ElevenLabs", !elevenCall());
+
   calls = [];
   res = await post("/speak", { ...LINE, voice: "guillermo" }, { env: EL_ENV() });
   ok("a repeat is served from the edge", res.status === 200 && calls.length === 0, String(calls.length));
