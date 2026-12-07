@@ -461,6 +461,60 @@ async function run() {
   res = await post("/speak", { ...LINE, voice: "guillermo" }, { env: EL_ENV() });
   ok("a repeat is served from the edge", res.status === 200 && calls.length === 0, String(calls.length));
 
+  // The five Spanish voices, each to its own id, with Spanish pinned.
+  for (const [key, id] of [["monserrat", "dubKHhgsG7CuDP2q9AE9"], ["alfonso", "ojQay683Djgv4wTV7JZW"],
+    ["borja", "QOfZstFyKsRLi2uKzqo6"], ["amparo", "UjwcGCYHAeOsCBClIQuE"], ["immaculada", "KJks7FFRbBYP1Sb4Ojf9"]]) {
+    globalThis.caches = fakeCaches();
+    calls = [];
+    stubEleven();
+    const r = await post("/speak", { ...LINE, voice: key, language: "es-ES" }, { env: EL_ENV() });
+    ok(`${key} is a 200 on its own id`, r.status === 200 &&
+      elevenCall()?.href.startsWith(`https://api.elevenlabs.io/v1/text-to-speech/${id}`), elevenCall()?.href);
+    ok(`${key} pins Spanish`, JSON.parse(elevenCall().options.body).language_code === "es");
+  }
+
+  // The family account: Mum's and Dad's apps pay with their own key, and
+  // never with the main one.
+  const FAMILY_ENV = () => ({ ...EL_ENV(), ELEVENLABS_API_KEY_FAMILY: "sk_family" });
+  globalThis.caches = fakeCaches();
+  calls = [];
+  stubEleven();
+  res = await post("/speak", { ...LINE, voice: "amparo", language: "es-ES", account: "family" }, { env: FAMILY_ENV() });
+  ok("family is charged to the family key", res.status === 200 &&
+    elevenCall()?.options.headers["xi-api-key"] === "sk_family", elevenCall()?.options.headers["xi-api-key"]);
+  globalThis.caches = fakeCaches();
+  calls = [];
+  stubEleven();
+  res = await post("/speak", { ...LINE, voice: "amparo", language: "es-ES" }, { env: FAMILY_ENV() });
+  ok("no account is charged to the main key", elevenCall()?.options.headers["xi-api-key"] === "sk_test");
+  globalThis.caches = fakeCaches();
+  calls = [];
+  stubEleven();
+  res = await post("/speak", { ...LINE, voice: "amparo", language: "es-ES", account: "constructor" }, { env: FAMILY_ENV() });
+  ok("an unknown account is ignored (main key)", res.status === 200 &&
+    elevenCall()?.options.headers["xi-api-key"] === "sk_test");
+  globalThis.caches = fakeCaches();
+  calls = [];
+  stubEleven();
+  res = await post("/speak", { ...LINE, voice: "amparo", language: "es-ES", account: "family" }, { env: EL_ENV() });
+  payload = await res.json();
+  ok("family with no family key is a 503 and never touches the main key",
+    res.status === 503 && calls.length === 0 && /family/.test(payload.error ?? ""), `${res.status} ${payload.error}`);
+  globalThis.caches = fakeCaches();
+  calls = [];
+  stubEleven({ status: 402 });
+  res = await post("/speak", { ...LINE, voice: "amparo", language: "es-ES", account: "family" }, { env: FAMILY_ENV() });
+  ok("a spent family quota is an error, not a retry on the main key",
+    res.status === 502 && calls.filter((c) => c.href.includes("elevenlabs")).length === 1, String(res.status));
+  globalThis.caches = fakeCaches();
+  calls = [];
+  stubEleven();
+  await post("/speak", { ...LINE, voice: "borja", language: "es-ES" }, { env: FAMILY_ENV() });
+  calls = [];
+  res = await post("/speak", { ...LINE, voice: "borja", language: "es-ES", account: "family" }, { env: FAMILY_ENV() });
+  ok("the same line is one clip whoever pays (shared edge cache)", res.status === 200 && calls.length === 0, String(calls.length));
+
+
   globalThis.caches = fakeCaches();
   calls = [];
   await post("/speak", { ...LINE, voice: "guillermo", language: "it-IT" }, { env: EL_ENV() });

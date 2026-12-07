@@ -565,3 +565,37 @@ Checked: the Worker's speak test sends each key to its own id on eleven_v3
 with `ca` pinned (stubbed — there is no ElevenLabs key in the repo), and
 `tools/checks/eleven-voices.js` reads the Settings select and sends a Hear it
 through a stubbed `/speak`. Not tried: any real ElevenLabs call with these ids.
+
+### v154 — five Spanish voices, and a second key for the family apps
+
+The owner chose five Spanish (Spain) voices from ElevenLabs' library for
+Mum-o-lingo and Dad-o-lingo: Monserrat, Amparo and Immaculada (women), Alfonso
+and Borja (men). They are in the Worker's `ELEVEN_VOICES` under their names in
+lower case, spoken on `eleven_v3` with `es` pinned, and in Xerra's Spanish
+list after Elvira and Álvaro (`SPANISH_ELEVEN_VOICES` in store.js). None is
+offered for Catalan. Guillermo stays in the Catalan list only.
+
+- **The family apps pay with their own key.** `/speak` takes an optional
+  `account`; the only value it knows is `"family"`, which uses the secret
+  `ELEVENLABS_API_KEY_FAMILY`. Anything else, or none, is the main
+  `ELEVENLABS_API_KEY` as before. Mum's and Dad's apps send it; Xerra and
+  Deb-o-lingo don't.
+- **Never the main key for the family.** With the family key unset, the call
+  is a 503 that names the family apps; with it refused or spent, the
+  ElevenLabs error comes back. Either way their app speaks in its Azure voice
+  instead. The owner's rule: *"Always fall back to azure."*
+- **`account` is a billing label, not a lock.** All three apps share one
+  passcode and one origin, so the Worker cannot tell them apart any other way;
+  everyone who can send the label already holds the passcode.
+- **The edge cache is shared across accounts.** The same line in the same
+  voice is the same clip whoever pays, so `account` is left out of the cache
+  key (`withoutAccount`). A family request can therefore be answered from a
+  clip Xerra paid for, and vice versa — no cost to either, and it keeps the
+  old cache keys valid.
+
+Checked: `speak-test.mjs` sends each new key to its own id with `es` pinned;
+family to the family key, none or an unknown account to the main one, family
+with no family key a 503 with no call made, a spent family quota one call and
+an error, and one clip shared across accounts. `tools/checks/spanish-voices.js`
+reads the Spanish select and sends a Hear it with no `account`. All stubbed —
+not tried: any real ElevenLabs call with these ids or the second key.

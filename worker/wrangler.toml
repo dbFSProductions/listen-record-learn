@@ -50,6 +50,11 @@ REPLICATE_INPUT = '{"aspect_ratio":"1:1","resolution":"1K","output_format":"jpg"
 #
 #     wrangler secret put ELEVENLABS_API_KEY --cwd worker
 #
+# Mum-o-lingo and Dad-o-lingo send account "family" and are charged to a
+# second key instead, never to the first:
+#
+#     wrangler secret put ELEVENLABS_API_KEY_FAMILY --cwd worker
+#
 # Unset it and /speak answers 503 for that voice alone and goes on serving every
 # other one — the fork is per voice, in speakLine.
 #

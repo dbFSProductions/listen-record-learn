@@ -775,7 +775,23 @@ const ELEVEN_VOICES = {
   nuria: { id: "22wGiua3VrViwSfoX1vU", name: "Núria" },
   "ona-eleven": { id: "wwjcRqvD8HTFsOs1fkFm", name: "Ona" },
   roger: { id: "jJXybUn5IrBneAMGBRxv", name: "Roger" },
+  /* Five Spanish (Spain) voices, chosen by ear for Mum's and Dad's apps and
+     for Xerra's Spanish. Spoken on the same model with `es` pinned. */
+  monserrat: { id: "dubKHhgsG7CuDP2q9AE9", name: "Monserrat" },
+  alfonso: { id: "ojQay683Djgv4wTV7JZW", name: "Alfonso" },
+  borja: { id: "QOfZstFyKsRLi2uKzqo6", name: "Borja" },
+  amparo: { id: "UjwcGCYHAeOsCBClIQuE", name: "Amparo" },
+  immaculada: { id: "KJks7FFRbBYP1Sb4Ojf9", name: "Immaculada" },
 };
+
+/* Which ElevenLabs account pays. Mum-o-lingo and Dad-o-lingo send
+   `account: "family"` and are charged to ELEVENLABS_API_KEY_FAMILY; anything
+   else (Xerra, Deb-o-lingo, an old client) is charged to ELEVENLABS_API_KEY
+   as before. The family apps never fall back to the main key: with theirs
+   unset or refused they get the error, and the app speaks in Azure instead —
+   the owner's choice, so the main quota is never spent by surprise. This is
+   a label for billing, not a lock: every caller already holds the passcode. */
+const ELEVEN_ACCOUNTS = { family: "ELEVENLABS_API_KEY_FAMILY" };
 
 /* The model and the format, overridable together as JSON. `eleven_v3` is not a
    default so much as the only choice — see above. The output format is theirs:
@@ -2523,11 +2539,13 @@ export function validateSpeak(value) {
      synthesis and why every voice, browser voice included, has a Slow button.
      This is here for a voice that reads uniformly too fast to follow. */
   const speed = Number(value.speed);
+  const account = typeof value.account === "string" && Object.hasOwn(ELEVEN_ACCOUNTS, value.account) ? value.account : "";
   return {
     text,
     voice,
     language,
     speed: Number.isFinite(speed) && speed >= 0.5 && speed <= 2 ? speed : 1,
+    ...(account ? { account } : {}),
   };
 }
 
@@ -2559,7 +2577,7 @@ async function speakLine(request, env, trace) {
 
   const cache = globalThis.caches?.default;
   const key = new Request(
-    `https://speak.xerra.invalid/${await hashOf(JSON.stringify({ model, ...request }))}`
+    `https://speak.xerra.invalid/${await hashOf(JSON.stringify({ model, ...withoutAccount(request) }))}`
   );
   if (cache) {
     const hit = await cache.match(key).catch(() => null);
@@ -2585,6 +2603,13 @@ async function speakLine(request, env, trace) {
   return audio;
 }
 
+/* Who pays is not part of what is said: the same line in the same voice is
+   the same clip, so the edge cache is shared across accounts (and an old cache
+   key, made before `account` existed, still hits). */
+function withoutAccount({ account, ...rest }) {
+  return rest;
+}
+
 /* The model and format, read once so `speakLine` and `speakWithEleven` agree
    on what they are naming and sending. A typo in the var must not take the
    voice away, so a bad parse falls back rather than throwing. */
@@ -2606,9 +2631,15 @@ function elevenInput(env) {
    { data, mimeType } — so nothing above this line knows which of the three
    answered. */
 async function speakWithEleven(request, voice, env) {
-  const key = (env.ELEVENLABS_API_KEY || "").trim();
+  const secret = request.account ? ELEVEN_ACCOUNTS[request.account] : "ELEVENLABS_API_KEY";
+  const key = (env[secret] || "").trim();
   if (!key) {
-    throw new PublicError("This Worker has no ElevenLabs key, so it can't say that. Use another voice.", 503);
+    throw new PublicError(
+      request.account
+        ? `This Worker has no ElevenLabs key for the ${request.account} apps, so it can't say that. Use another voice.`
+        : "This Worker has no ElevenLabs key, so it can't say that. Use another voice.",
+      503
+    );
   }
   if (request.text.length > ELEVEN_MAX_CHARS) {
     throw new PublicError(
