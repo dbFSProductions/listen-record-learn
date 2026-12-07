@@ -2930,6 +2930,18 @@ const ELEVEN_VOICES = [
   { id: `${WORKER_VOICE}guillermo`, name: "Guillermo", gender: "Male", source: "ElevenLabs" },
 ];
 
+/* v154: five Spanish (Spain) voices from ElevenLabs' library, chosen by ear
+   for Mum-o-lingo and Dad-o-lingo and offered here too, after Elvira and
+   Álvaro. Spoken on the same model with `es` pinned. Charged to this app's
+   key as before; only the family apps send `account: "family"`. */
+const SPANISH_ELEVEN_VOICES = [
+  { id: `${WORKER_VOICE}monserrat`, name: "Monserrat", gender: "Female", source: "ElevenLabs" },
+  { id: `${WORKER_VOICE}alfonso`, name: "Alfonso", gender: "Male", source: "ElevenLabs" },
+  { id: `${WORKER_VOICE}borja`, name: "Borja", gender: "Male", source: "ElevenLabs" },
+  { id: `${WORKER_VOICE}amparo`, name: "Amparo", gender: "Female", source: "ElevenLabs" },
+  { id: `${WORKER_VOICE}immaculada`, name: "Immaculada", gender: "Female", source: "ElevenLabs" },
+];
+
 export const LANGUAGES = {
   "ca-ES": {
     name: "Català",
@@ -2947,6 +2959,7 @@ export const LANGUAGES = {
     voices: [
       { id: "es-ES-ElviraNeural", name: "Elvira", gender: "Female" },
       { id: "es-ES-AlvaroNeural", name: "Álvaro", gender: "Male" },
+      ...SPANISH_ELEVEN_VOICES,
     ],
   },
   /* Italian is wired up on the same terms as the other two: a locale, its

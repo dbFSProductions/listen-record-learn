@@ -263,6 +263,8 @@ dependency); `run.sh` sets `NODE_PATH` to the global npm root.
 - `pitch-quiet.js`: a quiet take still draws the blue intonation line.
 - `quick-where.js`: Real life's two boxes; the place goes as `situation` and stays.
 - `eleven-voices.js`: the ElevenLabs voices in Settings' select, and Ona's key.
+- `spanish-voices.js`: the Spanish ElevenLabs voices in Settings, sent
+  without `account`.
 - `app-icon.js`: the home-screen and manifest icons are the crest, square and opaque.
 - `review-ladder.js` plants attempt histories and reads `reviewOf` back:
   step back, rest, and the shuffled session. `review-fresh.js`: put aside,
@@ -328,7 +330,7 @@ state below changed, update this one.
 
 ## State
 
-- **v153 / `xerra-v153`** — `js/version.js` first, `sw.js` second.
+- **v154 / `xerra-v154`** — `js/version.js` first, `sw.js` second.
 - Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, About me, All Phrases; plus the Review strip, the Match strip, the
   flame in the header, search, and the gear to Settings.
@@ -397,6 +399,10 @@ state below changed, update this one.
 - v153: Real life asks for a phrase with two boxes — *What do you want to
   say?* and *Where are you?*; the place goes as `situation`.
   `notes/real-life.md`.
+- v154: five Spanish ElevenLabs voices (Monserrat, Alfonso, Borja, Amparo,
+  Immaculada) after Elvira and Álvaro. `/speak` takes `account: "family"`,
+  sent by Mum's and Dad's apps and charged to `ELEVENLABS_API_KEY_FAMILY`,
+  never to the main key. `notes/voices.md`.
 - Not built: shadowing along with continuous speech. Known small issue: a tap
   on Record in the drill before the model audio has finished loading is lost
   to the re-render that follows.
