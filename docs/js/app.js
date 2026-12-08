@@ -101,6 +101,10 @@ export function render() {
       ? "vocab"
       : state.tab;
   view.className = `view page page-${state.tab} sec-${accent}`;
+  /* Real life's "Where are you?" lasts as long as the visit: kept across
+     Practise it and back (the drill keeps `section` as "quick"), cleared by
+     anything else. See quick.js for the app being put away. */
+  if (!(state.tab === "practise" && state.section === "quick")) state.quickWhere = "";
   if (state.tab === "practise" && state.celebration) renderComplete();
   else if (state.tab === "practise" && state.about) renderAbout();
   else if (state.tab === "practise" && state.deck) renderDrill();

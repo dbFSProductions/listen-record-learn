@@ -25,6 +25,35 @@ const MESSAGE_MAX_CHARS = 2500;
 const warming = new Set();
 const writingNotes = new Set();
 
+/* Send to Spanish (and back): the language a Real life phrase can also be
+   asked in, and what has been sent — the phrase id here to the id of the
+   card it made there — so the answer card shows it after a repaint. The line
+   and place it was asked with are kept for the same card, because the other
+   language is asked the same question rather than handed a translation. */
+const SEND_TO = { "ca-ES": "es-ES", "es-ES": "ca-ES" };
+const sentTo = new Map();
+const sending = new Set();
+const askedWith = new Map();
+
+/* The place is for this visit to Real life. Leaving it (render() in app.js
+   clears it) or putting the app away for a while ends the visit; a quick
+   look at a message and back does not. On iOS a home-screen app is rarely
+   closed, only suspended, so "away a while" is what closing looks like. */
+const AWAY_ENDS_VISIT_MS = 15 * 60 * 1000;
+let hiddenAt = null;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    hiddenAt = Date.now();
+    return;
+  }
+  if (hiddenAt && Date.now() - hiddenAt > AWAY_ENDS_VISIT_MS) {
+    state.quickWhere = "";
+    const box = document.getElementById("quick-where");
+    if (box) box.value = "";
+  }
+  hiddenAt = null;
+});
+
 function listenLabel(phrase) {
   return warming.has(phrase.id) ? `Listen <span class="spinner quick-warming"></span>` : "Listen";
 }
@@ -358,7 +387,7 @@ export function renderQuick() {
       <div class="card quick-card striped hue-orange">
         <p class="quick-phrase" lang="${esc(phrase.language)}">${esc(phrase.text)}</p>
         <p class="quick-english">${esc(phrase.translation)}</p>
-        <button class="btn btn-primary quick-listen" data-quick-say>${listenLabel(phrase)}</button>
+        <button class="btn btn-primary quick-listen" data-quick-say data-warm="${esc(phrase.id)}">${listenLabel(phrase)}</button>
         ${phrase.focusNote ? `<p class="focus-note">${esc(phrase.focusNote)}</p>` : ""}
         ${writingNotes.has(phrase.id) ? `<p class="small muted quick-notes-wait"><span class="spinner"></span> Writing the notes…</p>` : ""}
         ${
@@ -367,6 +396,7 @@ export function renderQuick() {
             : ""
         }
         <p class="small muted quick-kept">Kept in your <b>${esc(QUICK_DECK)}</b> deck.</p>
+        ${sendBlock(phrase)}
         <div class="btn-row">
           <button class="btn" data-quick-drill>Practise it</button>
           <button class="link btn-danger" data-quick-drop>Don't keep it</button>
@@ -374,7 +404,12 @@ export function renderQuick() {
       </div>`;
 
     const say = box.querySelector("[data-quick-say]");
-    say.addEventListener("click", () => sayAloud(say, phrase.text, settings.language, "Couldn't play that.", { fast: true }));
+    say.addEventListener("click", () => sayAloud(say, phrase.text, phrase.language, "Couldn't play that.", { fast: true }));
+    box.querySelector("[data-quick-send]")?.addEventListener("click", () => sendOver(phrase));
+    const other = box.querySelector("[data-quick-say-other]");
+    const otherPhrase = other && library.phrases.find((p) => p.id === sentTo.get(phrase.id));
+    if (otherPhrase)
+      other.addEventListener("click", () => sayAloud(other, otherPhrase.text, otherPhrase.language, "Couldn't play that.", { fast: true }));
     box.querySelector("[data-quick-drill]").addEventListener("click", () => {
       state.quick = null;
       startDeck(QUICK_DECK, phrase.id);
@@ -454,8 +489,100 @@ export function renderQuick() {
 
   /* Only the button, so a Listen in mid-play is not rebuilt under the tap. */
   function paintListen(id) {
-    const button = document.querySelector("#quick-answer [data-quick-say]");
-    if (button && state.quick?.id === id) button.innerHTML = listenLabel({ id });
+    const button = document.querySelector(`#quick-answer [data-warm="${CSS.escape(id)}"]`);
+    if (button) button.innerHTML = listenLabel({ id });
+  }
+
+  /* Under the answer: the button that asks the other language, or what it
+     answered. The other card is an ordinary Quick card in that language, so
+     it is on that side of the app — Real life, Decks, drill, Review — and
+     nowhere on this one. */
+  function sendBlock(phrase) {
+    const target = SEND_TO[phrase.language];
+    if (!target || !LANGUAGES[target]) return "";
+    const name = LANGUAGES[target].englishName.replace(/\s*\(.*\)$/, "");
+    const other = library.phrases.find((p) => p.id === sentTo.get(phrase.id));
+    if (other)
+      return `
+        <div class="quick-other" lang="${esc(other.language)}">
+          <p class="tiny muted quick-other-label">Also in ${esc(name)} — kept on that side of the app</p>
+          <p class="quick-other-phrase">${esc(other.text)}</p>
+          <p class="small muted">${esc(other.translation)}</p>
+          <button class="btn quick-listen" data-quick-say-other data-warm="${esc(other.id)}">${listenLabel(other)}</button>
+        </div>`;
+    return sending.has(phrase.id)
+      ? `<button class="btn quick-send" disabled><span class="spinner"></span> Asking in ${esc(name)}…</button>`
+      : `<button class="btn quick-send" data-quick-send>Send to ${esc(name)}</button>`;
+  }
+
+  /* The same question, asked in the other language — a phrase people say
+     there, not this one translated. Kept there; heard here. */
+  async function sendOver(phrase) {
+    const target = SEND_TO[phrase.language];
+    if (!target || sending.has(phrase.id) || sentTo.has(phrase.id)) return;
+    const asked = askedWith.get(phrase.id) ?? { line: phrase.translation, where: phrase.situation || "" };
+    sending.add(phrase.id);
+    paintAnswer();
+    try {
+      const other = await makeCard(asked.line, asked.where, target);
+      sentTo.set(phrase.id, other.id);
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      sending.delete(phrase.id);
+      if (state.section === "quick" && document.getElementById("quick-answer")) paintAnswer();
+    }
+  }
+
+  /* Ask for a phrase in `code`, keep it, start its audio and its notes.
+     /quick-phrase first; a Worker from before it answers 404, and then the
+     old way, all five fields in one call. Anything else is a real failure
+     and is reported, not paid for twice. */
+  async function makeCard(line, where, code) {
+    const languageName = LANGUAGES[code].englishName;
+    let result;
+    let notesToo = true;
+    try {
+      result = await cardAssistant.quickPhrase({ ask: line, situation: where, languageCode: code, languageName }, settings);
+    } catch (error) {
+      if (error.status !== 404) throw error;
+      result = await cardAssistant.complete(
+        {
+          target: "",
+          english: "",
+          /* The place, in its own box, so the assistant can read the line
+             in the light of it — "the quickest way to get this to the UK"
+             at a post office is about posting a parcel. */
+          situation: where,
+          ask: line,
+          deck: QUICK_DECK,
+          languageCode: code,
+          languageName,
+        },
+        settings
+      );
+      notesToo = false;
+    }
+    if (!result.text?.trim()) throw new Error("Nothing came back. Try asking again.");
+    /* Saved as it arrives — see the note above `ask`. `library.add` hands
+       back what it filed, which is what Listen, Practise it and Don't keep
+       it all need. */
+    const phrase = library.add({
+      text: result.text,
+      translation: result.translation || line,
+      deck: QUICK_DECK,
+      language: code,
+      situation: result.situation || where || null,
+      usageNote: result.usageNote || null,
+      focusNote: result.focusNote || null,
+    });
+    askedWith.set(phrase.id, { line, where });
+    if (notesToo) {
+      writingNotes.add(phrase.id);
+      writeNotes(phrase, line, where);
+    }
+    warmListen(phrase);
+    return phrase;
   }
 
   /* The notes, on the main model, for the phrase already showing. A failure
@@ -496,56 +623,15 @@ export function renderQuick() {
     button.disabled = true;
     button.innerHTML = `<span class="spinner"></span> Asking…`;
     try {
-      const request = { ask: line, situation: where, languageCode: settings.language, languageName: language.englishName };
-      let result;
-      let notesToo = true;
-      try {
-        /* The phrase alone, on the fast model — the notes follow once it is
-           on screen. See the Worker's QUICK_PHRASE_SCHEMA comment. */
-        result = await cardAssistant.quickPhrase(request, settings);
-      } catch (error) {
-        /* A Worker from before /quick-phrase answers 404: ask the old way,
-           all five fields in one call. Anything else is a real failure and
-           is reported, not paid for twice. */
-        if (error.status !== 404) throw error;
-        result = await cardAssistant.complete(
-          {
-            target: "",
-            english: "",
-            /* The place, in its own box, so the assistant can read the line
-               in the light of it — "the quickest way to get this to the UK"
-               at a post office is about posting a parcel. */
-            situation: where,
-            ask: line,
-            deck: QUICK_DECK,
-            languageCode: settings.language,
-            languageName: language.englishName,
-          },
-          settings
-        );
-        notesToo = false;
-      }
+      /* The phrase alone, on the fast model — the notes follow once it is on
+         screen. See the Worker's QUICK_PHRASE_SCHEMA comment. */
+      const phrase = await makeCard(line, where, settings.language);
       if (state.section !== "quick") return;
-      if (!result.text?.trim()) throw new Error("Nothing came back. Try asking again.");
-      /* Saved as it arrives — see the note above this function. `library.add`
-         hands back what it filed, which is what the Listen button, Practise it
-         and Don't keep it all need. */
-      state.quick = library.add({
-        text: result.text,
-        translation: result.translation || line,
-        deck: QUICK_DECK,
-        situation: result.situation || where || null,
-        usageNote: result.usageNote || null,
-        focusNote: result.focusNote || null,
-      });
-      const phrase = state.quick;
-      if (notesToo) writingNotes.add(phrase.id);
-      warmListen(phrase);
+      state.quick = phrase;
       field.value = "";
       autosize(field);
       paintAnswer();
       paintRecent();
-      if (notesToo) writeNotes(phrase, line, where);
     } catch (error) {
       if (state.section !== "quick") return;
       errorBox.textContent = error.message;

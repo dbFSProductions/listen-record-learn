@@ -481,3 +481,35 @@ phrase shown before its notes.
   `worker/tools/quick-test.mjs`; `quick-where.js` now stubs `/quick-phrase`.
   All against fakes: how much faster it is on the phone is in Settings →
   *Card assistant speed*, as `/quick-phrase` and `/quick-notes` rows.
+
+### v157: the place lasts one visit, and Send to Spanish
+
+Asked from the phone: *"the 'where are you' field doesn't clear itself when
+I exit the real life section. It should stay there in case I want to make
+more phrases but clear on exit. And certainly clear on app close."* And:
+*"a send to Spanish button … as often these things I'll need to know in
+both languages."*
+
+- **The place is cleared by `render()` (app.js) whenever the page drawn is
+  not Real life.** That catches every way out — Home, search, Settings —
+  without each having to remember. *Practise it* keeps it, because the
+  drill keeps `state.section` as `quick` and its back button returns there.
+- **Closing the app.** A reload or a killed app already starts with an empty
+  box (it was only ever on `state`). But an iOS home-screen app is usually
+  suspended, not closed, so the box would come back filled. Away for more
+  than fifteen minutes (`visibilitychange`) now counts as closed and clears
+  it; a quick look at a message and back does not.
+- **Send to Spanish** (and *Send to Catalan* from the Spanish side —
+  `SEND_TO` in quick.js) sits under the answer. It asks the **same
+  question** in the other language — the line and the place you typed, kept
+  for that card in `askedWith` — rather than translating the Catalan, so
+  what comes back is what people say there. It goes through the same
+  `makeCard` as the main answer: `/quick-phrase`, then `/quick-notes`, the
+  audio made in advance, the 404 fallback.
+- **It is an ordinary Quick card with `language: "es-ES"`**, so it lives on
+  the Spanish side — Real life, Decks, the drill, Review — and is invisible
+  on the Catalan one. Under the Catalan answer it shows the Spanish phrase,
+  its English and a Listen in the Spanish Azure voice, and the button is
+  gone so it cannot be sent twice. After a reload the old answer card is not
+  shown anyway, so nothing else needs remembering.
+- No Worker change. Checked by `tools/checks/quick-send.js`.
