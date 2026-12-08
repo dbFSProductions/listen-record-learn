@@ -4100,6 +4100,174 @@ export const SEED_PHRASES = [
     "focusNote": "MEEL, one syllable, dark l. It never takes a plural: dos mil."
   },
   {
+    "text": "a",
+    "translation": "the letter A",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "AH. An open a, as in 'father', short and clean."
+  },
+  {
+    "text": "be alta",
+    "translation": "the letter B",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "BEH AL-tə. Said 'be alta', tall b, because b and v sound the same in Catalan; the e is closed, never 'bee'."
+  },
+  {
+    "text": "ce",
+    "translation": "the letter C",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "SEH. A hissed s and a closed e — not the th of Spanish 'ce'."
+  },
+  {
+    "text": "de",
+    "translation": "the letter D",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "DEH. Closed e, no glide into 'day'."
+  },
+  {
+    "text": "e",
+    "translation": "the letter E",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "EH, closed — the e of 'café', held pure. The name of the letter never has the open e of 'bed'."
+  },
+  {
+    "text": "efa",
+    "translation": "the letter F",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "EH-fə. Open e as in 'bed', then a schwa: 'efa', not 'ef'."
+  },
+  {
+    "text": "ge",
+    "translation": "the letter G",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "ZHEH. The g is the soft zh of 'measure', as it is before e and i."
+  },
+  {
+    "text": "hac",
+    "translation": "the letter H",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "AK. The h is silent even in its own name: the word is 'ac', with a hard c."
+  },
+  {
+    "text": "i llatina",
+    "translation": "the letter I",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "EE lyə-TEE-nə. Said 'i llatina', Latin i, to tell it from y; the ll is the palatal one of 'million'."
+  },
+  {
+    "text": "jota",
+    "translation": "the letter J",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "ZHO-tə. Soft zh of 'measure' and an open o — never the throaty Spanish 'khota'."
+  },
+  {
+    "text": "ca",
+    "translation": "the letter K",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "KAH. Open a, nothing after it."
+  },
+  {
+    "text": "ela",
+    "translation": "the letter L",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "EH-lə. Open e, dark l, schwa."
+  },
+  {
+    "text": "ema",
+    "translation": "the letter M",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "EH-mə. Open e, then a schwa: 'ema', not 'em'."
+  },
+  {
+    "text": "ena",
+    "translation": "the letter N",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "EH-nə. Open e, then a schwa."
+  },
+  {
+    "text": "o",
+    "translation": "the letter O",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "AW. An open o, as in 'pot' said long — not the closed 'oh' of 'go'."
+  },
+  {
+    "text": "pe",
+    "translation": "the letter P",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "PEH. Closed e, no puff of air after the p."
+  },
+  {
+    "text": "cu",
+    "translation": "the letter Q",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "KOO. A pure oo, never 'kyoo'."
+  },
+  {
+    "text": "erra",
+    "translation": "the letter R",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "EH-rrə. The middle rr is a full trill, and the last vowel is a schwa."
+  },
+  {
+    "text": "essa",
+    "translation": "the letter S",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "EH-sə. Open e, and the double s is hissed, never buzzed."
+  },
+  {
+    "text": "te",
+    "translation": "the letter T",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "TEH. Tongue on the back of the teeth, closed e."
+  },
+  {
+    "text": "la u",
+    "translation": "the letter U",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "OO, a pure oo with the lips rounded — the same word as the number one. The card says 'la u' because 'u' is already the number's; letters are feminine, and the article is never cut before a letter's name: la u, la a, la hac."
+  },
+  {
+    "text": "ve baixa",
+    "translation": "the letter V",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "BEH BAI-shə. 've baixa', low v: the v is said as a b, so 'baixa' is what tells it from be alta. The x is 'sh'."
+  },
+  {
+    "text": "doble ve",
+    "translation": "the letter W",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "DO-blə BEH. 'Double v', with the v said as a b."
+  },
+  {
+    "text": "ics",
+    "translation": "the letter X",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "EEKS. One syllable, with the i pure."
+  },
+  {
+    "text": "i grega",
+    "translation": "the letter Y",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "EE GREH-gə. 'Greek i': open e, a soft g, and a schwa at the end."
+  },
+  {
+    "text": "zeta",
+    "translation": "the letter Z",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "ZEH-tə. The z buzzes, as in 'zoo' — not the th of Spanish 'zeta'. Open e."
+  },
+  {
+    "text": "ce trencada",
+    "translation": "the letter Ç",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "SEH trəng-KAH-də. 'Broken c': the n turns to ng before the c, and the d between vowels is soft."
+  },
+  {
+    "text": "ela geminada",
+    "translation": "the letter L·L",
+    "deck": "Paraules · L'alfabet",
+    "focusNote": "EH-lə zhə-mi-NAH-də. The doubled l of 'col·legi'; when spelling, say 'ela geminada'."
+  },
+  {
     "text": "Parla'm en català, si us plau. L'estic aprenent.",
     "translation": "Speak to me in Catalan, please. I'm learning it.",
     "deck": "Intercanvi",
