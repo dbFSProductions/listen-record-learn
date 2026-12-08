@@ -31,7 +31,8 @@ cost the owner something.
    `main`'s values at the moment you merge and bump past them — two branches
    cut from the same base will otherwise pick the same number and the phone
    will keep the old bundle. A change that ships nothing to the phone (this
-   file, `notes/`, `tools/`) needs no bump.
+   file, `notes/`, `tools/`) needs no bump. A change to a file under
+   `docs/vendor/` also bumps `VENDOR_CACHE` in `sw.js` (`xerra-vendor-vN`).
 3. **Say the two version numbers** in the pull request and again when you
    report the work done. Settings → Version on the phone is checked against
    them.
@@ -96,6 +97,7 @@ one module per page. Older notes that say "in app.js" mean one of these.
 | `add.js` | Add a phrase, Add a word. |
 | `ask.js` | `cardChatPanel`: the ask box used by the drill, sheet, chat and reading page. |
 | `replies.js` | "You might hear back": showing, fetching and keeping replies. |
+| `phonemes.js` | The sound cues on a word chip, read off the spelling (Catalan) or Azure's phoneme names. |
 | `pictures.js` | Vocab mnemonics: picture block, gender cue, drawings, the picture prompts. |
 | `voices.js` | `sayAloud`, the read-aloud row with Stop, the voice select, the no-sound toast. |
 | `quick.js` | Real life (key `quick`): the ask box, the message box, Record / Upload a voice note. |
@@ -273,9 +275,12 @@ dependency); `run.sh` sets `NODE_PATH` to the global npm root.
 - `review-ladder.js` plants attempt histories and reads `reviewOf` back:
   step back, rest, and the shuffled session. `review-fresh.js`: put aside,
   the top-up, the day's ten and *Review done for today*.
+- `coaching-and-kept.js`: the word-chip sound cues, NoMatch vs a network
+  failure, Practise the cards kept from a message. `weak-and-retire.js`:
+  Weak spots, retiring from Review, the Daily Review size.
 - `lib.js` has the helpers: `open()` (a fresh phone-sized page, service worker
   blocked, settings seeded), `stubWorker()` (answer the card assistant),
-  `fakeAzure` (a stand-in Speech SDK), `toneWav()`, `tally()`.
+  `fakeAzure` (a stand-in Speech SDK; `__sdk.once` steers scoring), `toneWav()`, `tally()`.
 
 **When you add or change a feature, add a check for it** as
 `tools/checks/<feature>.js`, in the shape of the existing ones. The
@@ -334,7 +339,7 @@ state below changed, update this one.
 
 ## State
 
-- **v158 / `xerra-v158`** — `js/version.js` first, `sw.js` second.
+- **v159 / `xerra-v159`** — `js/version.js` first, `sw.js` second.
 - Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, About me, All Phrases; plus the Review strip, the Match strip, the
   flame in the header, search, and the gear to Settings.
@@ -420,6 +425,11 @@ state below changed, update this one.
 - v158: *Send to practice list* on a Real life answer (and the Spanish
   card under it) moves it from Quick to My phrases, in Practice on its own
   language side. `notes/real-life.md`.
-- Not built: shadowing along with continuous speech. Known small issue: a tap
-  on Record in the drill before the model audio has finished loading is lost
-  to the re-render that follows.
+- v159: a batch from another agent, reviewed and fixed — a NoMatch go
+  doesn't count (a network failure still does), the next card's Azure audio
+  made in advance, Weak spots, retire from Review, Daily Review size (5/10/15),
+  sound cues on a word chip, Practise the cards you kept, a vendor cache in
+  the service worker, and client bug fixes. `notes/drill.md`.
+- Not built: shadowing along with continuous speech. A tap on Record before
+  the model audio has loaded used to be lost to a re-render; v159 repaints in
+  place instead, not yet confirmed on the phone.
