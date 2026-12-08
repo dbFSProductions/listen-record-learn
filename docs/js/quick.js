@@ -141,7 +141,8 @@ export function renderQuick() {
   document.getElementById("quick-go")?.addEventListener("click", ask);
   /* Where you are outlasts one question — the next thing you need at the
      post office is still at the post office — so it stays in its box after
-     an answer, and on `state` across a visit to the drill and back. */
+     an answer, and on `state` across a visit to the drill and back — but no
+     further: leaving Real life clears it (render() in app.js). */
   document.getElementById("quick-where")?.addEventListener("input", (event) => {
     state.quickWhere = event.target.value;
   });
