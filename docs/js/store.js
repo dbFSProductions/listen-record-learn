@@ -215,6 +215,18 @@ const SEED_REVIEW_FIRST = new Set([
   "quatre",
   "vuit",
   "dotze",
+  /* The alphabet (v155): the ten letter names a reader of the spelling
+     gets most wrong. */
+  "e",
+  "o",
+  "ge",
+  "hac",
+  "jota",
+  "erra",
+  "ve baixa",
+  "i grega",
+  "zeta",
+  "ela geminada",
   /* Quant (v143), asked for with the scale; the seven rungs of m'agrada and
      three where the de rule bites. */
   "No m'agrada gens.",
@@ -817,6 +829,8 @@ const ARTICLE_GENDER = new Map([
   ["il", "m"], ["lo", "m"], ["i", "m"], ["gli", "m"], ["uno", "m"], ["le", "f"],
 ]);
 
+const ITALIAN_ONLY = new Set(["il", "lo", "i", "gli", "uno", "le"]);
+
 /** "m", "f", or null for a card that isn't a gendered noun — or is `l'`. */
 export function genderOf(phrase) {
   if (phrase?.gender && GENDERS[phrase.gender]) return phrase.gender;
@@ -828,7 +842,11 @@ export function genderOf(phrase) {
      above overrides this, which is how a card can opt in regardless. */
   const words = text.split(/\s+/);
   if (words.length > 3 || /[.,;:!?]/.test(text)) return null;
-  return ARTICLE_GENDER.get(words[0]?.toLowerCase()) || null;
+  const first = words[0]?.toLowerCase();
+  /* Italian's i, lo, gli, il, uno and le are other words elsewhere — "i
+     grega" is the letter Y in Catalan, not a masculine plural. */
+  if (ITALIAN_ONLY.has(first) && !phrase?.language?.startsWith("it")) return null;
+  return ARTICLE_GENDER.get(first) || null;
 }
 
 /* Decks whose names share a prefix before " · " are one family: Castells,

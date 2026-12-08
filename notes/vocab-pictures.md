@@ -216,3 +216,29 @@ Paraules decks: **Els dies** (7), **Els mesos** (12), **Números 1–10**,
   no** (`practiceUnits` only builds units from decks whose section is
   `decks`). The Vocab tile and its *Shuffle all of Vocab* are the way in.
 - Checked by `tools/checks/vocab-basics.js`.
+
+### The alphabet (v155)
+
+Asked for as *"we don't have a letter of the alphabet list in words"*. One
+Paraules deck, **L'alfabet**: the 26 letter names in order, then **ce
+trencada** (ç) and **ela geminada** (l·l), because you cannot spell a Catalan
+word down the phone without them. Twenty-eight cards, focusNotes only, no
+mnemonics — the same reasoning as the days and numbers.
+
+- **B, V and I are named as they are spelt aloud**: *be alta*, *ve baixa*,
+  *i llatina* (against *i grega*). B and V are the same sound, so a deck with
+  bare *be* and *ve* would be two identical cards.
+- **U is `la u`.** A seed card's identity is its text, and *u* is already
+  the number one in *Números 1–10*; a second card with the same text would
+  never install. Letters are feminine and the article is not cut before a
+  letter's name (*la a*, *la hac*), which the note says. So *la u* is the one
+  card with the pink gender cue — correct, if alone.
+- **`genderOf` no longer reads Italian-only articles (`il, lo, i, gli, uno,
+  le`) outside `it-IT`**: it painted *i llatina* and *i grega* blue as if
+  *i* were the Italian plural.
+- Ten are in `SEED_REVIEW_FIRST` (*e, o, ge, hac, jota, erra, ve baixa, i
+  grega, zeta, ela geminada*): the names the spelling or Spanish misleads.
+- Not tried: what Azure's voice and scorer make of a one-letter reference
+  text like *a* or *e*. If a vowel card scores oddly, that is the first
+  suspect.
+- Checked by `tools/checks/alphabet.js`.

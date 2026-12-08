@@ -258,7 +258,8 @@ dependency); `run.sh` sets `NODE_PATH` to the global npm root.
 - `drill-dock.js`: Listen, Record, Next and the score stay on screen on a tall card.
 - `quant.js`: the how-much gate — the ladder, near and far verdicts.
 - `phone-voice.js`: the phone voice marker, offline and with a clip.
-- `vocab-basics.js`: the days, months and numbers decks arrive and are queued.
+- `vocab-basics.js`: the days, months and numbers decks arrive and are queued;
+  `alphabet.js` the same for L'alfabet.
 - `book-build.js`: Build over a pasted book page, against a stubbed Worker.
 - `pitch-quiet.js`: a quiet take still draws the blue intonation line.
 - `quick-where.js`: Real life's two boxes; the place goes as `situation` and stays.
@@ -330,11 +331,11 @@ state below changed, update this one.
 
 ## State
 
-- **v154 / `xerra-v154`** — `js/version.js` first, `sw.js` second.
+- **v155 / `xerra-v155`** — `js/version.js` first, `sw.js` second.
 - Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, About me, All Phrases; plus the Review strip, the Match strip, the
   flame in the header, search, and the gear to Settings.
-- 573 seed phrases: 460 Catalan in forty-five decks, 113 Spanish in fourteen.
+- 601 seed phrases: 488 Catalan in forty-six decks, 113 Spanish in fourteen.
   Italian starts empty.
 - Azure (key on the phone) does voices, scoring and transcription. The Worker
   does every AI call, feeds, and the ElevenLabs voice (Guillermo).
@@ -403,6 +404,8 @@ state below changed, update this one.
   Immaculada) after Elvira and Álvaro. `/speak` takes `account: "family"`,
   sent by Mum's and Dad's apps and charged to `ELEVENLABS_API_KEY_FAMILY`,
   never to the main key. `notes/voices.md`.
+- v155: L'alfabet — a Paraules deck of the letter names (28, with ç and
+  l·l); ten queued to open Review. `notes/vocab-pictures.md`.
 - Not built: shadowing along with continuous speech. Known small issue: a tap
   on Record in the drill before the model audio has finished loading is lost
   to the re-render that follows.
