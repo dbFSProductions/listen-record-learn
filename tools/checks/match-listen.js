@@ -23,6 +23,12 @@ const recordingAzure = `(${fakeAzure})();
   const said = () => page.evaluate(() => (window.__sdk.said || []).join(" | "));
   const count = () => page.evaluate(() => (window.__sdk.said || []).length);
   const textOf = (id) => page.evaluate((id) => JSON.parse(localStorage.getItem("xerra.phrases") || "[]").find((p) => p.id === id)?.text, id);
+  // What the voice is given for a card (v161: an alphabet card is given its letter).
+  const spokenOf = (id) => page.evaluate(async (id) => {
+    const { spokenFor } = await import("/js/store.js");
+    const phrase = JSON.parse(localStorage.getItem("xerra.phrases") || "[]").find((p) => p.id === id);
+    return phrase && spokenFor(phrase);
+  }, id);
   const idle = (id) => page.waitForFunction((id) => document.querySelector(`.match-card[data-side="target"][data-id="${id}"]`).dataset.busy !== "1", id);
 
   await page.waitForSelector("[data-open-match]");
@@ -34,7 +40,7 @@ const recordingAzure = `(${fakeAzure})();
   let dealt = await cards();
   await page.click(`.match-card[data-side="target"][data-id="${dealt[0].id}"]`);
   await page.waitForFunction(() => (window.__sdk.said || []).length > 0);
-  ok((await said()).includes(dealt[0].text), "Read: picking a card says it");
+  ok((await said()).includes(await spokenOf(dealt[0].id)), "Read: picking a card says it");
   await idle(dealt[0].id);
   let n = await count();
   await page.click(`.match-card[data-side="english"][data-id="${dealt[0].id}"]`);
@@ -50,7 +56,7 @@ const recordingAzure = `(${fakeAzure})();
   await page.evaluate(() => { window.__sdk.said = []; });
   await page.click(`.match-card[data-side="target"][data-id="${dealt[0].id}"]`);
   await page.waitForFunction(() => (window.__sdk.said || []).length > 0);
-  const first = await textOf(dealt[0].id);
+  const first = await spokenOf(dealt[0].id);
   ok(first && (await said()).includes(first), `Listen: tapping a speaker says that card (${first})`);
   await idle(dealt[0].id);
   n = await count();
