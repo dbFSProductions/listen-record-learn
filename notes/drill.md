@@ -955,8 +955,11 @@ fix that broke Review. What shipped, after fixing:
   final r was silent in *per, mar, cor, amor* and called *el* and *en* a
   "weak pronoun"; the rules now carry their exceptions (`R_SAID`,
   `LITTLE_WORDS`) and one x gets one cue (`xCue`: caixa sh, taxi ks,
-  exemple gz). Named-phoneme hints (Spanish, Italian) are still unprobed
-  against real Azure output.
+  exemple gz; tx keeps its own ch, so cotxe is not also told sh). The
+  said-r list was checked against Wiktionary's Central IPA — clar, ahir and
+  major had been put in it from memory and are silent; sabor and valor are
+  said — but no native speaker has read the cues. Named-phoneme hints
+  (Spanish, Italian) are still unprobed against real Azure output.
 - The bug fixes in the batch that read correct and stayed: `Player.play`
   token race, `loadSDK` / `openDB` no longer stuck after one failure, seed
   dedup, numeric version sort, a late score saved after Next, and

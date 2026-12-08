@@ -29,8 +29,11 @@ const { ok, done } = tally("coaching-and-kept");
     await page.waitForTimeout(700);
     await page.click("#record");
     await page.waitForFunction((n) => JSON.parse(localStorage.getItem("xerra.attempts") || "[]").length > n, before);
-    await page.waitForFunction(() => !document.querySelector(".scoring-now, #scoring-now"));
-    await page.waitForTimeout(300);
+    // Wait for scoring to settle (retry included), not just for the filing.
+    // (Polled from here: waitForFunction treats an async predicate's Promise as truthy.)
+    for (let i = 0; i < 150 && (await page.evaluate(async () => (await import("/js/core.js")).state.scoringNow)); i++) {
+      await page.waitForTimeout(100);
+    }
     return (await attempts()).at(-1);
   };
 
@@ -44,17 +47,19 @@ const { ok, done } = tally("coaching-and-kept");
   const cues = await page.evaluate(async () => {
     const { soundHints } = await import("/js/phonemes.js");
     const say = (w) => soundHints(w, [], "ca-ES").hints.join(" | ");
-    return Object.fromEntries(["per", "mar", "amor", "parlar", "carrer", "el", "de", "taxi", "caixa", "exemple", "metge", "cantant"].map((w) => [w, say(w)]));
+    return Object.fromEntries(["per", "mar", "amor", "parlar", "carrer", "el", "de", "taxi", "caixa", "exemple", "metge", "cantant", "cotxe", "despatx", "clar", "ahir", "color", "valor"].map((w) => [w, say(w)]));
   });
   ok(/said here/.test(cues.per) && /said here/.test(cues.mar) && /said here/.test(cues.amor), "final r is said in per, mar, amor");
   ok(!/silent/.test(cues.amor), "and amor is not also told it is silent");
   ok(/silent here/.test(cues.parlar) && /silent here/.test(cues.carrer), "final r is silent in parlar, carrer");
+  ok(["clar", "ahir", "color"].every((w) => /silent here/.test(cues[w])) && /said here/.test(cues.valor), "clar, ahir, color silent; valor said (Wiktionary, Central)");
   ok(/little unstressed word/.test(cues.el) && !/pronoun —/.test(cues.el.split("|")[0].replace(/\(.*?\)/g, "")) && /little unstressed/.test(cues.de), "el and de are little unstressed words, not 'weak pronoun'");
   ok(/'ks'/.test(cues.taxi) && !/'sh'/.test(cues.taxi), "taxi is ks, not sh");
   ok(/caixa/.test(cues.caixa) && !/'ks'/.test(cues.caixa), "caixa is sh");
   ok(/'gz'/.test(cues.exemple), "exemple is gz");
   ok((cues.metge.match(/judge|measure/g) || []).length === 1, "metge gets one cue for tg, not two");
   ok(/dropped/.test(cues.cantant), "cantant drops the final t");
+  ok(/church/.test(cues.cotxe) && !/shoe/.test(cues.cotxe) && /church/.test(cues.despatx) && !/shoe/.test(cues.despatx), "cotxe, despatx: tx is ch, with no sh beside it");
 
   // 3. A scored go, then the word chip shows its cues.
   await page.click('[data-section="phrases"]');

@@ -57,12 +57,14 @@ const V = "[aeiouàèéíòóúïü]";
 const re = (source) => new RegExp(source, "i");
 
 // Final r is said in these; in infinitives (parlar, fer, dir) and in most
-// -er / -or words (primer, carrer, senyor, color) it is silent.
+// -er / -or words (primer, carrer, senyor, color, calor) it is silent.
+// Checked against Wiktionary's Central Catalan IPA, December 2026 — not by a
+// native speaker. clar, ahir and major were here from memory and are silent.
 const R_SAID = new Set([
-  "per", "mar", "cor", "amor", "favor", "or", "bar", "mur", "pur", "clar",
+  "per", "mar", "cor", "amor", "favor", "or", "bar", "mur", "pur",
   "car", "tresor", "humor", "motor", "terror", "error", "honor", "interior",
-  "exterior", "anterior", "posterior", "superior", "inferior", "major", "menor",
-  "radar", "cuir", "èter", "càncer", "màster", "làser", "súper", "ahir",
+  "exterior", "anterior", "posterior", "superior", "inferior", "menor", "sabor", "valor",
+  "radar", "cuir", "èter", "càncer", "màster", "làser", "súper",
 ]);
 // The little words that never take stress: article, preposition, conjunction,
 // weak pronoun. Each is said with a schwa or a u and leans on its neighbour.
@@ -78,7 +80,8 @@ const LITTLE_WORDS = new Set([
 function xCue(word) {
   if (!/x/i.test(word)) return null;
   if (re(V + "ix").test(word)) return "-ix- after a vowel — just 'sh', the i barely there (caixa ≈ CA-shə)";
-  if (/^x|[^aeiouàèéíòóúïü]x/i.test(word)) return "x — 'sh' as in shoe (xocolata, panxa)";
+  if (/tx/i.test(word) && !/^x|[^taeiouàèéíòóúïü]x/i.test(word)) return null; // tx has its own cue
+  if (/^x|[^taeiouàèéíòóúïü]x/i.test(word)) return "x — 'sh' as in shoe (xocolata, panxa)";
   if (re("^[eè]x" + V).test(word)) return "ex before a vowel — 'gz' as in exam (exemple ≈ əg-ZEM-plə)";
   return "x — 'ks' as in taxi";
 }
@@ -88,7 +91,7 @@ const CATALAN_SPELLING = [
     "little unstressed word (article, preposition, pronoun) — the vowel goes to a relaxed 'uh' (el ≈ əl, de ≈ də, que ≈ kə); run it into the next word"],
   [(w) => R_SAID.has(w.toLowerCase()),
     "final -r — said here: one light tap at the end"],
-  [(w) => !R_SAID.has(w.toLowerCase()) && (/[aeiouàèéíòóúïü].*(ar|er|ir|or|ur)$/i.test(w) || /^(fer|dir|dur|ser)$/i.test(w)),
+  [(w) => !R_SAID.has(w.toLowerCase()) && (/[aeiouàèéíòóúïü].*(ar|er|ir|or|ur)$/i.test(w) || /^(fer|dir|dur|ser|clar|flor)$/i.test(w)),
     "final -r — silent here (infinitives and most -er / -or words): parlar ≈ par-LA, keep the stress on that last vowel"],
   [re("l·l"), "l·l — a double, held 'l' (col·legi ≈ col-legi), never a 'y'"],
   [re("ll"), "ll — tongue blade pressed to the roof of the mouth, like 'lli' in million"],

@@ -12,6 +12,9 @@ const { ok, done } = tally("weak-and-retire");
   await stubWorker(page);
   await page.waitForSelector(".tile");
   const home = () => page.evaluate(async () => (await import("/js/app.js")).goHome());
+  // The drill is open when its topbar counts cards ("1/5"). Not #record: a
+  // card behind the grammar gate has no Record until the shape is named.
+  const inDrill = () => page.waitForFunction(() => /\d+\/\d+/.test(document.querySelector(".topbar")?.textContent || ""), null, { timeout: 15000 });
 
   const seeded = await page.evaluate(async () => {
     const { library, settings } = await import("/js/store.js");
@@ -42,7 +45,7 @@ const { ok, done } = tally("weak-and-retire");
   await page.click('[data-section="decks"]');
   await page.waitForSelector('[data-deck="weak:spots"]');
   await page.click('[data-deck="weak:spots"]');
-  await page.waitForSelector("#record", { timeout: 15000 });
+  await inDrill();
   const queue = await page.evaluate(async () => (await import("/js/core.js")).state.queue.map((p) => p.id));
   ok(queue.length === 2 && queue[0] === seeded.weaker, "the node drills Weak spots, weakest first");
 
@@ -78,7 +81,7 @@ const { ok, done } = tally("weak-and-retire");
   await home();
   await page.waitForSelector("[data-review]");
   await page.click("[data-review]");
-  await page.waitForSelector("#record", { timeout: 15000 });
+  await inDrill();
   const size = await page.evaluate(async () => (await import("/js/core.js")).state.queue.length);
   ok(size === 5, `a Review session is 5 cards (got ${size})`);
 
