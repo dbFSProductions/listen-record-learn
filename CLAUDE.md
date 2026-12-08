@@ -346,7 +346,7 @@ state below changed, update this one.
 
 ## State
 
-- **v160 / `xerra-v160`** — `js/version.js` first, `sw.js` second.
+- **v161 / `xerra-v161`** — `js/version.js` first, `sw.js` second.
 - Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, About me, All Phrases; plus the Review strip, the Match strip, the
   flame in the header, search, and the gear to Settings.
@@ -440,6 +440,9 @@ state below changed, update this one.
 - v160: Settings → *Say it as* — words the voices (Azure included) get
   wrong and the spelling they are given instead; never the card's or the
   scorer's text. `notes/voices.md`.
+- v161: the alphabet deck is spoken as letters — the voice is given `g` for
+  *ge*, `b alta` for *be alta* (`spokenFor` in `store.js`); the card and the
+  scorer keep the name. `notes/voices.md`.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.
