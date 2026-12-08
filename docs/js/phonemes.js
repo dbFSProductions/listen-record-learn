@@ -14,7 +14,7 @@ const PHONEME_HINTS = {
   "lh": "ll — palatal l-y glide, tongue middle pressed up",
   "ɾ": "single r — one crisp tongue tap behind top teeth, like 'tt' in American butter",
   "dx": "single r — one crisp tongue tap behind top teeth",
-  "r": "trilled rr — keep the tongue tip relaxed so airflow rolls it",
+  "r": "r — a single tap between vowels, a full roll at the start of a word or after n, l, s",
   "rr": "trilled rr — keep the tongue tip relaxed so airflow rolls it",
   "θ": "c/z — place tongue tip lightly against top teeth, like 'th' in think",
   "th": "c/z — place tongue tip lightly against top teeth, like 'th' in think",
@@ -49,30 +49,77 @@ const PHONEME_HINTS = {
   "i": "pure i — high tight 'ee' as in see",
 };
 
+/* Central Catalan, judged from the spelling — `ca-ES` scores carry no
+   phoneme names. Order is priority: soundHints keeps the first three that
+   match. Where a rule has common exceptions they are listed, not guessed:
+   the final -r is the one that bit (it was "silent" on per, mar, cor, amor). */
+const V = "[aeiouàèéíòóúïü]";
+const re = (source) => new RegExp(source, "i");
+
+// Final r is said in these; in infinitives (parlar, fer, dir) and in most
+// -er / -or words (primer, carrer, senyor, color) it is silent.
+const R_SAID = new Set([
+  "per", "mar", "cor", "amor", "favor", "or", "bar", "mur", "pur", "clar",
+  "car", "tresor", "humor", "motor", "terror", "error", "honor", "interior",
+  "exterior", "anterior", "posterior", "superior", "inferior", "major", "menor",
+  "radar", "cuir", "èter", "càncer", "màster", "làser", "súper", "ahir",
+]);
+// The little words that never take stress: article, preposition, conjunction,
+// weak pronoun. Each is said with a schwa or a u and leans on its neighbour.
+const LITTLE_WORDS = new Set([
+  "el", "els", "la", "les", "en", "de", "del", "dels", "que", "em", "et", "es",
+  "ens", "us", "me", "te", "se", "ne", "hi", "ho", "li", "lo", "amb", "com",
+]);
+
+/* One x, one cue. After i it is 'sh' and the i fades (caixa); at the start
+   or after a consonant 'sh' (xocolata, panxa); ex- before a vowel 'gz'
+   (exemple, èxit); otherwise, between vowels or before a consonant, 'ks'
+   (taxi, màxim, explicar). */
+function xCue(word) {
+  if (!/x/i.test(word)) return null;
+  if (re(V + "ix").test(word)) return "-ix- after a vowel — just 'sh', the i barely there (caixa ≈ CA-shə)";
+  if (/^x|[^aeiouàèéíòóúïü]x/i.test(word)) return "x — 'sh' as in shoe (xocolata, panxa)";
+  if (re("^[eè]x" + V).test(word)) return "ex before a vowel — 'gz' as in exam (exemple ≈ əg-ZEM-plə)";
+  return "x — 'ks' as in taxi";
+}
+
 const CATALAN_SPELLING = [
-  [/^(em|et|es|el|els|en|se|me|te|ne)$/i, "weak pronoun — short relaxed 'uh' vowel (əm / əs / əl), lean it straight onto the verb"],
-  [/l·l/i, "l·l — pronounce a clear held 'l' (don't flatten it into 'y')"],
-  [/ll/i, "ll — press the tongue blade up against the roof of the mouth ('ly' in million)"],
-  [/ny/i, "ny — nasal 'ny' as in canyon / onion"],
-  [/tx|ig$/i, "tx / -ig — crisp 'ch' as in church"],
-  [/ix/i, "ix — soft 'sh' as in shoe (the 'i' glides smoothly into 'sh')"],
-  [/^(?!ex[aeiouàèéíòóúïü])x/i, "initial x — usually sounds like 'sh' in shoe"],
-  [/t[gj]|dj/i, "tg / tj — voiced 'j' as in judge"],
-  [/j|g(?=[eéiíèï])/i, "j / ge / gi — soft 'zh' as in measure (keep airflow continuous)"],
-  [/ç|ss/i, "ç / ss — crisp voiceless 's' as in hiss"],
-  [/[aeiouàèéíòóúïü]s[aeiouàèéíòóúïü]/i, "single s between vowels — voiced 'z' buzz as in zoo"],
-  [/[qg]u(?=[eéiíèï])/i, "qu / gu before e or i — hard 'k'/'g' with silent 'u'"],
-  [/[bcdfghjklmnpqrstvwxyz][aeiouàèéíòóúïü]r$/i, "final -r — silent at word end in most words; hold stress on the vowel before it"],
-  [/[aeiouàèéíòóúïü].*[^à]a$/i, "unstressed final -a — relaxes to a soft 'uh' sound in Central Catalan"],
-  [/è/i, "è — open 'eh' (drop the jaw slightly)"],
-  [/ò/i, "ò — open 'aw' (rounded, open jaw)"],
+  [(w) => LITTLE_WORDS.has(w.toLowerCase()),
+    "little unstressed word (article, preposition, pronoun) — the vowel goes to a relaxed 'uh' (el ≈ əl, de ≈ də, que ≈ kə); run it into the next word"],
+  [(w) => R_SAID.has(w.toLowerCase()),
+    "final -r — said here: one light tap at the end"],
+  [(w) => !R_SAID.has(w.toLowerCase()) && (/[aeiouàèéíòóúïü].*(ar|er|ir|or|ur)$/i.test(w) || /^(fer|dir|dur|ser)$/i.test(w)),
+    "final -r — silent here (infinitives and most -er / -or words): parlar ≈ par-LA, keep the stress on that last vowel"],
+  [re("l·l"), "l·l — a double, held 'l' (col·legi ≈ col-legi), never a 'y'"],
+  [re("ll"), "ll — tongue blade pressed to the roof of the mouth, like 'lli' in million"],
+  [re("ny"), "ny — nasal 'ny' as in canyon"],
+  [re("tx|[^i]ig$"), "tx / final -ig — crisp 'ch' as in church (maig ≈ match)"],
+  [xCue, null],
+  [re("t[gj]|dj"), "tg / tj — voiced 'j' as in judge (metge ≈ MED-jə)"],
+  [re("(?<![td])j|(?<![td])g(?=[eéèiíï])"), "j / ge / gi — soft 'zh' as in measure, no 'd' in front"],
+  [re("ç|ss"), "ç / ss — crisp voiceless 's' as in hiss"],
+  [re(V + "s" + V), "single s between vowels — voiced 'z' as in zoo (casa ≈ CA-zə)"],
+  [re("z"), "z — voiced 'z' as in zoo, never 's'"],
+  [re("^r|rr|[nls]r"), "rr / initial r — a full trill of the tongue tip"],
+  [re(V + "r" + V), "single r between vowels — one quick tap, like 'tt' in American butter"],
+  [re("v"), "v — a soft 'b' in Central Catalan: both lips, not teeth"],
+  [re("[qg]u(?=[eéèiíï])"), "qu / gu before e or i — hard 'k' / 'g', the u silent (qü / gü say it)"],
+  [re("[nl]t$"), "final -nt / -lt — the t is dropped (cantant ≈ can-TAN)"],
+  [re("^h"), "initial h — silent"],
+  [re("l$"), "final l — 'dark' l, back of the tongue raised, like 'll' in full"],
+  [re("è"), "è — open 'eh', drop the jaw a little"],
+  [re("ò"), "ò — open 'aw', rounded and open"],
+  [re(V + ".*[^àáéíóú](a|e|es)$"), "unstressed final -a / -e — a relaxed 'uh' (casa ≈ CA-zə, pare ≈ PA-rə)"],
+  [re(V + ".*[^àáéíóúò]o$"), "unstressed final -o — closes to 'u' (metro ≈ ME-tru)"],
 ];
 
 const SPANISH_SPELLING = [
   [/ñ/i, "ñ — nasal 'ny' as in canyon"],
   [/ll/i, "ll — smooth 'y' glide as in yes"],
   [/j|g(?=[eéií])/i, "j / ge / gi — throaty 'h' from the back of the palate (as in loch)"],
-  [/^r|rr/i, "rr / initial r — rolled tongue-tip trill"],
+  [/^r|rr|[nls]r/i, "rr / initial r — rolled tongue-tip trill"],
+  [/v|^b|[mn]b/i, "b / v — one sound: a full 'b' at the start or after m / n, soft (lips barely touch) between vowels"],
+  [/d$|[aeiouáéíóú]d[aeiouáéíóú]/i, "d between vowels or at the end — soft, like 'th' in this"],
   [/[aeiouáéíóú]r[aeiouáéíóú]/i, "single r between vowels — one quick tongue tap (like 'tt' in American butter)"],
   [/z|c(?=[eéií])/i, "z / ce / ci — soft 'th' as in think (Spain)"],
   [/qu(?=[eéií])/i, "qu — crisp 'k' (no puff of air), silent 'u'"],
@@ -83,7 +130,8 @@ const ITALIAN_SPELLING = [
   [/gn/i, "gn — nasal 'ny' as in canyon"],
   [/gl(?=[iì])/i, "gli — palatal tongue-blade 'ly' as in million"],
   [/sc(?=[eéiì])/i, "sce / sci — soft 'sh' as in shoe"],
-  [/c(?=[eéiì])/i, "ce / ci — crisp 'ch' as in church"],
+  [/(?<!s)c(?=[eéiì])/i, "ce / ci — crisp 'ch' as in church"],
+  [/(?<![gns])g(?=[eéiì])/i, "ge / gi — 'j' as in judge"],
   [/ch(?=[eéiì])|gh(?=[eéiì])/i, "ch / gh before e or i — hard 'k' / 'g'"],
   [/([bcdfglmnpqrstvz])\1/i, "double consonant — hold the consonant a beat longer before releasing"],
   [/z/i, "z — sharp 'ts' (cats) or voiced 'dz' (pads)"],
@@ -117,7 +165,9 @@ export function soundHints(wordText, phonemes = [], language = "ca-ES") {
 
   const clean = String(wordText ?? "").replace(/^[^\p{L}\p{N}'·]+|[^\p{L}\p{N}'·]+$/gu, "");
   for (const [pattern, cue] of SPELLING_RULES[language] ?? []) {
-    if (pattern.test(clean)) push(cue);
+    const hit = typeof pattern === "function" ? pattern(clean) : pattern.test(clean);
+    // A function may return the cue itself, when one spelling has several.
+    if (hit) push(typeof hit === "string" ? hit : cue);
   }
 
   return {

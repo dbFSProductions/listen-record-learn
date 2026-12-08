@@ -973,7 +973,7 @@ export function startCards(phrases, label = "Kept cards") {
   stopEverything();
   state.about = false;
   state.lesson = null;
-  state.deck = label;
+  state.deck = String(label ?? "").trim() || "Kept cards";
   state.queue = queue;
   state.index = 0;
   loadPhrase();

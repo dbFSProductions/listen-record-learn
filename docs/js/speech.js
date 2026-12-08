@@ -99,7 +99,14 @@ export const speech = {
       // Nothing to report yet: the call below is still the real attempt.
     }
 
-    if (making.has(key)) return making.get(key);
+    const pending = making.get(key);
+    if (pending) {
+      const blob = await pending;
+      /* A background warm swallows its error and resolves null. Joining one
+         that failed must not end here — `lastError` would be empty and the
+         drill would blame a missing key — so make it again, for real. */
+      if (blob || !pending.warm) return blob;
+    }
     const made = this.makeAudio(phrase, settings, voice, key);
     making.set(key, made);
     try {
@@ -185,10 +192,11 @@ export const speech = {
     }
   },
 
-  /* Pre-warm a single upcoming card only when Azure will speak it: Azure is
-     flat monthly/low-latency and avoids spending per-char ElevenLabs quota
-     unasked. Runs without modifying `lastError` so background failures never
-     mask the active card's error state. */
+  /* Pre-warm the next card in the drill, only when Azure will speak it.
+     Azure credit is plentiful (the owner's call, December 2026); ElevenLabs
+     and the other Worker voices are not, so they are never fetched unasked.
+     Runs without touching `lastError`, so a background failure never shows
+     against the card on screen; `modelAudio` remakes after a failed warm. */
   async warmAzureNext(phrase, settings) {
     if (!phrase?.text?.trim() || !settings.hasAzure) return null;
     const voice = speakingVoice(phrase, settings);
@@ -211,6 +219,7 @@ export const speech = {
         return null;
       }
     })();
+    work.warm = true;
     making.set(key, work);
     try {
       return await work;
@@ -355,6 +364,10 @@ export const browserSpeech = {
 
 export const scoring = {
   lastError: null,
+  /* True only when Azure ran and heard no speech (NoMatch). A thrown network
+     or SDK-load error leaves it false: that attempt was spoken, just not
+     scored, and is filed the way an offline attempt always was. */
+  lastNoMatch: false,
 
   /**
    * Pronunciation assessment for one recording. Catalan is on Azure's
@@ -362,6 +375,7 @@ export const scoring = {
    */
   async score(recordingBlob, phrase, settings) {
     this.lastError = null;
+    this.lastNoMatch = false;
     if (!settings.hasAzure) {
       this.lastError = "Scoring needs an Azure key — add one in Settings.";
       return null;
@@ -387,6 +401,7 @@ export const scoring = {
       );
 
       if (result.reason === SDK.ResultReason.NoMatch) {
+        this.lastNoMatch = true;
         this.lastError =
           "Azure couldn't make out any speech — try again, a bit closer to the mic.";
         return null;

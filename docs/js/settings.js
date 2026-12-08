@@ -126,7 +126,7 @@ export function renderSettings() {
         "Show me" for when it has gone completely.</p>
       <label class="field" style="margin-top:12px"><span>Daily Review size</span>
         <select id="s-review-cap">
-          ${[5, 10, 15, 20, 30]
+          ${[5, 10, 15]
             .map(
               (n) =>
                 `<option value="${n}" ${n === (settings.reviewCap || 10) ? "selected" : ""}>${n} phrases${
@@ -398,6 +398,8 @@ export function renderSettings() {
 
   document.getElementById("s-review-cap").onchange = (event) => {
     settings.reviewCap = Number(event.target.value) || 10;
+    // Twenty and thirty were each reported as too many (see REVIEW_CAP in
+    // core.js), so the choice stops at fifteen.
     settings.save();
   };
 

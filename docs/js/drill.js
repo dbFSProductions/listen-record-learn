@@ -1537,10 +1537,14 @@ async function handleRecording({ blob, duration }) {
   const result = await scoring.score(blob, phrase, settings);
   if (result) {
     Object.assign(attempt, result);
-  } else {
+  } else if (scoring.lastNoMatch) {
+    // Azure ran and heard nothing: not a good go, and no rung climbed.
     attempt.scoringFailed = true;
     attempt.engine = "Azure failed";
   }
+  // Any other failure (network, SDK load, socket) stays "Not scored" and is
+  // filed as an offline attempt always was — spoken, so it counts.
+
   library.updateAttempt(attempt);
   if (state.attempt?.id !== attempt.id) return;
   state.scoringNow = false;

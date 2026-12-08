@@ -1199,9 +1199,10 @@ export function attemptScore(attempt) {
   return attempt?.accuracy ?? attempt?.overall ?? null;
 }
 
-/** True when Azure ran and produced no score (NoMatch, socket drop, timeout).
-    Distinguished from offline / no-key attempts so Azure failures never
-    unlock Level 2 or climb spaced-repetition rungs. */
+/** True when Azure ran and heard no speech (NoMatch). Network, socket and
+    SDK-load failures are not marked: they are filed as "Not scored", like an
+    offline attempt, and count as spoken — otherwise a Review said offline
+    with a key would leave all ten due and deal them again. */
 export function attemptScoringFailed(attempt) {
   return Boolean(attempt?.scoringFailed) || /^Azure (failed|error)/i.test(attempt?.engine ?? "");
 }
@@ -1720,7 +1721,9 @@ export const library = {
   },
 
   /* Phrases whose latest scored attempt is below GOOD (85), or currently
-     resting after repeated misses. Drops out as soon as nailed >= GOOD. */
+     resting after repeated misses. Drops out as soon as nailed >= GOOD.
+     Resting cards come last, not first: the rest-a-week rule is there to
+     give them a break, so the deck leads with the weak ones still in play. */
   weakSpots(language) {
     const byPhrase = new Map();
     for (const attempt of this.attempts) {
@@ -1745,7 +1748,7 @@ export const library = {
       }
     }
     return items
-      .sort((a, b) => Number(b.resting) - Number(a.resting) || (a.score ?? 0) - (b.score ?? 0))
+      .sort((a, b) => Number(a.resting) - Number(b.resting) || (a.score ?? 0) - (b.score ?? 0))
       .map(({ phrase }) => phrase);
   },
 
@@ -2772,7 +2775,7 @@ export const settings = {
     }
     if (!this.folds || typeof this.folds !== "object") this.folds = {};
     const cap = Number(this.reviewCap);
-    this.reviewCap = Number.isInteger(cap) && cap >= 1 && cap <= 50 ? cap : DEFAULT_SETTINGS.reviewCap;
+    this.reviewCap = Number.isInteger(cap) && cap >= 1 && cap <= 15 ? cap : DEFAULT_SETTINGS.reviewCap;
   },
 
   save() {

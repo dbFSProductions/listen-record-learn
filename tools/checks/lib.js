@@ -69,7 +69,8 @@ async function stubWorker(page, routes = {}) {
    Continuous recognition answers three sentences with a pause before the
    third; recognizeOnce answers one line with every word scored `score`.
    Steer it from a test through window.__sdk: mode "ok" | "drop-once" | "401"
-   | "silent", and read back starts / files / lang. */
+   | "silent", once "ok" | "nomatch" | "error" for scoring, and read back
+   starts / files / lang. */
 function fakeAzure() {
   const S = (window.__sdk = { mode: "ok", starts: 0, files: [], lang: null, score: 95, heard: "Hola, què tal?" });
   const Recognizer = function (config) {
@@ -94,7 +95,16 @@ function fakeAzure() {
         }, 150);
       }, 50);
     };
-    this.recognizeOnceAsync = (ok) => { S.starts++; setTimeout(() => ok({ reason: 3, text: S.heard, __words: this.__reference }), 30); };
+    // S.once: "ok" (default), "nomatch" (Azure heard no speech) or "error"
+    // (the socket fails, as offline would — retried once, then thrown).
+    this.recognizeOnceAsync = (ok, bad) => {
+      S.starts++;
+      setTimeout(() => {
+        if (S.once === "nomatch") return ok({ reason: 0, text: "" });
+        if (S.once === "error") return bad("Unable to contact server. StatusCode: 1006");
+        ok({ reason: 3, text: S.heard, __words: this.__reference });
+      }, 30);
+    };
   };
   window.SpeechSDK = {
     ResultReason: { RecognizedSpeech: 3, NoMatch: 0, Canceled: 1, SynthesizingAudioCompleted: 9 },

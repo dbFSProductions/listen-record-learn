@@ -615,3 +615,14 @@ note; the result counts misses; *Read the page* goes back, the card reads
 *Build 3 sentences*, and a second round makes no call; the sentences are on
 the stored entry; and the hint ladder through `makeRound` / `hintFor`.
 `worker/tools/book-build-test.mjs` covers the fold and the sanitising.
+
+---
+
+## v159 — Practise the cards you kept
+
+After keeping cards from a message (once the gist is given), a chat, or a
+book page, *Practise* drills just those (`startCards` in `practice.js`):
+`state.deck` is a label, `state.section` and the open page are left alone,
+so Back and Done return to the page you were reading. A book page can also
+keep every word it looked up that recurs, in one tap. Checked for messages
+(`coaching-and-kept.js`); the chat and book flows were not run.

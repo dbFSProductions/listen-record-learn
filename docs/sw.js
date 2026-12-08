@@ -9,7 +9,9 @@
 const VERSION = "xerra-v159";
 // Lazy static vendor bundles (Speech SDK, jsPDF, PDF fonts) live outside the
 // versioned shell cache so routine app updates don't wipe hundreds of KB of
-// third-party assets. Bump this only when vendored dependencies change.
+// third-party assets. Served cache-first for good, so a changed file under
+// docs/vendor/ never reaches the phone unless this name is bumped too
+// (xerra-vendor-v2, …) — CLAUDE.md rule 2.
 const VENDOR_CACHE = "xerra-vendor-v1";
 const SHELL = [
   "./",
@@ -109,6 +111,11 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request.url, { cache: "no-cache" })
         .then((response) => {
+          /* Fetched by URL, redirects are followed here, and a followed
+             response handed to a navigation is refused (Safari: "Response
+             served by service worker has redirections"). Hand the browser
+             the redirect instead, and keep nothing. */
+          if (response.redirected) return Response.redirect(response.url, 302);
           if (response.ok) {
             const copy = response.clone();
             caches.open(VERSION).then((cache) => cache.put(request, copy));
