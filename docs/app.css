@@ -2705,3 +2705,13 @@ div.dock-score { cursor: default; }
 .btn-listen-after { color: var(--accent); border-color: var(--accent); }
 
 .drill-secondary { margin-top: 4px; }
+
+/* Settings → Say it as (v160) */
+.sayas-list { list-style: none; margin: 0 0 10px; padding: 0; }
+.sayas-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line, #e5e5e5); }
+.sayas-word { font-weight: 600; }
+.sayas-say { flex: 1; }
+.sayas-hear { padding: 4px 12px; min-height: 0; }
+.sayas-add { display: flex; gap: 8px; }
+.sayas-add input { flex: 1; min-width: 0; }
+.sayas-add .btn { padding: 4px 14px; }

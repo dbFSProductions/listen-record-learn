@@ -230,7 +230,8 @@ Each has a full argument in `notes/`. Do not reverse one without reading it.
 - **Real life is never kept waiting**: it always speaks in the language's
   default Azure voice.
 - **A voice is only a string id**; `say:` prefixes the ones the Worker speaks.
-  `voiceFor` in `store.js` is the one place that decides who says what.
+  `voiceFor` in `store.js` is the one place that decides who says what, and
+  `spokenText` the one place that decides what they are given to say.
 - **Write a probe against the real service before trusting a request shape
   written from documentation**, and believe your own caveats. Two features
   shipped on a guess and were withdrawn.
@@ -282,6 +283,8 @@ missing, `npx playwright@1.49.1 install chromium`.
 - `coaching-and-kept.js`: the word-chip sound cues, NoMatch vs a network
   failure, Practise the cards kept from a message. `weak-and-retire.js`:
   Weak spots, retiring from Review, the Daily Review size.
+- `say-as.js`: what text reaches the synthesiser and the phone voice under a
+  Say it as rule, the cache, the panel, the backup.
 - `lib.js` has the helpers: `open()` (a fresh phone-sized page, service worker
   blocked, settings seeded), `stubWorker()` (answer the card assistant),
   `fakeAzure` (a stand-in Speech SDK; `__sdk.once` steers scoring), `toneWav()`, `tally()`.
@@ -343,7 +346,7 @@ state below changed, update this one.
 
 ## State
 
-- **v159 / `xerra-v159`** — `js/version.js` first, `sw.js` second.
+- **v160 / `xerra-v160`** — `js/version.js` first, `sw.js` second.
 - Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, About me, All Phrases; plus the Review strip, the Match strip, the
   flame in the header, search, and the gear to Settings.
@@ -434,6 +437,9 @@ state below changed, update this one.
   made in advance, Weak spots, retire from Review, Daily Review size (5/10/15),
   sound cues on a word chip, Practise the cards you kept, a vendor cache in
   the service worker, and client bug fixes. `notes/drill.md`.
+- v160: Settings → *Say it as* — words the voices (Azure included) get
+  wrong and the spelling they are given instead; never the card's or the
+  scorer's text. `notes/voices.md`.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.

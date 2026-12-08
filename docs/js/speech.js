@@ -18,7 +18,7 @@
 // rehearsal chat's transcription are Azure's whatever voice is chosen —
 // nothing else here can say which *sound* you missed.
 
-import { audioStore, voiceFor, voiceMaxChars, voiceProvider, workerVoiceName, LANGUAGES } from "./store.js";
+import { audioStore, voiceFor, voiceMaxChars, voiceProvider, workerVoiceName, LANGUAGES, spokenText } from "./store.js";
 import { cardAssistant } from "./card-assistant.js";
 import { toWav16k, toWav16kClip } from "./audio.js";
 
@@ -86,7 +86,7 @@ export const speech = {
        whether they can manage this much text. The cache is keyed by voice, so
        a line heard in one voice is never served back in another. */
     const voice = speakingVoice(phrase, settings);
-    const key = cacheKey(phrase.text, voice, phrase.language);
+    const key = cacheKey(spokenText(phrase.text, phrase.language, settings), voice, phrase.language);
     /* The cache read used to sit outside the try, so a database that would not
        open — a blocked version upgrade, storage evicted mid-session, private
        browsing — threw out of here, out of `loadPhrase`, and left the drill on
@@ -125,8 +125,8 @@ export const speech = {
          scored by *Check this card* exactly as an Azure one does. */
       const blob =
         voiceProvider(voice) === "worker"
-          ? await speakThroughWorker(phrase.text, phrase.language, voice, settings)
-          : await this.synthesise(phrase.text, phrase.language, settings, voice);
+          ? await speakThroughWorker(spokenText(phrase.text, phrase.language, settings), phrase.language, voice, settings)
+          : await this.synthesise(spokenText(phrase.text, phrase.language, settings), phrase.language, settings, voice);
       // Failing to *keep* it is not failing to have it. A full or unavailable
       // store costs the offline copy, never the audio you just asked for.
       try {
@@ -159,7 +159,7 @@ export const speech = {
        keeps them agreeing as the mix and Real life's pinning arrive. */
     const voice = speakingVoice(phrase, settings);
     if (!canSay(voice, settings)) return false;
-    const key = cacheKey(phrase.text, voice, phrase.language);
+    const key = cacheKey(spokenText(phrase.text, phrase.language, settings), voice, phrase.language);
     try {
       return Boolean(await audioStore.getModel(key));
     } catch {
@@ -201,7 +201,7 @@ export const speech = {
     if (!phrase?.text?.trim() || !settings.hasAzure) return null;
     const voice = speakingVoice(phrase, settings);
     if (voiceProvider(voice) !== "azure") return null;
-    const key = cacheKey(phrase.text, voice, phrase.language);
+    const key = cacheKey(spokenText(phrase.text, phrase.language, settings), voice, phrase.language);
     try {
       if (await audioStore.getModel(key)) return null;
     } catch {
@@ -210,7 +210,7 @@ export const speech = {
     if (making.has(key)) return making.get(key).catch(() => null);
     const work = (async () => {
       try {
-        const blob = await this.synthesise(phrase.text, phrase.language, settings, voice);
+        const blob = await this.synthesise(spokenText(phrase.text, phrase.language, settings), phrase.language, settings, voice);
         try {
           await audioStore.putModel(key, blob);
         } catch {}
@@ -324,7 +324,7 @@ export const browserSpeech = {
   speak(text, language, { rate = 1, onSilent = null, onEnd = null } = {}) {
     if (!window.speechSynthesis) return false;
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
+    const utterance = new SpeechSynthesisUtterance(spokenText(text, language));
     const voice = this.voiceFor(language);
     // Assigning a voice can throw if the list went stale under us, and a throw
     // here would come out of the click handler as nothing at all. The default
