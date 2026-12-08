@@ -264,6 +264,7 @@ dependency); `run.sh` sets `NODE_PATH` to the global npm root.
 - `pitch-quiet.js`: a quiet take still draws the blue intonation line.
 - `quick-where.js`: Real life's two boxes; the place goes as `situation` and stays.
 - `quick-fast.js`: Real life's phrase first, notes after, Listen made in advance.
+- `quick-send.js`: the place cleared on leaving, Send to Spanish.
 - `eleven-voices.js`: the ElevenLabs voices in Settings' select, and Ona's key.
 - `spanish-voices.js`: the Spanish ElevenLabs voices in Settings, sent
   without `account`.
@@ -332,7 +333,7 @@ state below changed, update this one.
 
 ## State
 
-- **v156 / `xerra-v156`** — `js/version.js` first, `sw.js` second.
+- **v157 / `xerra-v157`** — `js/version.js` first, `sw.js` second.
 - Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, About me, All Phrases; plus the Review strip, the Match strip, the
   flame in the header, search, and the gear to Settings.
@@ -410,6 +411,10 @@ state below changed, update this one.
 - v156: Real life is faster — `/quick-phrase` (fast model) puts the
   phrase on screen, `/quick-notes` (main model) fills the notes in after,
   and Listen's audio is made as soon as the phrase lands.
+  `notes/real-life.md`.
+- v157: Real life's *Where are you?* lasts one visit (cleared on leaving
+  the page, or after fifteen minutes away); *Send to Spanish* asks the same
+  question in Spanish and keeps it on the Spanish side (and back).
   `notes/real-life.md`.
 - Not built: shadowing along with continuous speech. Known small issue: a tap
   on Record in the drill before the model audio has finished loading is lost

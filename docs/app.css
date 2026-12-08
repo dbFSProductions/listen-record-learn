@@ -376,6 +376,11 @@ p { margin: 0 0 10px; }
 .quick-listen { width: 100%; }
 .quick-listen .spinner { width: 13px; height: 13px; margin-left: 6px; vertical-align: -2px; }
 .quick-notes-wait { margin: 10px 0 0; }
+.quick-send { width: 100%; margin-top: 10px; }
+.quick-other { margin-top: 12px; padding-top: 10px; border-top: 2px dashed var(--line); }
+.quick-other-label { margin: 0 0 4px; }
+.quick-other-phrase { margin: 0; font-weight: 800; font-size: 1.1rem; }
+.quick-other .quick-listen { margin-top: 8px; }
 .quick-notes-wait .spinner { width: 11px; height: 11px; vertical-align: -1px; margin-right: 4px; }
 .quick-kept { margin: 12px 0 0; }
 .quick-card .btn-row { margin-top: 12px; }

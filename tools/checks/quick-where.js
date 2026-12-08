@@ -1,6 +1,6 @@
 // Real life: two boxes for a phrase — what you want to say, and where you are.
 // The place goes to /quick-phrase (v156; /complete-card before) as `situation`, stays in its box after an
-// answer, and survives leaving the page and coming back.
+// answer, and (since v157) is cleared on leaving the page.
 const { open, stubWorker, tally } = require("./lib");
 
 const CARD = {
@@ -39,7 +39,8 @@ const CARD = {
   await page.click("#quick-home");
   await page.click('[data-section="quick"]');
   await page.waitForSelector("#quick-where");
-  ok((await page.inputValue("#quick-where")) === "the post office", "the place is still there after going home and back");
+  // v157: leaving Real life ends the visit, and the place with it (quick-send.js has the rest).
+  ok((await page.inputValue("#quick-where")) === "", "going home and back clears the place (v157)");
 
   // Empty place: as before, no situation.
   await page.fill("#quick-where", "");
