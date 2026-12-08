@@ -513,3 +513,25 @@ both languages."*
   gone so it cannot be sent twice. After a reload the old answer card is not
   shown anyway, so nothing else needs remembering.
 - No Worker change. Checked by `tools/checks/quick-send.js`.
+
+### v158: Send to practice list
+
+After v157: the Spanish card couldn't be found — it was on the Spanish
+side, but only in Real life, at the foot of the page, inside the folded
+*Asked for before*. Quick is kept out of the Practice list on purpose
+(`practiceUnits` skips `QUICK_DECK`), in both languages. Asked for: *"have a
+'send to practice list' button"*.
+
+- **Under the answer, and under the Spanish card sent from it**, while the
+  card is still in Quick: *Send to practice list*. It moves the card
+  (`library.moveToDeck`, in place) to **My phrases** — the deck Add files
+  into, already a Practice deck — on the card's own language side, so the
+  Spanish one is in Spanish Practice. A toast says where it went; the line
+  under the card then says *In your Practice list, in My phrases* (and *on
+  the Spanish side* for that one), and the button is gone.
+- Quick is not added to Practice wholesale: the button is a choice per
+  card, which is the difference between a deck of everything you once
+  needed in a doorway and a deck of what you want to keep saying.
+- A moved card leaves Real life's *Asked for before*, which lists Quick.
+  *Practise it* now drills the card in whatever deck it is in.
+- Checked by `tools/checks/quick-practice.js`.

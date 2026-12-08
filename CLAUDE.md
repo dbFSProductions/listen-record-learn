@@ -265,6 +265,7 @@ dependency); `run.sh` sets `NODE_PATH` to the global npm root.
 - `quick-where.js`: Real life's two boxes; the place goes as `situation` and stays.
 - `quick-fast.js`: Real life's phrase first, notes after, Listen made in advance.
 - `quick-send.js`: the place cleared on leaving, Send to Spanish.
+- `quick-practice.js`: Send to practice list, on both language sides.
 - `eleven-voices.js`: the ElevenLabs voices in Settings' select, and Ona's key.
 - `spanish-voices.js`: the Spanish ElevenLabs voices in Settings, sent
   without `account`.
@@ -333,7 +334,7 @@ state below changed, update this one.
 
 ## State
 
-- **v157 / `xerra-v157`** — `js/version.js` first, `sw.js` second.
+- **v158 / `xerra-v158`** — `js/version.js` first, `sw.js` second.
 - Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, About me, All Phrases; plus the Review strip, the Match strip, the
   flame in the header, search, and the gear to Settings.
@@ -416,6 +417,9 @@ state below changed, update this one.
   the page, or after fifteen minutes away); *Send to Spanish* asks the same
   question in Spanish and keeps it on the Spanish side (and back).
   `notes/real-life.md`.
+- v158: *Send to practice list* on a Real life answer (and the Spanish
+  card under it) moves it from Quick to My phrases, in Practice on its own
+  language side. `notes/real-life.md`.
 - Not built: shadowing along with continuous speech. Known small issue: a tap
   on Record in the drill before the model audio has finished loading is lost
   to the re-render that follows.

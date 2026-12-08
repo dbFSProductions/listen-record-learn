@@ -1,6 +1,6 @@
 // Real life: the ask box, the message box, and audio in / text out (Record, Upload a voice note).
 
-import { library, settings, LANGUAGES, QUICK_DECK, messages } from "./store.js";
+import { library, settings, LANGUAGES, QUICK_DECK, MY_PHRASES, messages } from "./store.js";
 import { Recorder } from "./audio.js";
 import { speech, transcription, LISTEN_MAX_SECONDS } from "./speech.js";
 import { cardAssistant } from "./card-assistant.js";
@@ -53,6 +53,11 @@ document.addEventListener("visibilitychange", () => {
   }
   hiddenAt = null;
 });
+
+/* "Spanish", not "Spanish (Spain)". */
+function languageWord(code) {
+  return (LANGUAGES[code]?.englishName ?? code).replace(/\s*\(.*\)$/, "");
+}
 
 function listenLabel(phrase) {
   return warming.has(phrase.id) ? `Listen <span class="spinner quick-warming"></span>` : "Listen";
@@ -396,7 +401,7 @@ export function renderQuick() {
             ? `<p class="small muted" style="margin:10px 0 0">${esc(phrase.usageNote)}</p>`
             : ""
         }
-        <p class="small muted quick-kept">Kept in your <b>${esc(QUICK_DECK)}</b> deck.</p>
+        ${keptLine(phrase)}
         ${sendBlock(phrase)}
         <div class="btn-row">
           <button class="btn" data-quick-drill>Practise it</button>
@@ -407,13 +412,16 @@ export function renderQuick() {
     const say = box.querySelector("[data-quick-say]");
     say.addEventListener("click", () => sayAloud(say, phrase.text, phrase.language, "Couldn't play that.", { fast: true }));
     box.querySelector("[data-quick-send]")?.addEventListener("click", () => sendOver(phrase));
+    box.querySelector("[data-quick-practice]")?.addEventListener("click", () => toPractice(phrase));
     const other = box.querySelector("[data-quick-say-other]");
     const otherPhrase = other && library.phrases.find((p) => p.id === sentTo.get(phrase.id));
-    if (otherPhrase)
+    if (otherPhrase) {
       other.addEventListener("click", () => sayAloud(other, otherPhrase.text, otherPhrase.language, "Couldn't play that.", { fast: true }));
+      box.querySelector("[data-quick-practice-other]")?.addEventListener("click", () => toPractice(otherPhrase));
+    }
     box.querySelector("[data-quick-drill]").addEventListener("click", () => {
       state.quick = null;
-      startDeck(QUICK_DECK, phrase.id);
+      startDeck(phrase.deck, phrase.id);
     });
     box.querySelector("[data-quick-drop]").addEventListener("click", async () => {
       await library.remove(phrase.id);
@@ -494,6 +502,26 @@ export function renderQuick() {
     if (button) button.innerHTML = listenLabel({ id });
   }
 
+  /* Where the card is kept, and while it is still in Quick the button that
+     moves it to the Practice list. Quick stays out of Practice on purpose
+     (practiceUnits), so this is the way a Real life phrase joins your decks:
+     My phrases, the deck Add files into, on the card's own language side. */
+  function keptLine(phrase, attr = "data-quick-practice") {
+    const side = phrase.language === settings.language ? "" : ` on the ${esc(languageWord(phrase.language))} side`;
+    if (phrase.deck !== QUICK_DECK)
+      return `<p class="small muted quick-kept">In your Practice list, in <b>${esc(phrase.deck)}</b>${side}.</p>`;
+    return `
+      <p class="small muted quick-kept">Kept in your <b>${esc(QUICK_DECK)}</b> deck${side}.</p>
+      <button class="btn quick-practice" ${attr}>Send to practice list</button>`;
+  }
+
+  function toPractice(phrase) {
+    library.moveToDeck(phrase.id, MY_PHRASES);
+    toast(`In Practice → ${MY_PHRASES}${phrase.language === settings.language ? "" : ` (${languageWord(phrase.language)})`}.`);
+    paintAnswer();
+    paintRecent();
+  }
+
   /* Under the answer: the button that asks the other language, or what it
      answered. The other card is an ordinary Quick card in that language, so
      it is on that side of the app — Real life, Decks, drill, Review — and
@@ -501,15 +529,16 @@ export function renderQuick() {
   function sendBlock(phrase) {
     const target = SEND_TO[phrase.language];
     if (!target || !LANGUAGES[target]) return "";
-    const name = LANGUAGES[target].englishName.replace(/\s*\(.*\)$/, "");
+    const name = languageWord(target);
     const other = library.phrases.find((p) => p.id === sentTo.get(phrase.id));
     if (other)
       return `
         <div class="quick-other" lang="${esc(other.language)}">
-          <p class="tiny muted quick-other-label">Also in ${esc(name)} — kept on that side of the app</p>
+          <p class="tiny muted quick-other-label">Also in ${esc(name)}</p>
           <p class="quick-other-phrase">${esc(other.text)}</p>
           <p class="small muted">${esc(other.translation)}</p>
           <button class="btn quick-listen" data-quick-say-other data-warm="${esc(other.id)}">${listenLabel(other)}</button>
+          ${keptLine(other, "data-quick-practice-other")}
         </div>`;
     return sending.has(phrase.id)
       ? `<button class="btn quick-send" disabled><span class="spinner"></span> Asking in ${esc(name)}…</button>`
