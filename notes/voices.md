@@ -599,3 +599,44 @@ with no family key a 503 with no call made, a spent family quota one call and
 an error, and one clip shared across accounts. `tools/checks/spanish-voices.js`
 reads the Spanish select and sends a Hear it with no `account`. All stubbed —
 not tried: any real ElevenLabs call with these ids or the second key.
+
+---
+
+## v160 — Say it as
+
+Reported from the phone: *Em dic Fin* came out **"Em dic Finlandia"**, the
+letter *ge* as **"Germania"**, *hac* with an English h, *ics* wrong — and
+**Azure as much as ElevenLabs** (tested on the phone with mixing off). You
+copy the model, so the drill taught the wrong word and the scorer gave 0 for
+saying it. Routing short texts to another voice would not help when every
+voice does it.
+
+**Settings → Say it as**: per language, a list of whole words and what the
+voice is given instead (`settings.sayAs`, `spokenText` in `store.js`).
+
+- **Only the voice is given it.** `phrase.text` is what the card shows and
+  what the scorer hears against; the respelling never reaches either.
+- **Every spoken path goes through it** — `modelAudio` and `makeAudio`
+  (Azure and the Worker voices), the next-card warm, and the phone's own
+  voice — and so does the **cache key**, so changing a spelling makes a
+  fresh clip instead of replaying the bad one.
+- **Whole words only**; an entry with a capital (a name, *Fin*) matches only
+  that way, so it leaves Spanish *fin* alone; a lower-case one (*hac*)
+  matches any case. Per language.
+- **The user's list, not seeded.** Which respelling a voice reads right can
+  only be heard on the phone; nothing here has a key. ▶ beside the boxes
+  tries a spelling as typed; ▶ on a row plays the word as a card now gets it.
+  A tap may be an ElevenLabs voice answering — the user's request, not a
+  prefetch.
+- **Whole card only**, a tick per rule (`whole: true`): for letter names
+  that are also words. In the seed decks *a* is in 59 other cards, *de* in
+  53, *te* in 10 — a plain rule for the letter would respell all of them and
+  remake their clips, ElevenLabs ones included. The Add toast says how many
+  cards a rule reaches, and ▶ names the voice that spoke.
+- **In the backup** as `sayAs`, restored on import.
+- `la ge` (the letter as a two-word card, like `la u`) was written first and
+  parked on branch `alphabet-la-ge`: its premise — that the voice reads the
+  article version right — is untested, and Say it as covers it either way.
+
+Checked by `tools/checks/say-as.js`, against a synthesiser fake that records
+what it is asked to say.

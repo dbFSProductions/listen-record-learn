@@ -1945,6 +1945,7 @@ export const library = {
         reviewAside: this.aside,
         reviewFirst: this.first,
         reviewRetired: [...this.retired],
+        sayAs: settings.sayAs,
       },
       null,
       2
@@ -1984,6 +1985,11 @@ export const library = {
     this.loadFirst(parsed.reviewFirst);
     // Absent in a backup taken before cards could be retired from Review.
     this.loadRetired(parsed.reviewRetired);
+    // Absent in a backup taken before Say it as; then the list is left as is.
+    if (parsed.sayAs && typeof parsed.sayAs === "object") {
+      settings.sayAs = cleanSayAs(parsed.sayAs);
+      settings.save();
+    }
   },
 };
 
@@ -2722,6 +2728,10 @@ const DEFAULT_SETTINGS = {
   aspectGate: true,
   // Daily Review session size (5–30 cards, defaulting to 10).
   reviewCap: 10,
+  /* Say it as: per language, words the voices get wrong and what to give
+     them instead — { "ca-ES": [{ word: "Fin", say: "Finn" }] }. See
+     `spokenText`. */
+  sayAs: {},
   // Deck families you have folded open or shut, by name. Anything absent
   // falls back to the FOLD_FROM rule, so a family you have never touched can
   // change its mind as decks are added to it.
@@ -2776,6 +2786,7 @@ export const settings = {
     if (!this.folds || typeof this.folds !== "object") this.folds = {};
     const cap = Number(this.reviewCap);
     this.reviewCap = Number.isInteger(cap) && cap >= 1 && cap <= 15 ? cap : DEFAULT_SETTINGS.reviewCap;
+    this.sayAs = cleanSayAs(this.sayAs);
   },
 
   save() {
@@ -2941,6 +2952,66 @@ export function partnerVoice(language, mine = settings.azureVoice, chosen = sett
    `load` puts the drill voice back to Azure's default — which is the same path
    a retired Azure voice has always taken. */
 export const WORKER_VOICE = "say:";
+
+/* ------------------------------------------------------- say it as
+
+   Every voice — Azure's as much as ElevenLabs' — reads some short words as
+   abbreviations or by English rules: "Em dic Fin" came out "Em dic
+   Finlandia", the letter "ge" as "Germania", "hac" with a sounded h. You
+   copy the model, so a voice that says the wrong word teaches the wrong
+   word and the scorer gives you 0 for saying it.
+
+   The fix is the text the voice is *given*, never the card: the scorer still
+   hears against `phrase.text`, the card still reads as it is spelt. A list
+   per language of whole words and what to say instead, kept in Settings and
+   in the backup. It is the user's list because only the phone can hear
+   whether a respelling works — none of this can be tried from a desk with
+   no key. A rule can be for the whole card only (the letter "de", not the
+   word). Otherwise whole words only, so "Fin" never touches "Finestra"; a word
+   written with a capital (a name) matches only that way, so "Fin" leaves
+   the Spanish "fin" alone, and a lower-case one ("hac") matches any case. Every
+   spoken path goes through it: `modelAudio`, its cache key (so a changed
+   entry makes a fresh clip rather than replaying the bad one), the warm,
+   and the phone's own voice. */
+export function cleanSayAs(value) {
+  const out = {};
+  if (!value || typeof value !== "object") return out;
+  for (const [language, list] of Object.entries(value)) {
+    if (!Array.isArray(list)) continue;
+    const rows = list
+      .map((row) => ({
+        word: String(row?.word ?? "").trim(),
+        say: String(row?.say ?? "").trim(),
+        ...(row?.whole ? { whole: true } : {}),
+      }))
+      .filter((row) => row.word && row.say);
+    if (rows.length) out[language] = rows;
+  }
+  return out;
+}
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export function spokenText(text, language, from = settings) {
+  const rows = from.sayAs?.[language];
+  if (!rows?.length || !text) return text;
+  let out = String(text);
+  for (const { word, say, whole } of rows) {
+    /* `whole`: only a card that is this word and nothing else. Letter names
+       are also words — a rule for the card "de" written as a plain word
+       would respell de in fifty-three other cards (and remake their clips,
+       ElevenLabs ones included). */
+    if (whole) {
+      const bare = out.trim().replace(/[.!?¡¿,;:…]+$/u, "");
+      const same = /\p{Lu}/u.test(word) ? bare === word : bare.toLowerCase() === word.toLowerCase();
+      if (same) return say;
+      continue;
+    }
+    const pattern = new RegExp(`(?<![\\p{L}\\p{N}·])${escapeRegExp(word)}(?![\\p{L}\\p{N}·])`, /\p{Lu}/u.test(word) ? "gu" : "giu");
+    out = out.replace(pattern, () => say);
+  }
+  return out;
+}
 
 export function voiceProvider(id = "") {
   return String(id).startsWith(WORKER_VOICE) ? "worker" : "azure";

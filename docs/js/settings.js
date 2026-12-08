@@ -2,7 +2,7 @@
 
 import {
   library, settings, audioStore, aiLog, LANGUAGES, RECALL_AFTER, attemptScore, defaultVoice, voicesFor,
-  voiceProvider, DAY_DONE_SECONDS,
+  voiceProvider, DAY_DONE_SECONDS, spokenText,
 } from "./store.js";
 import { speech, scoring } from "./speech.js";
 import { cardAssistant } from "./card-assistant.js";
@@ -89,6 +89,107 @@ function scorerCheckPanel() {
       <button class="btn" id="s-scorer-check" style="width:100%">Run the check</button>
       <div id="s-scorer-result"></div>
     </div>`;
+}
+
+/* Say it as — words the voices get wrong, and what to give them instead
+   (`spokenText` in store.js has the why). Per language, edited here and
+   heard here: ▶ on a row says the word the way every voice will now be
+   asked to, and ▶ beside the boxes tries a spelling before it is kept. A
+   tap is a request, so it may be an ElevenLabs voice that answers. */
+function sayAsRows() {
+  return settings.sayAs?.[settings.language] ?? [];
+}
+
+function sayAsPanel() {
+  const rows = sayAsRows();
+  return `
+    <p class="tiny muted" style="margin:0 0 10px">When a voice says a word wrong — reads it as an
+      abbreviation, or by English rules — give it a spelling it says right. Only the voice is given
+      this; the card, and what you're scored against, stay as they are. A name with a capital
+      only matches with that capital. ▶ uses your drill voice: try spellings on an Azure voice,
+      since every ▶ on an ElevenLabs one uses its credit.</p>
+    ${
+      rows.length
+        ? `<ul class="sayas-list">${rows
+            .map(
+              (row, i) => `<li class="sayas-row">
+                <span class="sayas-word">${esc(row.word)}</span><span class="muted">→</span>
+                <span class="sayas-say">${esc(row.say)}${row.whole ? ` <span class="tiny muted">· whole card</span>` : ""}</span>
+                <button class="btn sayas-hear" data-sayas-hear="${i}" aria-label="Hear ${esc(row.word)}">▶</button>
+                <button class="link sayas-remove" data-sayas-remove="${i}" aria-label="Remove ${esc(row.word)}">✕</button>
+              </li>`
+            )
+            .join("")}</ul>`
+        : `<p class="small muted" style="margin:0 0 10px">Nothing yet.</p>`
+    }
+    <div class="sayas-add">
+      <input type="text" id="s-sayas-word" placeholder="Word (Fin)" autocomplete="off" autocapitalize="off">
+      <input type="text" id="s-sayas-say" placeholder="Say as (Finn)" autocomplete="off" autocapitalize="off">
+      <button class="btn" id="s-sayas-try" aria-label="Try that spelling">▶</button>
+    </div>
+    <label class="switch-row" style="margin-top:8px"><span>Only when it's the whole card — for a letter
+      name that is also a word (a, de, te)</span><input type="checkbox" id="s-sayas-whole"></label>
+    <button class="btn btn-primary" id="s-sayas-add" style="width:100%;margin-top:8px">Add</button>
+    <div id="s-sayas-result" style="margin-top:10px"></div>`;
+}
+
+async function sayAsHear(text, { raw = false } = {}) {
+  const box = document.getElementById("s-sayas-result");
+  if (!text.trim()) return;
+  box.innerHTML = `<p class="small muted"><span class="spinner"></span> Asking the voice…</p>`;
+  /* `raw`: try a spelling before it is a rule — the text is said as typed.
+     Otherwise the word goes through modelAudio like any card, so what plays
+     is exactly what a card with that word in it will now get. */
+  const phrase = { text, language: settings.language, voice: settings.azureVoice };
+  const blob = await speech.modelAudio(raw ? { ...phrase } : phrase, raw ? { ...settings, sayAs: {} } : settings);
+  if (!blob) {
+    box.innerHTML = `<div class="notice">${esc(speech.lastError ?? "No voice to try it with — it needs the Azure key, or the card assistant for an ElevenLabs voice.")}</div>`;
+    return;
+  }
+  const by = `<p class="small muted">Said by ${esc(voiceNameOf(settings.azureVoice))}.</p>`;
+  box.innerHTML = by;
+  try {
+    await player.play(blob);
+  } catch {
+    box.innerHTML = `${by}<div class="notice bad">The audio arrived but wouldn't play.</div>`;
+  }
+}
+
+function saveSayAs(rows) {
+  settings.sayAs = { ...(settings.sayAs ?? {}), [settings.language]: rows };
+  if (!rows.length) delete settings.sayAs[settings.language];
+  settings.save();
+  document.getElementById("s-sayas").innerHTML = sayAsPanel();
+  wireSayAs();
+}
+
+function wireSayAs() {
+  const panel = document.getElementById("s-sayas");
+  panel.querySelectorAll("[data-sayas-hear]").forEach((button) => {
+    button.onclick = () => sayAsHear(sayAsRows()[Number(button.dataset.sayasHear)]?.word ?? "");
+  });
+  panel.querySelectorAll("[data-sayas-remove]").forEach((button) => {
+    button.onclick = () => saveSayAs(sayAsRows().filter((_, i) => i !== Number(button.dataset.sayasRemove)));
+  });
+  document.getElementById("s-sayas-try").onclick = () => sayAsHear(document.getElementById("s-sayas-say").value, { raw: true });
+  document.getElementById("s-sayas-add").onclick = () => {
+    const word = document.getElementById("s-sayas-word").value.trim();
+    const say = document.getElementById("s-sayas-say").value.trim();
+    const whole = document.getElementById("s-sayas-whole").checked;
+    if (!word || !say) {
+      document.getElementById("s-sayas-result").innerHTML = `<div class="notice">Fill in both: the word, and how to say it.</div>`;
+      return;
+    }
+    // One rule per word: a second entry for the same word replaces the first.
+    const rows = sayAsRows().filter((row) => row.word !== word);
+    const rule = { word, say, ...(whole ? { whole: true } : {}) };
+    // Say how far it reaches, so a rule that touches two hundred cards shows.
+    const reach = library.phrases.filter(
+      (p) => p.language === settings.language && spokenText(p.text, p.language, { sayAs: { [settings.language]: [rule] } }) !== p.text
+    ).length;
+    saveSayAs([...rows, rule]);
+    toast(`${word} → ${say}. ${reach === 1 ? "1 card gets" : `${reach} cards get`} fresh audio.`);
+  };
 }
 
 export function renderSettings() {
@@ -244,6 +345,9 @@ export function renderSettings() {
         own words down, that is the voice, not you.
       </p>
     </div>
+
+    <div class="section-label">Say it as</div>
+    <div class="card" id="s-sayas">${sayAsPanel()}</div>
 
     <div class="section-label">Azure key and scoring</div>
     <div class="card">
@@ -478,6 +582,8 @@ export function renderSettings() {
       box.innerHTML = `<div class="notice bad">The audio arrived but wouldn't play.</div>`;
     }
   };
+
+  wireSayAs();
 
   document.getElementById("s-test").onclick = async () => {
     settings.azureKey = document.getElementById("s-key").value.trim();
