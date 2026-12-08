@@ -47,6 +47,33 @@ const { ok, done } = tally("say-as");
   ok(whole.card === "dé" && whole.dot === "dé", "a whole-card rule changes the card de (and De.)");
   ok(whole.sentence === "Sóc de Barcelona.", "and leaves de in a sentence alone");
 
+  // 1c. v161: in the alphabet deck the voice is given the letter for each
+  // letter name, two-word names included; no other card changes.
+  const abc = await page.evaluate(async () => {
+    const { spokenFor, ALPHABET_DECK } = await import("/js/store.js");
+    const none = { sayAs: {} };
+    const own = { sayAs: { "ca-ES": [{ word: "ge", say: "gé", whole: true }] } };
+    const card = (text, deck = ALPHABET_DECK, language = "ca-ES") => ({ text, deck, language });
+    const names = ["ge", "ics", "e", "la u", "be alta", "ve baixa", "doble ve", "ce trencada", "ela geminada", "i grega"];
+    return {
+      out: names.map((t) => spokenFor(card(t), none)),
+      elsewhere: spokenFor(card("de", "Paraules · Números 1–10"), none),
+      spanish: spokenFor(card("ge", ALPHABET_DECK, "es-ES"), none), own: spokenFor(card("ge"), own),
+    };
+  });
+  ok(JSON.stringify(abc.out) === JSON.stringify(["g", "x", "e", "la u", "b alta", "v baixa", "doble v", "c trencada", "l geminada", "i grega"]),
+    `alphabet names given as letters (${abc.out.join(", ")})`);
+  ok(abc.elsewhere === "de" && abc.spanish === "ge", "only the Catalan alphabet deck");
+  ok(abc.own === "gé", "a rule of the user's for the letter wins");
+  const heard = await page.evaluate(async () => {
+    const { speech } = await import("/js/speech.js");
+    const { settings, ALPHABET_DECK } = await import("/js/store.js");
+    await speech.modelAudio({ text: "ce trencada", language: "ca-ES", deck: ALPHABET_DECK }, settings);
+    return window.__said.at(-1);
+  });
+  ok(heard === "c trencada", `the synthesiser is given c trencada (${heard})`);
+  await page.evaluate(() => { window.__said.length = 0; });
+
   // 2. Settings: add Fin → Finn from the panel.
   await page.click("#open-settings");
   await page.waitForSelector("#s-sayas-add", { state: "attached" });

@@ -11,7 +11,7 @@ import { esc, player, toast } from "./core.js";
 
    The tail is an options bag rather than three positionals because `fast` is
    the third of them and nothing ever passed `rate`. */
-export async function sayAloud(button, text, language, failed = "Couldn't play that.", { voice = null, rate = 1, fast = false } = {}) {
+export async function sayAloud(button, text, language, failed = "Couldn't play that.", { voice = null, rate = 1, fast = false, deck = null } = {}) {
   if (!text.trim()) return;
   player.stop();
   browserSpeech.stop();
@@ -22,12 +22,12 @@ export async function sayAloud(button, text, language, failed = "Couldn't play t
     /* `voice` is the chat partner's; everything else speaks in the drill
        voice. `fast` declines a Worker voice for this one reading — see
        `readableVoice` in speech.js, and Real life below for who asks. */
-    const blob = await speech.modelAudio({ text, language, voice, fast }, settings);
+    const blob = await speech.modelAudio({ text, language, voice, fast, deck }, settings);
     // `rate` is the drill's Slow, for a page of a book or a story read aloud.
     if (blob) await player.play(blob, { rate });
     else if (browserSpeech.available(language)) {
       phoneVoiceToast();
-      browserSpeech.speak(text, language, { rate, onSilent: noVoice });
+      browserSpeech.speak(text, language, { rate, onSilent: noVoice, deck });
     } else noVoice();
   } catch {
     toast(failed);

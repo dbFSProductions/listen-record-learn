@@ -3013,6 +3013,30 @@ export function spokenText(text, language, from = settings) {
   return out;
 }
 
+/* What the voice is given for a card: the user's Say it as rules, then the
+   alphabet's own. A Catalan letter name on its own — *ge*, *hac*, *ics*,
+   *ela* — is read by every voice, Azure included, as a word or an
+   abbreviation ("Germania" for *ge*). Given the bare letter, the voice says
+   the letter's name, which is what the card says. So in L'alfabet every
+   letter name in the card is swapped for its letter, in the two-word names
+   too: *be alta* → "b alta", *ce trencada* → "c trencada", *ela geminada* →
+   "l geminada". Found on the phone (v161): g, x, l and h read right; the
+   rest follow the same rule, unheard. Keyed on the deck, so *de* or *te* in
+   any other card is left alone. A rule of the user's wins. */
+export const ALPHABET_DECK = "Paraules · L'alfabet";
+const LETTER_OF_NAME = {
+  be: "b", ce: "c", de: "d", efa: "f", ge: "g", hac: "h", jota: "j", ca: "k", ela: "l", ema: "m",
+  ena: "n", pe: "p", cu: "q", erra: "r", essa: "s", te: "t", ve: "v", ics: "x", zeta: "z",
+};
+
+export function spokenFor(phrase, from = settings) {
+  const text = phrase?.text;
+  const said = spokenText(text, phrase?.language, from);
+  if (said !== text || !text) return said;
+  if (phrase.language !== "ca-ES" || phrase.deck !== ALPHABET_DECK) return said;
+  return text.replace(/\p{L}+/gu, (word) => LETTER_OF_NAME[word.toLowerCase()] ?? word);
+}
+
 export function voiceProvider(id = "") {
   return String(id).startsWith(WORKER_VOICE) ? "worker" : "azure";
 }

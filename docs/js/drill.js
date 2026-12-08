@@ -1439,7 +1439,7 @@ function playModel(rate) {
   if (state.modelBlob) {
     player.play(state.modelBlob, { rate }).catch(() => toast("Couldn't play that clip."));
   } else if (browserSpeech.available(phrase.language)) {
-    browserSpeech.speak(phrase.text, phrase.language, { rate, onSilent: noVoice });
+    browserSpeech.speak(phrase.text, phrase.language, { rate, onSilent: noVoice, deck: phrase.deck });
   } else {
     noVoice();
   }

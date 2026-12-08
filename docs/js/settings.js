@@ -107,7 +107,8 @@ function sayAsPanel() {
       abbreviation, or by English rules — give it a spelling it says right. Only the voice is given
       this; the card, and what you're scored against, stay as they are. A name with a capital
       only matches with that capital. ▶ uses your drill voice: try spellings on an Azure voice,
-      since every ▶ on an ElevenLabs one uses its credit.</p>
+      since every ▶ on an ElevenLabs one uses its credit.
+      The alphabet cards need no rule: the voice is already given the letter (<i>ge</i> as <i>g</i>, <i>be alta</i> as <i>b alta</i>).</p>
     ${
       rows.length
         ? `<ul class="sayas-list">${rows
