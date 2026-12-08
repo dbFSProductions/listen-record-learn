@@ -434,3 +434,50 @@ counter's words.
   you won't still be there tomorrow.
 - **The card's situation falls back to the place** if the model sends none.
 - Empty place: exactly the old behaviour. Checked by `tools/checks/quick-where.js`.
+
+### v156: the phrase first, the notes after, Listen made in advance
+
+Asked from the phone: *"is there any way to speed up get the phrase?"* —
+then *"do 1, 2 and 3. We could even show the phrase before Listen is
+ready."* The three were: the fast model, the audio made in advance, and the
+phrase shown before its notes.
+
+- **Two calls instead of one.** `/quick-phrase` returns only `text` and
+  `translation`, on the fast chain (Flash-Lite, then the main model), with a
+  10 s attempt. The phrase is painted and saved the moment it lands, and the
+  button is free again. `/quick-notes` then writes `situation`, `usageNote`
+  and `focusNote` for that phrase on the main model, and they paint into the
+  same card (*Writing the notes…* until then). The notes are on the better
+  model on purpose: the pronunciation note is what a weaker model gets wrong,
+  and once the phrase is showing nobody is waiting on it.
+- **Why not streaming.** Streaming one `/complete-card` answer would give
+  the same effect, but it needs a streaming request shape for Gemini's
+  interactions API that has never been tried against the real service — and
+  two features have already been withdrawn for shipping on a guessed shape.
+  Two ordinary JSON calls in the shape every endpoint already uses are known
+  to work. If a probe ever confirms streaming, the split could become one
+  streamed call.
+- **`/complete-card` is untouched**, so the Add tab and both sister apps are
+  exactly as before. A Worker without `/quick-phrase` answers 404, and the
+  page then asks the old way (one call, whole card) — that covers the minute
+  between Pages and the Worker deploying. Any other failure is reported, not
+  retried the old way, so an outage is not paid for twice.
+- **The notes only fill what is still the app's.** `library.fillNotes`
+  writes a field if it is blank or still holds the stand-in the app put
+  there (the place, as the situation) — the "did the user write this?" rule.
+  In place, since Practise it can be tapped before the notes come.
+- **Listen is made as soon as the phrase lands** (`warmListen`), with a
+  small spinner on the button until it is ready. The button works the whole
+  time: a tap waits for the same request, because `speech.modelAudio` now
+  shares an in-flight request per cache key (`making`) instead of starting a
+  second one. That one also helps anywhere else two taps race.
+  This is generated without a tap on Listen, which the *nothing unasked*
+  rule would normally forbid; it is allowed here because you have just asked
+  for this phrase, and Real life is never kept waiting. One Azure synthesis
+  per phrase, the one Listen would have made anyway.
+- Each ask is now two Worker calls against the rate limiter instead of one.
+- Checked by `tools/checks/quick-fast.js` (the two stages, the warm-up, one
+  clip for a tap mid-warm, the 404 fallback, a real error shown) and
+  `worker/tools/quick-test.mjs`; `quick-where.js` now stubs `/quick-phrase`.
+  All against fakes: how much faster it is on the phone is in Settings →
+  *Card assistant speed*, as `/quick-phrase` and `/quick-notes` rows.
