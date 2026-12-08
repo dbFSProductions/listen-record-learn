@@ -248,7 +248,11 @@ python3 tools/gen-content.py   # after editing SeedContent.swift
 ```
 
 `tools/checks/` needs Playwright installed globally (it is not a repo
-dependency); `run.sh` sets `NODE_PATH` to the global npm root.
+dependency); `run.sh` sets `NODE_PATH` to the global npm root. On this Mac
+(macOS 12) pin it: `npm install -g playwright@1.49.1`, which drives Chromium
+build 1148 (Chromium 131). Newer Playwrights bring a Chromium that will not
+launch on macOS 12 ("browser has been closed" at launch). If the browser is
+missing, `npx playwright@1.49.1 install chromium`.
 
 - `smoke.js` opens every page and fails on any console error. Run it after
   every change — a missing import shows up here.
