@@ -958,7 +958,9 @@ fix that broke Review. What shipped, after fixing:
   exemple gz; tx keeps its own ch, so cotxe is not also told sh). The
   said-r list was checked against Wiktionary's Central IPA — clar, ahir and
   major had been put in it from memory and are silent; sabor and valor are
-  said — but no native speaker has read the cues. Named-phoneme hints
+  said, and a said final r is the rolled [r], so the cue says "firm", not
+  "tap". ho/lo/hi/li/us have their own cue (u, i), not the schwa — but no
+  native speaker has read the cues. Named-phoneme hints
   (Spanish, Italian) are still unprobed against real Azure output.
 - The bug fixes in the batch that read correct and stayed: `Player.play`
   token race, `loadSDK` / `openDB` no longer stuck after one failure, seed
@@ -972,3 +974,6 @@ vs network failure through the fake SDK's `once`, an offline Review go
 clearing due, the empty About log hidden, message → keep → practise → back)
 and `weak-and-retire.js` (order, the path node, retire from the sheet and
 export, the size choices and a five-card session).
+
+Left for the owner: a Review go where Azure heard nothing still counts toward
+the day's ten (`reviewedToday`) while the card stays due.

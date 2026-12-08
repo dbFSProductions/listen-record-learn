@@ -11,6 +11,7 @@ const { ok, done } = tally("coaching-and-kept");
     args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
   });
   await stubWorker(page, {
+    "/converse": { reply: "Bon dia! Què desitges?", replyTranslation: "Good morning! What would you like?", glossary: [], correction: null, hint: null },
     "/message": {
       translation: "Here is the message.",
       register: "Informal",
@@ -20,6 +21,7 @@ const { ok, done } = tally("coaching-and-kept");
   });
   await page.waitForSelector(".tile");
   const home = () => page.evaluate(async () => (await import("/js/app.js")).goHome());
+  const inDrill = () => page.waitForFunction(() => /\d+\/\d+/.test(document.querySelector(".topbar")?.textContent || ""), null, { timeout: 15000 });
   const attempts = () => page.evaluate(() => JSON.parse(localStorage.getItem("xerra.attempts") || "[]"));
   const go = async () => {
     await page.waitForTimeout(1200);
@@ -47,13 +49,15 @@ const { ok, done } = tally("coaching-and-kept");
   const cues = await page.evaluate(async () => {
     const { soundHints } = await import("/js/phonemes.js");
     const say = (w) => soundHints(w, [], "ca-ES").hints.join(" | ");
-    return Object.fromEntries(["per", "mar", "amor", "parlar", "carrer", "el", "de", "taxi", "caixa", "exemple", "metge", "cantant", "cotxe", "despatx", "clar", "ahir", "color", "valor"].map((w) => [w, say(w)]));
+    return Object.fromEntries(["per", "mar", "amor", "parlar", "carrer", "el", "de", "taxi", "caixa", "exemple", "metge", "cantant", "cotxe", "despatx", "clar", "ahir", "color", "valor", "ho", "hi"].map((w) => [w, say(w)]));
   });
   ok(/said here/.test(cues.per) && /said here/.test(cues.mar) && /said here/.test(cues.amor), "final r is said in per, mar, amor");
   ok(!/silent/.test(cues.amor), "and amor is not also told it is silent");
   ok(/silent here/.test(cues.parlar) && /silent here/.test(cues.carrer), "final r is silent in parlar, carrer");
   ok(["clar", "ahir", "color"].every((w) => /silent here/.test(cues[w])) && /said here/.test(cues.valor), "clar, ahir, color silent; valor said (Wiktionary, Central)");
   ok(/little unstressed word/.test(cues.el) && !/pronoun —/.test(cues.el.split("|")[0].replace(/\(.*?\)/g, "")) && /little unstressed/.test(cues.de), "el and de are little unstressed words, not 'weak pronoun'");
+  ok(/ho ≈ u/.test(cues.ho) && /ee/.test(cues.hi) && !/'uh'/.test(cues.ho + cues.hi), "ho is u, hi is i — not 'uh'");
+  ok(/firm r/.test(cues.mar) && !/tap/.test(cues.mar), "a said final r is firm, not a light tap");
   ok(/'ks'/.test(cues.taxi) && !/'sh'/.test(cues.taxi), "taxi is ks, not sh");
   ok(/caixa/.test(cues.caixa) && !/'ks'/.test(cues.caixa), "caixa is sh");
   ok(/'gz'/.test(cues.exemple), "exemple is gz");
@@ -114,6 +118,22 @@ const { ok, done } = tally("coaching-and-kept");
   await page.click("#back");
   await page.waitForSelector("#msg-practise-go");
   ok(true, "Back from the kept cards returns to the message");
+
+  // 7. Chat → Keep a partner line → Practise it → Back returns to the chat.
+  await home();
+  await page.click('[data-section="xerrada"]');
+  await page.click("#chat-go");
+  await page.waitForSelector("[data-more]", { timeout: 15000 });
+  await page.click("[data-more] >> nth=-1");
+  await page.waitForSelector("[data-keep]:not([disabled])");
+  await page.click("[data-keep]:not([disabled]) >> nth=-1");
+  await page.waitForSelector("#xat-practise-go");
+  await page.click("#xat-practise-go");
+  await inDrill();
+  ok((await page.evaluate(async () => (await import("/js/core.js")).state.queue[0]?.text)) === "Bon dia! Què desitges?", "the kept chat line is drilled");
+  await page.click("#back");
+  await page.waitForSelector("#xat-practise-go");
+  ok(true, "Back from it returns to the chat");
 
   await done(browser, errors);
 })().catch((error) => { console.log("coaching-and-kept: crashed —", error.message.split("\n").slice(0, 3).join(" ")); process.exit(1); });

@@ -625,4 +625,4 @@ book page, *Practise* drills just those (`startCards` in `practice.js`):
 `state.deck` is a label, `state.section` and the open page are left alone,
 so Back and Done return to the page you were reading. A book page can also
 keep every word it looked up that recurs, in one tap. Checked for messages
-(`coaching-and-kept.js`); the chat and book flows were not run.
+and the chat (`coaching-and-kept.js`); the book flows were not run.

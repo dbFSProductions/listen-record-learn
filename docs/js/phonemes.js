@@ -70,8 +70,10 @@ const R_SAID = new Set([
 // weak pronoun. Each is said with a schwa or a u and leans on its neighbour.
 const LITTLE_WORDS = new Set([
   "el", "els", "la", "les", "en", "de", "del", "dels", "que", "em", "et", "es",
-  "ens", "us", "me", "te", "se", "ne", "hi", "ho", "li", "lo", "amb", "com",
+  "ens", "me", "te", "se", "ne", "amb",
 ]);
+// Little words whose vowel is not a schwa: o goes to u, i stays i.
+const LITTLE_U_I = new Set(["ho", "lo", "hi", "li", "us"]);
 
 /* One x, one cue. After i it is 'sh' and the i fades (caixa); at the start
    or after a consonant 'sh' (xocolata, panxa); ex- before a vowel 'gz'
@@ -89,10 +91,12 @@ function xCue(word) {
 const CATALAN_SPELLING = [
   [(w) => LITTLE_WORDS.has(w.toLowerCase()),
     "little unstressed word (article, preposition, pronoun) — the vowel goes to a relaxed 'uh' (el ≈ əl, de ≈ də, que ≈ kə); run it into the next word"],
+  [(w) => LITTLE_U_I.has(w.toLowerCase()),
+    "little unstressed pronoun — short and leaning on the verb; o is said 'u' (ho ≈ u), i stays a clear 'ee' (hi, li)"],
   [(w) => R_SAID.has(w.toLowerCase()),
-    "final -r — said here: one light tap at the end"],
+    "final -r — said here: a full, firm r at the end, not dropped"],
   [(w) => !R_SAID.has(w.toLowerCase()) && (/[aeiouàèéíòóúïü].*(ar|er|ir|or|ur)$/i.test(w) || /^(fer|dir|dur|ser|clar|flor)$/i.test(w)),
-    "final -r — silent here (infinitives and most -er / -or words): parlar ≈ par-LA, keep the stress on that last vowel"],
+    "final -r — silent here (infinitives and most -er / -or words): parlar ≈ pər-LA, keep the stress on that last vowel"],
   [re("l·l"), "l·l — a double, held 'l' (col·legi ≈ col-legi), never a 'y'"],
   [re("ll"), "ll — tongue blade pressed to the roof of the mouth, like 'lli' in million"],
   [re("ny"), "ny — nasal 'ny' as in canyon"],
