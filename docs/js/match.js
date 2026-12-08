@@ -146,7 +146,7 @@ function paintMatchClock() {
 /* The card's own voice, named — with the mix on, a bare line would hash to a
    voice of its own and the card would stop sounding like itself. */
 function sayPair(button, phrase, failed) {
-  if (phrase) sayAloud(button, phrase.text, phrase.language, failed, { voice: voiceFor(phrase, settings) });
+  if (phrase) sayAloud(button, phrase.text, phrase.language, failed, { voice: voiceFor(phrase, settings), deck: phrase.deck });
 }
 
 function pickMatch(button) {

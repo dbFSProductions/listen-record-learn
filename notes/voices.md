@@ -640,3 +640,30 @@ voice is given instead (`settings.sayAs`, `spokenText` in `store.js`).
 
 Checked by `tools/checks/say-as.js`, against a synthesiser fake that records
 what it is asked to say.
+
+---
+
+## v161 — The alphabet said as letters
+
+After v160 the owner fixed *ge* with a Say it as rule, and found what works:
+give the voice the **bare letter** — `ge → g`, `ics → x`, `ela → l`,
+`hac → h` — and it says the letter's name, which is what the card says.
+Asked: *"why am I adding one for each letter?"*
+
+So `spokenFor(phrase)` in `store.js` (the user's rules, then this) swaps every
+letter name in an L'alfabet card for its letter: *be alta* → "b alta",
+*ce trencada* → "c trencada", *ela geminada* → "l geminada", *doble ve* →
+"doble v". a, e, i, o, u are already letters. Keyed on the deck, so *de* or
+*te* in any other card is untouched; a rule of the user's wins. Every voice
+path takes the phrase now (`modelAudio`, the warm, the phone voice, Match's
+read-aloud via `sayAloud`'s `deck`).
+
+- Tried first, and dropped: *la ge* (the article). The owner's letters were
+  the evidence; the article would also have had you copy a word the card
+  doesn't have.
+- Heard on the phone: g, x, l, h only. The other fifteen follow the same
+  rule unheard — any that still come out wrong get a Say it as rule.
+- The owner's own four rules aren't whole-card, so `ela → l` also reaches
+  *ela geminada*; they can be deleted now.
+
+Checked in `tools/checks/say-as.js`.
