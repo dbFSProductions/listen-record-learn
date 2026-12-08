@@ -263,6 +263,7 @@ dependency); `run.sh` sets `NODE_PATH` to the global npm root.
 - `book-build.js`: Build over a pasted book page, against a stubbed Worker.
 - `pitch-quiet.js`: a quiet take still draws the blue intonation line.
 - `quick-where.js`: Real life's two boxes; the place goes as `situation` and stays.
+- `quick-fast.js`: Real life's phrase first, notes after, Listen made in advance.
 - `eleven-voices.js`: the ElevenLabs voices in Settings' select, and Ona's key.
 - `spanish-voices.js`: the Spanish ElevenLabs voices in Settings, sent
   without `account`.
@@ -331,7 +332,7 @@ state below changed, update this one.
 
 ## State
 
-- **v155 / `xerra-v155`** — `js/version.js` first, `sw.js` second.
+- **v156 / `xerra-v156`** — `js/version.js` first, `sw.js` second.
 - Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, About me, All Phrases; plus the Review strip, the Match strip, the
   flame in the header, search, and the gear to Settings.
@@ -406,6 +407,10 @@ state below changed, update this one.
   never to the main key. `notes/voices.md`.
 - v155: L'alfabet — a Paraules deck of the letter names (28, with ç and
   l·l); ten queued to open Review. `notes/vocab-pictures.md`.
+- v156: Real life is faster — `/quick-phrase` (fast model) puts the
+  phrase on screen, `/quick-notes` (main model) fills the notes in after,
+  and Listen's audio is made as soon as the phrase lands.
+  `notes/real-life.md`.
 - Not built: shadowing along with continuous speech. Known small issue: a tap
   on Record in the drill before the model audio has finished loading is lost
   to the re-render that follows.

@@ -56,7 +56,9 @@ async function request(path, settings, options = {}) {
     note: response.ok ? "" : `HTTP ${response.status}`,
   });
   if (!response.ok) {
-    throw new Error(payload.error || `Card assistant returned ${response.status}.`);
+    /* The status rides along so a caller can tell "this Worker has no such
+       endpoint yet" (404) from a real failure — see Real life's ask. */
+    throw Object.assign(new Error(payload.error || `Card assistant returned ${response.status}.`), { status: response.status });
   }
   return payload;
 }
@@ -71,6 +73,17 @@ export const cardAssistant = {
       method: "POST",
       body: JSON.stringify(draft),
     });
+  },
+
+  /* Real life's two calls: the phrase alone on the fast model, then its notes
+     on the main one while the phrase is already on screen. See the Worker's
+     QUICK_PHRASE_SCHEMA comment. */
+  quickPhrase(ask, settings) {
+    return request("/quick-phrase", settings, { method: "POST", body: JSON.stringify(ask) });
+  },
+
+  quickNotes(card, settings) {
+    return request("/quick-notes", settings, { method: "POST", body: JSON.stringify(card) });
   },
 
   /* Replies are a separate call on purpose: card generation has to stay the

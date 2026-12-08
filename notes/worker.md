@@ -144,3 +144,15 @@ shape, the batch timeout, and the answer sanitised sentence by sentence
 (chunks must fold back into the sentence, decoys must not be one of its
 chunks). Additive; no other route or prompt changed. Reasoning in
 `notes/reader-and-books.md`.
+
+### `/quick-phrase` and `/quick-notes` (v156)
+
+Real life's ask, split so the phrase is on screen before the notes are
+written. `/quick-phrase` takes `{ ask, situation?, languageCode,
+languageName }` and returns `{ text, translation }` on the **fast** chain
+with `SHORT_TIMEOUT_MS`. `/quick-notes` takes `{ text, translation, ask?,
+where?, languageCode, languageName }` and returns `{ situation, usageNote,
+focusNote }` on the quality chain; its prompt says the phrase is fixed and
+carries `/complete-card`'s focusNote accuracy rule. Both are new endpoints,
+so `/complete-card` is byte-identical for the sister apps. Not streamed —
+see `notes/real-life.md`. Tests: `tools/quick-test.mjs`.

@@ -1,5 +1,5 @@
 // Real life: two boxes for a phrase — what you want to say, and where you are.
-// The place goes to /complete-card as `situation`, stays in its box after an
+// The place goes to /quick-phrase (v156; /complete-card before) as `situation`, stays in its box after an
 // answer, and survives leaving the page and coming back.
 const { open, stubWorker, tally } = require("./lib");
 
@@ -12,7 +12,7 @@ const CARD = {
 (async () => {
   const { ok, done } = tally("quick-where");
   const { browser, page, errors } = await open();
-  const calls = await stubWorker(page, { "/complete-card": CARD });
+  const calls = await stubWorker(page, { "/quick-phrase": { text: CARD.text, translation: CARD.translation }, "/quick-notes": { situation: "", usageNote: "Neutral.", focusNote: CARD.focusNote } });
   await page.click('[data-section="quick"]');
   await page.waitForSelector("#quick-where");
   ok(await page.evaluate(() => {
@@ -25,7 +25,7 @@ const CARD = {
   await page.fill("#quick-where", "the post office");
   await page.click("#quick-go");
   await page.waitForSelector(".quick-phrase");
-  const body = calls.find((c) => c.path === "/complete-card")?.body;
+  const body = calls.find((c) => c.path === "/quick-phrase")?.body;
   ok(body?.ask === "what is the quickest way to get this to the uk", "the line goes as ask");
   ok(body?.situation === "the post office", "the place goes as situation");
   ok((await page.inputValue("#quick-ask")) === "", "the line is cleared");
@@ -46,7 +46,7 @@ const CARD = {
   await page.fill("#quick-ask", "a coffee please");
   await page.click("#quick-go");
   await page.waitForFunction(() => document.querySelector("#quick-go") && !document.querySelector("#quick-go").disabled);
-  ok(calls.filter((c) => c.path === "/complete-card").pop()?.body?.situation === "", "an empty place sends an empty situation");
+  ok(calls.filter((c) => c.path === "/quick-phrase").pop()?.body?.situation === "", "an empty place sends an empty situation");
 
   await page.screenshot({ path: process.env.SHOT || require("os").tmpdir() + "/quick-where.png" });
   await done(browser, errors);

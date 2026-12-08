@@ -2,7 +2,7 @@
 
 import { library, settings, LANGUAGES, QUICK_DECK, messages } from "./store.js";
 import { Recorder } from "./audio.js";
-import { transcription, LISTEN_MAX_SECONDS } from "./speech.js";
+import { speech, transcription, LISTEN_MAX_SECONDS } from "./speech.js";
 import { cardAssistant } from "./card-assistant.js";
 import {
   TILE_BY_KEY, autosize, esc, foldCard, pageHead, state, stopEverything, toast, view,
@@ -18,6 +18,16 @@ import { sayAloud } from "./voices.js";
    page can warn rather than gloss two thirds of a transcript in silence. */
 const AUDIO_FILES_MAX = 4;
 const MESSAGE_MAX_CHARS = 2500;
+
+/* Real life's cards still being finished, by phrase id: the Listen audio
+   being made, and the notes being written. Module-level rather than inside
+   renderQuick, so leaving the page and coming back finds them still going. */
+const warming = new Set();
+const writingNotes = new Set();
+
+function listenLabel(phrase) {
+  return warming.has(phrase.id) ? `Listen <span class="spinner quick-warming"></span>` : "Listen";
+}
 
 /* Quick: the phrase you need in the next thirty seconds.
 
@@ -348,8 +358,9 @@ export function renderQuick() {
       <div class="card quick-card striped hue-orange">
         <p class="quick-phrase" lang="${esc(phrase.language)}">${esc(phrase.text)}</p>
         <p class="quick-english">${esc(phrase.translation)}</p>
-        <button class="btn btn-primary quick-listen" data-quick-say>Listen</button>
+        <button class="btn btn-primary quick-listen" data-quick-say>${listenLabel(phrase)}</button>
         ${phrase.focusNote ? `<p class="focus-note">${esc(phrase.focusNote)}</p>` : ""}
+        ${writingNotes.has(phrase.id) ? `<p class="small muted quick-notes-wait"><span class="spinner"></span> Writing the notes…</p>` : ""}
         ${
           phrase.usageNote
             ? `<p class="small muted" style="margin:10px 0 0">${esc(phrase.usageNote)}</p>`
@@ -425,6 +436,52 @@ export function renderQuick() {
     );
   }
 
+  /* Start the Listen audio the moment the phrase lands, so the first tap
+     plays rather than waits. The phrase is on screen before this finishes;
+     a tap meanwhile waits for this same request (speech.js `making`) instead
+     of starting another. Real life's voice is always Azure's (`fast`). */
+  async function warmListen(phrase) {
+    warming.add(phrase.id);
+    try {
+      await speech.modelAudio({ text: phrase.text, language: phrase.language, fast: true }, settings);
+    } catch {
+      // Listen will try again, and say so if it can't.
+    } finally {
+      warming.delete(phrase.id);
+      paintListen(phrase.id);
+    }
+  }
+
+  /* Only the button, so a Listen in mid-play is not rebuilt under the tap. */
+  function paintListen(id) {
+    const button = document.querySelector("#quick-answer [data-quick-say]");
+    if (button && state.quick?.id === id) button.innerHTML = listenLabel({ id });
+  }
+
+  /* The notes, on the main model, for the phrase already showing. A failure
+     costs only the notes: the card is kept and drills without them. */
+  async function writeNotes(phrase, line, where) {
+    try {
+      const notes = await cardAssistant.quickNotes(
+        {
+          text: phrase.text,
+          translation: phrase.translation,
+          ask: line,
+          where,
+          languageCode: phrase.language,
+          languageName: LANGUAGES[phrase.language]?.englishName ?? "",
+        },
+        settings
+      );
+      library.fillNotes(phrase.id, notes, { situation: where || null });
+    } catch {
+      // Nothing to say: the phrase is what was asked for.
+    } finally {
+      writingNotes.delete(phrase.id);
+      if (state.section === "quick" && state.quick?.id === phrase.id && document.getElementById("quick-answer")) paintAnswer();
+    }
+  }
+
   async function ask() {
     const field = document.getElementById("quick-ask");
     const line = field.value.trim();
@@ -439,21 +496,35 @@ export function renderQuick() {
     button.disabled = true;
     button.innerHTML = `<span class="spinner"></span> Asking…`;
     try {
-      const result = await cardAssistant.complete(
-        {
-          target: "",
-          english: "",
-          /* The place, in its own box, so the assistant can read the line
-             in the light of it — "the quickest way to get this to the UK"
-             at a post office is about posting a parcel. */
-          situation: where,
-          ask: line,
-          deck: QUICK_DECK,
-          languageCode: settings.language,
-          languageName: language.englishName,
-        },
-        settings
-      );
+      const request = { ask: line, situation: where, languageCode: settings.language, languageName: language.englishName };
+      let result;
+      let notesToo = true;
+      try {
+        /* The phrase alone, on the fast model — the notes follow once it is
+           on screen. See the Worker's QUICK_PHRASE_SCHEMA comment. */
+        result = await cardAssistant.quickPhrase(request, settings);
+      } catch (error) {
+        /* A Worker from before /quick-phrase answers 404: ask the old way,
+           all five fields in one call. Anything else is a real failure and
+           is reported, not paid for twice. */
+        if (error.status !== 404) throw error;
+        result = await cardAssistant.complete(
+          {
+            target: "",
+            english: "",
+            /* The place, in its own box, so the assistant can read the line
+               in the light of it — "the quickest way to get this to the UK"
+               at a post office is about posting a parcel. */
+            situation: where,
+            ask: line,
+            deck: QUICK_DECK,
+            languageCode: settings.language,
+            languageName: language.englishName,
+          },
+          settings
+        );
+        notesToo = false;
+      }
       if (state.section !== "quick") return;
       if (!result.text?.trim()) throw new Error("Nothing came back. Try asking again.");
       /* Saved as it arrives — see the note above this function. `library.add`
@@ -467,10 +538,14 @@ export function renderQuick() {
         usageNote: result.usageNote || null,
         focusNote: result.focusNote || null,
       });
+      const phrase = state.quick;
+      if (notesToo) writingNotes.add(phrase.id);
+      warmListen(phrase);
       field.value = "";
       autosize(field);
       paintAnswer();
       paintRecent();
+      if (notesToo) writeNotes(phrase, line, where);
     } catch (error) {
       if (state.section !== "quick") return;
       errorBox.textContent = error.message;

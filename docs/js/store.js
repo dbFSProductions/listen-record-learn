@@ -1489,6 +1489,23 @@ export const library = {
      the note and the star: `update` would replace the object, and the drill is
      holding a reference to it in `state.queue` — the phrase you're practising
      would keep the empty replies it was rendered with. */
+  /* Real life's notes, arriving after the phrase. In place, for the reason
+     the replies are: the drill may already be holding this card (Practise it
+     is tappable before the notes come). A field is filled only if it is
+     blank or still holds what the app put there as a stand-in (`stand-ins`,
+     e.g. the place as the situation) — a note you typed in the editor while
+     they were being written is yours. */
+  fillNotes(phraseID, notes, standIns = {}) {
+    const phrase = this.phrases.find((p) => p.id === phraseID);
+    if (!phrase) return null;
+    for (const field of ["situation", "usageNote", "focusNote"]) {
+      const mine = !phrase[field] || phrase[field] === standIns[field];
+      if (notes?.[field]?.trim() && mine) phrase[field] = notes[field].trim();
+    }
+    this.savePhrases();
+    return phrase;
+  },
+
   setReplies(phraseID, replies) {
     const phrase = this.phrases.find((p) => p.id === phraseID);
     if (!phrase) return [];

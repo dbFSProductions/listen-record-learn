@@ -374,6 +374,9 @@ p { margin: 0 0 10px; }
 }
 .quick-english { margin: 0 0 14px; color: var(--text-2); font-weight: 700; }
 .quick-listen { width: 100%; }
+.quick-listen .spinner { width: 13px; height: 13px; margin-left: 6px; vertical-align: -2px; }
+.quick-notes-wait { margin: 10px 0 0; }
+.quick-notes-wait .spinner { width: 11px; height: 11px; vertical-align: -1px; margin-right: 4px; }
 .quick-kept { margin: 12px 0 0; }
 .quick-card .btn-row { margin-top: 12px; }
 

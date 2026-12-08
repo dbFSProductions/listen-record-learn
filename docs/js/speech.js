@@ -45,6 +45,11 @@ function cacheKey(text, voice, language) {
   return `${language}|${voice}|${text}`;
 }
 
+/* Audio being made right now, by cache key. Real life starts the Listen audio
+   the moment a phrase arrives, and a tap on Listen while that is still on its
+   way must wait for it rather than pay for the same line a second time. */
+const making = new Map();
+
 export const speech = {
   lastError: null,
 
@@ -85,6 +90,17 @@ export const speech = {
       // Nothing to report yet: the call below is still the real attempt.
     }
 
+    if (making.has(key)) return making.get(key);
+    const made = this.makeAudio(phrase, settings, voice, key);
+    making.set(key, made);
+    try {
+      return await made;
+    } finally {
+      making.delete(key);
+    }
+  },
+
+  async makeAudio(phrase, settings, voice, key) {
     try {
       /* Who says it is read off the voice id and nowhere else — see
          WORKER_VOICE in store.js. Everything either side of this line is
