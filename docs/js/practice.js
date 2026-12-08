@@ -2,7 +2,7 @@
 
 import {
   library, settings, LANGUAGES, ABOUT_DECK, deckLeaf, familyOpen, setFamilyOpen, attemptScore, sectionOf,
-  QUICK_DECK, deckFamily, progress, messages, chats, REVIEW_DECK, matchTally,
+  QUICK_DECK, deckFamily, progress, messages, chats, REVIEW_DECK, WEAK_DECK, matchTally,
 } from "./store.js";
 import {
   CLOCK_SVG, FAMILY_PREFIX, FAVOURITES_DECK, SECTIONS, SECTION_PREFIX, TILES, TILE_BY_KEY,
@@ -65,6 +65,7 @@ function deckPalette(language = settings.language) {
 
 export function deckColour(deck, language = settings.language) {
   if (deck === FAVOURITES_DECK) return "gold";
+  if (deck === WEAK_DECK) return "red";
   return deckPalette(language).get(deck) ?? "blue";
 }
 
@@ -295,24 +296,19 @@ export function renderPractice(section = null) {
      only strong colour in the palette that no tile wears; it is quiet mode's
      elsewhere, and the two never share a screen. */
   function dueStrip() {
-    const { session, first, firstDeck, dueIn, fresh, rest, done } = reviewToday();
-    /* The day's ten are done: say so, in the quiet white-and-stripe shape
-       rather than the filled slab, because it is no longer asking anything.
-       Start still deals ten more for a day with time to spare — but as an
-       offer, not as what is owed. Reported: *"I do my 10 for the day and it
-       simply tells me I have 10 more and 80 waiting."* The backlog is not
-       said once the ten are done (v140): it is not a number anyone is meant
-       to clear, and next to "done" it read as the day not being done. Before
-       the ten it is still the quiet clause after the session. */
+    const { session, dailyCap, first, firstDeck, dueIn, fresh, rest, done } = reviewToday();
+    const capWord = dailyCap === 10 ? "Ten" : String(dailyCap);
+    /* The day's dailyCap are done: say so, in the quiet white-and-stripe shape
+       rather than the filled slab, because it is no longer asking anything. */
     if (done) {
       const inner = `
           <span class="due-mark" aria-hidden="true">${CLOCK_SVG}</span>
           <span class="due-main">
             <span class="due-title">Review done for today ✓</span>
-            <span class="due-sub">Ten done${session ? " · more if you like" : ""}</span>
+            <span class="due-sub">${capWord} done${session ? " · more if you like" : ""}</span>
           </span>`;
       return session
-        ? `<button class="due-strip done" data-review="1">${inner}<span class="due-go">Ten more ›</span></button>`
+        ? `<button class="due-strip done" data-review="1">${inner}<span class="due-go">${capWord} more ›</span></button>`
         : `<div class="due-strip done">${inner}</div>`;
     }
     if (!session) return "";
@@ -457,6 +453,7 @@ export function renderPractice(section = null) {
       })
       .join("");
     const favourites = starred();
+    const weak = library.weakSpots(settings.language);
     const { session: due, done: reviewDone } = reviewToday();
     const mix = `
       <section class="unit">
@@ -466,18 +463,12 @@ export function renderPractice(section = null) {
         </div>
         <div class="path">
           ${
-            /* What has come round for review, as the first node of the last
-               unit: the path is where you go to practise, and the review is
-               the practice that is actually owed today. Shown whenever the
-               home strip is (v147: always, unless the language has no cards). */
             due
               ? `<div class="node-slot" style="--offset:${favourites.length ? 1 : 0}">
-                   <button class="node open" data-deck="${REVIEW_DECK}" style="--node:var(--teal);--node-dark:var(--teal-dark)" aria-label="${reviewDone ? "Review ten more" : "Review what is due"}">
+                   <button class="node open" data-deck="${REVIEW_DECK}" style="--node:var(--teal);--node-dark:var(--teal-dark)" aria-label="${reviewDone ? "Review more" : "Review what is due"}">
                      ${CLOCK_SVG}
                    </button>
                    <div class="node-title">${
-                     /* Says what the home strip says: once the day's ten are
-                        done the node is an offer of ten more, not a count owed. */
                      reviewDone ? "Review · done ✓" : `Review · <strong>${due}</strong> today`
                    }</div>
                  </div>`
@@ -489,6 +480,16 @@ export function renderPractice(section = null) {
             </button>
             <div class="node-title">Shuffle all · <strong>${drillable.length}</strong></div>
           </div>
+          ${
+            weak.length
+              ? `<div class="node-slot" style="--offset:${favourites.length ? 0 : 1}">
+                   <button class="node open" data-deck="${WEAK_DECK}" style="--node:var(--red);--node-dark:var(--red-dark)" aria-label="Weak spots">
+                     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+                   </button>
+                   <div class="node-title">Weak spots · <strong>${weak.length}</strong></div>
+                 </div>`
+              : ""
+          }
           ${
             favourites.length
               ? `<div class="node-slot" style="--offset:1">
@@ -672,11 +673,13 @@ export function renderPractice(section = null) {
      is its own section (`SECTION_FAMILIES` in store.js), so `families` has
      already left it out by the time this runs — no skip needed. */
   function deckList() {
-    // Favourites and Shuffle all: the whole library's rows, so they belong on
-    // All Phrases as much as on Practice.
+    // Favourites, Weak spots and Shuffle all: the whole library's rows, so they
+    // belong on All Phrases as much as on Practice.
     const home = !section || section === "decks" || all;
     const favourites = starred();
+    const weak = home ? library.weakSpots(settings.language) : [];
     const rows = [
+      ...(home && weak.length ? [deckRow("Weak spots", weak, WEAK_DECK)] : []),
       ...(home && favourites.length ? [deckRow("★ Favourites", favourites, FAVOURITES_DECK)] : []),
       ...families.flatMap((family) => {
         if (family.decks.length === 1) {
@@ -922,6 +925,7 @@ function phraseRow(phrase) {
 function queueFor(deck) {
   if (deck === "*") return shuffle([...library.drillable(settings.language)]);
   if (deck === FAVOURITES_DECK) return starred();
+  if (deck === WEAK_DECK) return library.weakSpots(settings.language);
   // What is due for review: the most overdue are the ones chosen (see
   // `library.due`), then shuffled, so a session does not open on the same
   // cards in the same order every morning.
@@ -958,6 +962,20 @@ export function startDeck(deck, phraseID = null) {
   state.deck = deck;
   state.queue = queue;
   state.index = Math.max(0, at);
+  loadPhrase();
+}
+
+/** Drill an explicit list of cards (e.g. just kept from a message, book, or chat),
+    leaving state.section and open context intact so Back / Done returns there. */
+export function startCards(phrases, label = "Kept cards") {
+  const queue = (phrases ?? []).filter((p) => p?.text?.trim());
+  if (!queue.length) return;
+  stopEverything();
+  state.about = false;
+  state.lesson = null;
+  state.deck = String(label ?? "").trim() || "Kept cards";
+  state.queue = queue;
+  state.index = 0;
   loadPhrase();
 }
 

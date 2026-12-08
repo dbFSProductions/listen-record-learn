@@ -3,6 +3,7 @@
 import { settings, attemptScore, voiceFor } from "./store.js";
 import { relativeSemitones, resample } from "./audio.js";
 import { scoring } from "./speech.js";
+import { soundHints } from "./phonemes.js";
 import { GOOD, OK, PLAY_SVG, esc, player, scoreClass, scoreColour, state, view } from "./core.js";
 import { currentPhrase } from "./drill.js";
 import { sayAloud } from "./voices.js";
@@ -384,24 +385,31 @@ export function wireComparison() {
       /* The play buttons are on the box whether or not Azure gave the word
          any sounds: hearing it is the point of tapping it. */
       const say = wordSayRow([word.word], { slow: true });
+      const { hasNamed, hints } = soundHints(word.word, word.phonemes, currentPhrase()?.language);
+      const hintBlock = hints.length
+        ? `<ul class="sound-hints">${hints.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>`
+        : "";
       if (!word.phonemes?.length) {
         box.innerHTML = `<div class="phoneme-box"><p class="tiny muted" style="margin:0">No sound-level detail for “${esc(
           word.word
-        )}”.</p>${say}</div>`;
+        )}”.</p>${hintBlock}${say}</div>`;
         wireWordSay(box);
         return;
       }
       box.innerHTML = `
         <div class="phoneme-box">
-          <div class="tiny muted" style="margin-bottom:6px">Sounds in “${esc(word.word)}”</div>
+          <div class="tiny muted" style="margin-bottom:6px">Sounds in “${esc(word.word)}”${
+            hasNamed ? "" : " (left to right)"
+          }</div>
           ${word.phonemes
             .map(
               (p, i) =>
-                `<span class="phoneme"><code>${esc(p.phoneme || String(i + 1))}</code><span style="color:${scoreColour(
+                `<span class="phoneme"><code>${esc(p.phoneme || `#${i + 1}`)}</code><span style="color:${scoreColour(
                   p.score
                 )}">${p.score == null ? "" : Math.round(p.score)}</span></span>`
             )
             .join("")}
+          ${hintBlock}
           ${say}
         </div>`;
       wireWordSay(box);

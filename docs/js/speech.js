@@ -31,11 +31,20 @@ function loadSDK() {
   sdkPromise = new Promise((resolve, reject) => {
     const script = document.createElement("script");
     script.src = "vendor/speech-sdk.min.js";
-    script.onload = () =>
-      window.SpeechSDK
-        ? resolve(window.SpeechSDK)
-        : reject(new Error("Speech SDK loaded but didn't register."));
-    script.onerror = () => reject(new Error("Couldn't load the Azure Speech SDK."));
+    script.onload = () => {
+      if (window.SpeechSDK) {
+        resolve(window.SpeechSDK);
+      } else {
+        sdkPromise = null;
+        script.remove();
+        reject(new Error("Speech SDK loaded but didn't register."));
+      }
+    };
+    script.onerror = () => {
+      sdkPromise = null;
+      script.remove();
+      reject(new Error("Couldn't load the Azure Speech SDK."));
+    };
     document.head.appendChild(script);
   });
   return sdkPromise;
@@ -90,7 +99,14 @@ export const speech = {
       // Nothing to report yet: the call below is still the real attempt.
     }
 
-    if (making.has(key)) return making.get(key);
+    const pending = making.get(key);
+    if (pending) {
+      const blob = await pending;
+      /* A background warm swallows its error and resolves null. Joining one
+         that failed must not end here — `lastError` would be empty and the
+         drill would blame a missing key — so make it again, for real. */
+      if (blob || !pending.warm) return blob;
+    }
     const made = this.makeAudio(phrase, settings, voice, key);
     making.set(key, made);
     try {
@@ -173,6 +189,42 @@ export const speech = {
     for (const phrase of drillable) {
       await this.modelAudio(phrase, settings);
       onProgress?.(++done, drillable.length);
+    }
+  },
+
+  /* Pre-warm the next card in the drill, only when Azure will speak it.
+     Azure credit is plentiful (the owner's call, December 2026); ElevenLabs
+     and the other Worker voices are not, so they are never fetched unasked.
+     Runs without touching `lastError`, so a background failure never shows
+     against the card on screen; `modelAudio` remakes after a failed warm. */
+  async warmAzureNext(phrase, settings) {
+    if (!phrase?.text?.trim() || !settings.hasAzure) return null;
+    const voice = speakingVoice(phrase, settings);
+    if (voiceProvider(voice) !== "azure") return null;
+    const key = cacheKey(phrase.text, voice, phrase.language);
+    try {
+      if (await audioStore.getModel(key)) return null;
+    } catch {
+      return null;
+    }
+    if (making.has(key)) return making.get(key).catch(() => null);
+    const work = (async () => {
+      try {
+        const blob = await this.synthesise(phrase.text, phrase.language, settings, voice);
+        try {
+          await audioStore.putModel(key, blob);
+        } catch {}
+        return blob;
+      } catch {
+        return null;
+      }
+    })();
+    work.warm = true;
+    making.set(key, work);
+    try {
+      return await work;
+    } finally {
+      making.delete(key);
     }
   },
 };
@@ -312,6 +364,10 @@ export const browserSpeech = {
 
 export const scoring = {
   lastError: null,
+  /* True only when Azure ran and heard no speech (NoMatch). A thrown network
+     or SDK-load error leaves it false: that attempt was spoken, just not
+     scored, and is filed the way an offline attempt always was. */
+  lastNoMatch: false,
 
   /**
    * Pronunciation assessment for one recording. Catalan is on Azure's
@@ -319,6 +375,7 @@ export const scoring = {
    */
   async score(recordingBlob, phrase, settings) {
     this.lastError = null;
+    this.lastNoMatch = false;
     if (!settings.hasAzure) {
       this.lastError = "Scoring needs an Azure key — add one in Settings.";
       return null;
@@ -344,6 +401,7 @@ export const scoring = {
       );
 
       if (result.reason === SDK.ResultReason.NoMatch) {
+        this.lastNoMatch = true;
         this.lastError =
           "Azure couldn't make out any speech — try again, a bit closer to the mic.";
         return null;

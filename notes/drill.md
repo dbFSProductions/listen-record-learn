@@ -913,3 +913,67 @@ the score arrives, on the next card, and after a go whose scoring fails;
 light and dark screenshots before and after. `drill.js` and
 `review-fresh.js` wait on `#comparison .dial-value`, since the dock's empty
 dial now matches a bare `.dial-value` before any go.
+
+---
+
+## v159 — Antigravity's batch, reviewed and fixed (December 2026)
+
+A large commit from another agent (Antigravity) arrived on local `main` with
+no pull request; a review found its two new checks had never passed and one
+fix that broke Review. What shipped, after fixing:
+
+- **A NoMatch go is not a good go.** When Azure ran and heard no speech,
+  the attempt is filed with `scoringFailed: true`, engine `Azure failed`
+  (`attemptScoringFailed` in `store.js`), and does not count toward level two
+  or climb a Review rung. **Only NoMatch.** The first version marked any null
+  from `scoring.score()` — which includes a thrown network or SDK-load error —
+  so a Review said on the metro with a key filed ten "failed" goes:
+  *Review done for today* on the strip, all ten still due, and the same ten
+  dealt again. `scoring.lastNoMatch` is the one signal; every other failure
+  is filed "Not scored", as offline always was, and counts as spoken
+  (unchanged from the rule earlier in this file).
+- **The next card's audio is made while you look at this one**
+  (`speech.warmAzureNext`), only when Azure will speak it. Azure credit is
+  plentiful (the owner, 8 December 2026); ElevenLabs credit is what to be
+  careful with, so the Worker voices are never warmed. A warm swallows its
+  own error; `modelAudio` joining a failed warm now makes the clip again
+  rather than returning null with no `lastError` (which read as "need an
+  Azure key").
+- **Weak spots**, a node on the Practice path and a row on All Phrases:
+  cards whose latest scored go is under 85, weakest first, plus cards
+  resting after three missed days — those last, since the rest is there to
+  give them a break.
+- **Mastered — skip in Review**, on the phrase sheet and under a scored go
+  (not behind any gate): the card leaves `due()` and the top-up but stays in
+  its deck. The set is `xerra.retired`, exported as `reviewRetired`.
+- **Daily Review size** in Settings: 5, 10 (default) or 15. The commit
+  offered 20 and 30; both were reported as too many before (`REVIEW_CAP` in
+  `core.js`), so the list stops at 15.
+- **Sound cues on a word chip** (`phonemes.js`). Azure gives `ca-ES`
+  scores with no phoneme names, so the cues are read off the spelling,
+  Central Catalan, first three that match. The first version told you the
+  final r was silent in *per, mar, cor, amor* and called *el* and *en* a
+  "weak pronoun"; the rules now carry their exceptions (`R_SAID`,
+  `LITTLE_WORDS`) and one x gets one cue (`xCue`: caixa sh, taxi ks,
+  exemple gz; tx keeps its own ch, so cotxe is not also told sh). The
+  said-r list was checked against Wiktionary's Central IPA — clar, ahir and
+  major had been put in it from memory and are silent; sabor and valor are
+  said, and a said final r is the rolled [r], so the cue says "firm", not
+  "tap". ho/lo/hi/li/us have their own cue (u, i), not the schwa — but no
+  native speaker has read the cues. Named-phoneme hints
+  (Spanish, Italian) are still unprobed against real Azure output.
+- The bug fixes in the batch that read correct and stayed: `Player.play`
+  token race, `loadSDK` / `openDB` no longer stuck after one failure, seed
+  dedup, numeric version sort, a late score saved after Next, and
+  `loadPhrase` repainting in place rather than re-rendering mid-recording
+  (which should end the "Record tap lost to the re-render" issue — not yet
+  seen on the phone).
+
+Checks: `coaching-and-kept.js` (cues on the words that were wrong, NoMatch
+vs network failure through the fake SDK's `once`, an offline Review go
+clearing due, the empty About log hidden, message → keep → practise → back)
+and `weak-and-retire.js` (order, the path node, retire from the sheet and
+export, the size choices and a five-card session).
+
+Left for the owner: a Review go where Azure heard nothing still counts toward
+the day's ten (`reviewedToday`) while the card stays due.

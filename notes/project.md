@@ -273,3 +273,17 @@ pressure. If you touch the schema, keep export/import working — it's the only
 backup the user has.
 
 ---
+
+---
+
+## v159 — the service worker's vendor cache and navigations
+
+Vendored files under `docs/vendor/` that are not in `SHELL` (the Speech
+SDK, jsPDF, fonts) now live in `xerra-vendor-v1`, a cache that survives a
+version bump, so each update no longer re-downloads the SDK. It is served
+cache-first for good: **a changed file under `docs/vendor/` must bump
+`VENDOR_CACHE` in `sw.js` too**, or the phone keeps the old one.
+Navigations are fetched by URL with `cache: "no-cache"`; a redirected
+response is handed back as a redirect (Safari refuses a followed response for
+a navigation). Neither has been exercised anywhere: the checks block the
+service worker. Watch Settings → Version after this lands.

@@ -283,13 +283,38 @@ function dropTask(phrase) {
   state.peeked = false;
 }
 
+let loadSeq = 0;
+
+function modelStatusHtml(phrase, { hasModel, phoneVoice, quiet }) {
+  if (state.loadingModel) {
+    return `<p class="small muted" style="margin-top:10px"><span class="spinner"></span> Generating audio…</p>`;
+  }
+  if (!hasModel && canSpeak() && speech.lastError) {
+    return `<div class="notice bad" style="margin-top:10px">${
+      phoneVoice ? "<strong>Phone voice</strong> — not one to copy. " : ""
+    }${esc(speech.lastError)}</div>`;
+  }
+  if (!hasModel) {
+    return `<div class="notice" style="margin-top:10px">${
+      voiceProvider(settings.azureVoice) === "worker"
+        ? "Using the browser voice. That voice comes through the card assistant — set it up in Settings."
+        : quiet
+        ? "Using the browser voice. The real voices need an Azure key."
+        : "Using the browser voice. Comparison and scoring need an Azure key."
+    }</div>`;
+  }
+  return "";
+}
+
 export async function loadPhrase() {
+  const seq = ++loadSeq;
   const phrase = currentPhrase();
   state.modelBlob = null;
   state.modelAnalysis = null;
   state.attempt = null;
   state.attemptBlob = null;
   state.attemptAnalysis = null;
+  state.scoringNow = false;
   state.showTranslation = settings.showTranslationUpFront;
   /* Level two cannot stand in road mode. The question is the translation —
      text, which road mode has taken off the screen — and the answer is the
@@ -348,7 +373,7 @@ export async function loadPhrase() {
     blob = null;
   }
   state.loadingModel = false;
-  if (currentPhrase()?.id !== phrase.id) return; // moved on while we waited
+  if (seq !== loadSeq || currentPhrase()?.id !== phrase.id) return; // moved on while we waited
   state.modelBlob = blob;
   if (blob) {
     try {
@@ -357,7 +382,21 @@ export async function loadPhrase() {
       state.modelAnalysis = null;
     }
   }
-  if (state.tab === "practise" && state.deck) render();
+  if (seq !== loadSeq || currentPhrase()?.id !== phrase.id) return;
+  if (state.tab === "practise" && state.deck) {
+    if (!state.recorder.isRecording && !state.attempt && !state.typed) {
+      render();
+    } else {
+      const status = document.getElementById("model-status");
+      if (status) {
+        const hasModel = Boolean(state.modelBlob);
+        const phoneVoice = !hasModel && browserSpeech.available(phrase.language);
+        status.innerHTML = modelStatusHtml(phrase, { hasModel, phoneVoice, quiet: quietNow() });
+      }
+      if (state.attempt && state.modelAnalysis) drawCanvases();
+    }
+    speech.warmAzureNext(state.queue[state.index + 1], settings);
+  }
 }
 
 export function renderDrill() {
@@ -605,26 +644,7 @@ export function renderDrill() {
     ${
       asking
         ? ""
-        : state.loadingModel
-        ? `<p class="small muted" style="margin-top:10px"><span class="spinner"></span> Generating audio…</p>`
-        : !hasModel && canSpeak() && speech.lastError
-        ? `<div class="notice bad" style="margin-top:10px">${
-            phoneVoice ? "<strong>Phone voice</strong> — not one to copy. " : ""
-          }${esc(speech.lastError)}</div>`
-        : !hasModel
-        ? `<div class="notice" style="margin-top:10px">${
-            /* Quiet mode never records, so there is nothing for Azure to
-               compare or score and saying so here would be answering a
-               question nobody asked. What is still true is which voice you
-               are about to hear — and which thing is missing, since the drill
-               voice may be one the card assistant says rather than Azure. */
-            voiceProvider(settings.azureVoice) === "worker"
-              ? "Using the browser voice. That voice comes through the card assistant — set it up in Settings."
-              : quiet
-              ? "Using the browser voice. The real voices need an Azure key."
-              : "Using the browser voice. Comparison and scoring need an Azure key."
-          }</div>`
-        : ""
+        : `<div id="model-status">${modelStatusHtml(phrase, { hasModel, phoneVoice, quiet })}</div>`
     }
 
     ${
@@ -667,6 +687,13 @@ export function renderDrill() {
     ${road ? "" : drillReplies(phrase, questioned)}
     <div id="drill-notes">${road ? "" : drillNotes(phrase, questioned)}</div>
     ${settings.hasAzure && !questioned && !road ? cardCheckBlock() : ""}
+    ${
+      !questioned && !road && (state.deck === REVIEW_DECK || library.isRetired(phrase.id))
+        ? `<p class="center" style="margin:10px 0 0"><button class="link" id="drill-retire">${
+            library.isRetired(phrase.id) ? "Bring back to Review" : "Mastered — skip in Review"
+          }</button></p>`
+        : ""
+    }
     ${
       /* Asking about the phrase you have just said is half of practising it —
          you get it right, and then want to know why it's `tingui`. The box
@@ -911,6 +938,12 @@ export function renderDrill() {
 
   wireReplies(view.querySelector(".drill-replies"), phrase.replies ?? [], phrase.language, () => phrase);
   wireCardCheck(view.querySelector(".card-check"), phrase);
+
+  document.getElementById("drill-retire")?.addEventListener("click", (event) => {
+    const retired = library.toggleRetired(phrase.id);
+    event.currentTarget.textContent = retired ? "Bring back to Review" : "Mastered — skip in Review";
+    toast(retired ? "Retired from Review — still in its deck." : "Back in Review.");
+  });
 
   /* Fetching them mid-drill. The card is repainted in place rather than through
      render(), which would take the attempt you're looking at off the screen —
@@ -1502,13 +1535,20 @@ async function handleRecording({ blob, duration }) {
   }
 
   const result = await scoring.score(blob, phrase, settings);
-  state.scoringNow = false;
-  if (state.attempt?.id !== attempt.id) return;
   if (result) {
     Object.assign(attempt, result);
-    library.updateAttempt(attempt);
-    state.attempt = attempt;
+  } else if (scoring.lastNoMatch) {
+    // Azure ran and heard nothing: not a good go, and no rung climbed.
+    attempt.scoringFailed = true;
+    attempt.engine = "Azure failed";
   }
+  // Any other failure (network, SDK load, socket) stays "Not scored" and is
+  // filed as an offline attempt always was — spoken, so it counts.
+
+  library.updateAttempt(attempt);
+  if (state.attempt?.id !== attempt.id) return;
+  state.scoringNow = false;
+  state.attempt = attempt;
   render();
   announceLevelUp(phrase);
 }

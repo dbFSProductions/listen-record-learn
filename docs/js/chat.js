@@ -13,7 +13,8 @@ import {
 import { render } from "./app.js";
 import { cardChatPanel } from "./ask.js";
 import { firstLine, glossSegments } from "./message.js";
-import { replyKept } from "./replies.js";
+import { startCards } from "./practice.js";
+import { findKeptPhrase, replyKept } from "./replies.js";
 import { scoreDial } from "./score.js";
 import { sayAloud, voiceField } from "./voices.js";
 
@@ -262,7 +263,7 @@ function keepFromChat(entry, item, button, kind = "partner") {
     button.disabled = true;
     button.textContent = "Kept as a card ✓";
   };
-  if (replyKept(entry)) {
+  if (replyKept(entry, item.language)) {
     flip();
     toast("That one is already in the library.");
     return;
@@ -396,6 +397,7 @@ export function renderChat() {
       <div class="notice bad" id="xat-error" hidden></div>
     </div>
     <div id="xat-summary"></div>
+    <div id="xat-practise"></div>
     <div id="xat-ask" hidden></div>
     <div class="btn-row" style="margin-top:18px">
       ${
@@ -511,6 +513,7 @@ export function renderChat() {
       paintLog();
     } else if (button.hasAttribute("data-keep")) {
       keepFromChat({ text: turn.text, translation: turn.translation }, item, button, "partner");
+      paintPractise();
     } else if (button.hasAttribute("data-keep-fix") && turn.correction) {
       keepFromChat(
         { text: turn.correction.fixed, translation: turn.correction.translation, note: turn.correction.note },
@@ -518,12 +521,14 @@ export function renderChat() {
         button,
         "fix"
       );
+      paintPractise();
     }
   });
 
   paintLog();
   paintComposer();
   paintSummary();
+  paintPractise();
   /* Asking about it: the card chat, with the conversation as the card. A
      word you did not catch, a phrase you would like to know more about — the
      same panel the drill and the phrase sheet carry, one turn of /chat, and
@@ -633,7 +638,7 @@ export function renderChat() {
     const showEnglish = item.ended || english.has(at);
     const showHint = hinted.has(at);
     const showMore = more.has(at);
-    const kept = replyKept({ text: turn.text });
+    const kept = replyKept({ text: turn.text }, item.language);
     const canHint = Boolean(turn.hint?.text) && !item.ended;
     const canSay = hold === null;
     return `
@@ -676,7 +681,7 @@ export function renderChat() {
 
   function learnerBubble(turn, at) {
     const fix = turn.correction;
-    const kept = fix?.fixed ? replyKept({ text: fix.fixed }) : false;
+    const kept = fix?.fixed ? replyKept({ text: fix.fixed }, item.language) : false;
     if (editing === at) {
       return `
         <div class="xat-turn learner xat-editing">
@@ -921,6 +926,40 @@ export function renderChat() {
             } The English of every line is showing now.`
           : "You didn't get to say anything this time."
       }</div>`;
+  }
+
+  function keptPhrasesForChat() {
+    const cards = [];
+    const seen = new Set();
+    const push = (text) => {
+      const card = findKeptPhrase(text, item.language);
+      if (!card?.text?.trim() || seen.has(card.id)) return;
+      seen.add(card.id);
+      cards.push(card);
+    };
+    for (const turn of item.turns) {
+      if (turn.role === "partner") push(turn.text);
+      else if (turn.correction?.fixed) push(turn.correction.fixed);
+    }
+    return cards;
+  }
+
+  function paintPractise() {
+    const box = document.getElementById("xat-practise");
+    if (!box) return;
+    const cards = keptPhrasesForChat();
+    if (!cards.length) {
+      box.innerHTML = "";
+      return;
+    }
+    box.innerHTML = `
+      <div class="card">
+        <button class="btn btn-primary" id="xat-practise-go" style="width:100%">
+          Practise ${cards.length === 1 ? "the card" : `these ${cards.length} cards`} you kept
+        </button>
+      </div>`;
+    document.getElementById("xat-practise-go").onclick = () =>
+      startCards(cards, item.scene.title || TILE_BY_KEY.xerrada.title);
   }
 
   function setBusy() {
