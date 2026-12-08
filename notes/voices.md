@@ -628,6 +628,11 @@ voice is given instead (`settings.sayAs`, `spokenText` in `store.js`).
   tries a spelling as typed; ▶ on a row plays the word as a card now gets it.
   A tap may be an ElevenLabs voice answering — the user's request, not a
   prefetch.
+- **Whole card only**, a tick per rule (`whole: true`): for letter names
+  that are also words. In the seed decks *a* is in 59 other cards, *de* in
+  53, *te* in 10 — a plain rule for the letter would respell all of them and
+  remake their clips, ElevenLabs ones included. The Add toast says how many
+  cards a rule reaches, and ▶ names the voice that spoke.
 - **In the backup** as `sayAs`, restored on import.
 - `la ge` (the letter as a two-word card, like `la u`) was written first and
   parked on branch `alphabet-la-ge`: its premise — that the voice reads the

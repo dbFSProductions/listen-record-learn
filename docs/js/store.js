@@ -2966,7 +2966,8 @@ export const WORKER_VOICE = "say:";
    per language of whole words and what to say instead, kept in Settings and
    in the backup. It is the user's list because only the phone can hear
    whether a respelling works — none of this can be tried from a desk with
-   no key. Whole words only, so "Fin" never touches "Finestra"; a word
+   no key. A rule can be for the whole card only (the letter "de", not the
+   word). Otherwise whole words only, so "Fin" never touches "Finestra"; a word
    written with a capital (a name) matches only that way, so "Fin" leaves
    the Spanish "fin" alone, and a lower-case one ("hac") matches any case. Every
    spoken path goes through it: `modelAudio`, its cache key (so a changed
@@ -2978,7 +2979,11 @@ export function cleanSayAs(value) {
   for (const [language, list] of Object.entries(value)) {
     if (!Array.isArray(list)) continue;
     const rows = list
-      .map((row) => ({ word: String(row?.word ?? "").trim(), say: String(row?.say ?? "").trim() }))
+      .map((row) => ({
+        word: String(row?.word ?? "").trim(),
+        say: String(row?.say ?? "").trim(),
+        ...(row?.whole ? { whole: true } : {}),
+      }))
       .filter((row) => row.word && row.say);
     if (rows.length) out[language] = rows;
   }
@@ -2991,7 +2996,17 @@ export function spokenText(text, language, from = settings) {
   const rows = from.sayAs?.[language];
   if (!rows?.length || !text) return text;
   let out = String(text);
-  for (const { word, say } of rows) {
+  for (const { word, say, whole } of rows) {
+    /* `whole`: only a card that is this word and nothing else. Letter names
+       are also words — a rule for the card "de" written as a plain word
+       would respell de in fifty-three other cards (and remake their clips,
+       ElevenLabs ones included). */
+    if (whole) {
+      const bare = out.trim().replace(/[.!?¡¿,;:…]+$/u, "");
+      const same = /\p{Lu}/u.test(word) ? bare === word : bare.toLowerCase() === word.toLowerCase();
+      if (same) return say;
+      continue;
+    }
     const pattern = new RegExp(`(?<![\\p{L}\\p{N}·])${escapeRegExp(word)}(?![\\p{L}\\p{N}·])`, /\p{Lu}/u.test(word) ? "gu" : "giu");
     out = out.replace(pattern, () => say);
   }

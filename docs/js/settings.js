@@ -2,7 +2,7 @@
 
 import {
   library, settings, audioStore, aiLog, LANGUAGES, RECALL_AFTER, attemptScore, defaultVoice, voicesFor,
-  voiceProvider, DAY_DONE_SECONDS,
+  voiceProvider, DAY_DONE_SECONDS, spokenText,
 } from "./store.js";
 import { speech, scoring } from "./speech.js";
 import { cardAssistant } from "./card-assistant.js";
@@ -106,14 +106,15 @@ function sayAsPanel() {
     <p class="tiny muted" style="margin:0 0 10px">When a voice says a word wrong — reads it as an
       abbreviation, or by English rules — give it a spelling it says right. Only the voice is given
       this; the card, and what you're scored against, stay as they are. A name with a capital
-      only matches with that capital.</p>
+      only matches with that capital. ▶ uses your drill voice: try spellings on an Azure voice,
+      since every ▶ on an ElevenLabs one uses its credit.</p>
     ${
       rows.length
         ? `<ul class="sayas-list">${rows
             .map(
               (row, i) => `<li class="sayas-row">
                 <span class="sayas-word">${esc(row.word)}</span><span class="muted">→</span>
-                <span class="sayas-say">${esc(row.say)}</span>
+                <span class="sayas-say">${esc(row.say)}${row.whole ? ` <span class="tiny muted">· whole card</span>` : ""}</span>
                 <button class="btn sayas-hear" data-sayas-hear="${i}" aria-label="Hear ${esc(row.word)}">▶</button>
                 <button class="link sayas-remove" data-sayas-remove="${i}" aria-label="Remove ${esc(row.word)}">✕</button>
               </li>`
@@ -126,6 +127,8 @@ function sayAsPanel() {
       <input type="text" id="s-sayas-say" placeholder="Say as (Finn)" autocomplete="off" autocapitalize="off">
       <button class="btn" id="s-sayas-try" aria-label="Try that spelling">▶</button>
     </div>
+    <label class="switch-row" style="margin-top:8px"><span>Only when it's the whole card — for a letter
+      name that is also a word (a, de, te)</span><input type="checkbox" id="s-sayas-whole"></label>
     <button class="btn btn-primary" id="s-sayas-add" style="width:100%;margin-top:8px">Add</button>
     <div id="s-sayas-result" style="margin-top:10px"></div>`;
 }
@@ -143,11 +146,12 @@ async function sayAsHear(text, { raw = false } = {}) {
     box.innerHTML = `<div class="notice">${esc(speech.lastError ?? "No voice to try it with — it needs the Azure key, or the card assistant for an ElevenLabs voice.")}</div>`;
     return;
   }
-  box.innerHTML = "";
+  const by = `<p class="small muted">Said by ${esc(voiceNameOf(settings.azureVoice))}.</p>`;
+  box.innerHTML = by;
   try {
     await player.play(blob);
   } catch {
-    box.innerHTML = `<div class="notice bad">The audio arrived but wouldn't play.</div>`;
+    box.innerHTML = `${by}<div class="notice bad">The audio arrived but wouldn't play.</div>`;
   }
 }
 
@@ -171,14 +175,20 @@ function wireSayAs() {
   document.getElementById("s-sayas-add").onclick = () => {
     const word = document.getElementById("s-sayas-word").value.trim();
     const say = document.getElementById("s-sayas-say").value.trim();
+    const whole = document.getElementById("s-sayas-whole").checked;
     if (!word || !say) {
       document.getElementById("s-sayas-result").innerHTML = `<div class="notice">Fill in both: the word, and how to say it.</div>`;
       return;
     }
     // One rule per word: a second entry for the same word replaces the first.
     const rows = sayAsRows().filter((row) => row.word !== word);
-    saveSayAs([...rows, { word, say }]);
-    toast(`${word} → ${say}. Cards with it get fresh audio.`);
+    const rule = { word, say, ...(whole ? { whole: true } : {}) };
+    // Say how far it reaches, so a rule that touches two hundred cards shows.
+    const reach = library.phrases.filter(
+      (p) => p.language === settings.language && spokenText(p.text, p.language, { sayAs: { [settings.language]: [rule] } }) !== p.text
+    ).length;
+    saveSayAs([...rows, rule]);
+    toast(`${word} → ${say}. ${reach === 1 ? "1 card gets" : `${reach} cards get`} fresh audio.`);
   };
 }
 

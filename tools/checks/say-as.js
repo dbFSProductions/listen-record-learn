@@ -37,6 +37,16 @@ const { ok, done } = tally("say-as");
   ok(unit[5] === "zhac", "not inside another word");
   ok(unit[6] === "el fin", "per language");
 
+  // 1b. Whole card only: the letter "de", not the word de in a sentence.
+  const whole = await page.evaluate(async () => {
+    const { spokenText, cleanSayAs } = await import("/js/store.js");
+    const s = { sayAs: cleanSayAs({ "ca-ES": [{ word: "de", say: "dé", whole: true }] }) };
+    return { kept: s.sayAs["ca-ES"][0].whole, card: spokenText("de", "ca-ES", s), dot: spokenText("De.", "ca-ES", s), sentence: spokenText("Sóc de Barcelona.", "ca-ES", s) };
+  });
+  ok(whole.kept === true, "whole: true survives cleaning");
+  ok(whole.card === "dé" && whole.dot === "dé", "a whole-card rule changes the card de (and De.)");
+  ok(whole.sentence === "Sóc de Barcelona.", "and leaves de in a sentence alone");
+
   // 2. Settings: add Fin → Finn from the panel.
   await page.click("#open-settings");
   await page.waitForSelector("#s-sayas-add", { state: "attached" });
@@ -57,6 +67,17 @@ const { ok, done } = tally("say-as");
   await page.click("[data-sayas-hear='0']");
   await page.waitForFunction((k) => window.__said.length > k, n);
   ok((await said()).at(-1) === "Finn", "▶ on the row says the word the way a card will get it");
+  ok(/Said by/.test(await page.textContent("#s-sayas-result")), "and names the voice that said it");
+
+  // The whole-card box, through the panel: the toast counts the cards it reaches.
+  await page.fill("#s-sayas-word", "te");
+  await page.fill("#s-sayas-say", "té");
+  await page.check("#s-sayas-whole");
+  await page.click("#s-sayas-add");
+  await page.waitForSelector(".sayas-row >> nth=1");
+  ok(/whole card/.test(await page.textContent(".sayas-row >> nth=1")), "a whole-card row says so");
+  ok(/1 card gets fresh audio/.test(await page.textContent("#toast, .toast").catch(() => "")), `the toast counts one card for te (${await page.textContent("#toast, .toast").catch(() => "?")})`);
+  await page.click("[data-sayas-remove='1']");
 
   // 3. A card: the voice is given Finn, the card and its cache follow the rule.
   const card = await page.evaluate(async () => {
