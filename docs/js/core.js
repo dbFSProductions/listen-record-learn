@@ -248,6 +248,7 @@ export const SECTION_PREFIX = "section:";
    round. `REVIEW_DECK` in store.js is the one value; the prefix is refused
    wholesale so nothing else can be named into that space either. */
 const REVIEW_PREFIX = "review:";
+const WEAK_PREFIX = "weak:";
 /* A review session is finishable or it is not done: the ten most overdue
    cards, and the rest come round tomorrow. It was thirty, and the strip on
    the home page printed the *whole* backlog beside it — sixty, ninety —
@@ -266,16 +267,16 @@ export const REVIEW_CAP = 10;
    disagree about what "Start" starts. Nothing at all when nothing is due:
    the top-up keeps a session fresh, it does not invent one. */
 export function reviewToday() {
+  const dailyCap = settings.reviewCap || REVIEW_CAP;
   const due = library.due(settings.language);
   /* Cards queued first (a new seed deck asked to open Review) count as
      something to do, so they bring the strip even when nothing is due. */
-  const queued = library.firstCards(settings.language).slice(0, REVIEW_CAP);
-  /* The day's review is ten. Cards already done in Review today come off
-     it, so a second visit offers what is left of the ten, and once all ten
-     are done the strip says so (`done`) and Start offers ten more. */
+  const queued = library.firstCards(settings.language).slice(0, dailyCap);
+  /* The day's review matches dailyCap (default 10). Cards already done in
+     Review today come off it, and once reached the strip says so (`done`). */
   const doneToday = library.reviewedToday(settings.language);
-  const done = doneToday >= REVIEW_CAP;
-  const cap = done ? REVIEW_CAP : REVIEW_CAP - doneToday;
+  const done = doneToday >= dailyCap;
+  const cap = done ? dailyCap : dailyCap - doneToday;
   /* No early return when nothing is due (v147): the strip is always on the
      home page, and with nothing due or queued its session is the top-up
      alone — cards met and not yet due, then new ones. Reported: *"The review
@@ -290,6 +291,7 @@ export function reviewToday() {
     due,
     cards,
     session: cards.length,
+    dailyCap,
     doneToday,
     done,
     first,
@@ -317,7 +319,8 @@ export function deckNameProblem(name) {
     name === FAVOURITES_DECK ||
     name.startsWith(FAMILY_PREFIX) ||
     name.startsWith(SECTION_PREFIX) ||
-    name.startsWith(REVIEW_PREFIX)
+    name.startsWith(REVIEW_PREFIX) ||
+    name.startsWith(WEAK_PREFIX)
   )
     return "That name is spoken for — try another.";
   // A leading or trailing "·" would make a family with no name or a deck with
@@ -704,9 +707,9 @@ export const MIC_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" 
    Straight apostrophes and hyphens are left alone: they are structural in
    Catalan (l'aigua, se'n, dóna'm), and flattening them would start calling
    genuinely different phrases the same one. */
-export function normaliseSentence(value) {
+export function normaliseSentence(value, language = settings.language) {
   return value
-    .toLocaleLowerCase(settings.language)
+    .toLocaleLowerCase(language)
     .replace(/[\u2018\u2019\u201b]/g, "'")
     .replace(/[.,;:!?¡¿"\u201c\u201d«»…]/g, "")
     .replace(/\s+/g, " ")

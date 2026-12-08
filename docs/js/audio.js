@@ -304,6 +304,7 @@ export class Player {
     this.url = null;
     this.onEnded = null;
     this.unlocked = false;
+    this.playToken = 0;
   }
 
   /* One element for the life of the page, and that is the whole of the iOS
@@ -363,7 +364,9 @@ export class Player {
 
   async play(blob, { rate = 1, onEnded = null } = {}) {
     const audio = this.ensure();
+    const token = ++this.playToken;
     const playable = await forPlayback(blob);
+    if (token !== this.playToken) return null;
     audio.pause();
     const stale = this.url;
     this.url = URL.createObjectURL(playable);
@@ -389,6 +392,7 @@ export class Player {
      go back to how it was: throwing the element away would throw the unlock
      away with it, and the next play would be refused all over again. */
   stop() {
+    this.playToken += 1;
     if (this.element) {
       this.element.pause();
       try {

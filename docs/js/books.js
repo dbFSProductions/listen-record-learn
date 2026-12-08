@@ -7,8 +7,9 @@ import { esc, foldCard, pageHead, state, toast, view } from "./core.js";
 import { render } from "./app.js";
 import { foldAccents } from "./drill.js";
 import { firstLine } from "./message.js";
+import { startCards } from "./practice.js";
 import { READER_HUE, READER_TITLE } from "./reader.js";
-import { replyKept } from "./replies.js";
+import { findKeptPhrase, replyKept } from "./replies.js";
 
 // ------------------------------------------------------------------- books
 
@@ -83,8 +84,10 @@ function bookWords(book, language) {
    alone: how many words you needed on the way is a fact about the reading,
    not a list you curate. */
 function wordFolds(keyBase, words, language, hue) {
-  const kept = words.filter((word) => replyKept({ text: word.text }));
-  const todo = words.filter((word) => !replyKept({ text: word.text }));
+  const kept = words.filter((word) => replyKept({ text: word.text }, language));
+  const todo = words.filter((word) => !replyKept({ text: word.text }, language));
+  const recurring = todo.filter((word) => word.pages >= 2 && word.text && word.gloss);
+  const keptCards = kept.map((word) => findKeptPhrase(word.text, language)).filter((p) => p?.text?.trim());
   const deck = readingWordsDeck(language);
   const row = (word, i, done) => `
     <div class="row striped hue-${hue} book-word">
@@ -107,6 +110,13 @@ function wordFolds(keyBase, words, language, hue) {
             "Words you looked up",
             `${todo.length} to deal with`,
             `<p class="small muted" style="margin:0 0 10px">Most often first. One looked up on several pages is the card to make; × drops one you are done with.</p>
+             ${
+               recurring.length
+                 ? `<button class="btn" data-keep-recurring="1" style="width:100%;margin-bottom:10px">Keep ${
+                     recurring.length
+                   } recurring word${recurring.length === 1 ? "" : "s"} (2+ pages)</button>`
+                 : ""
+             }
              <div class="rows rows-spaced">${todo
                .slice(0, BOOK_WORDS_SHOWN)
                .map((word) => row(word, words.indexOf(word), false))
@@ -127,6 +137,13 @@ function wordFolds(keyBase, words, language, hue) {
             "Words you kept",
             `${kept.length} in ${deck}`,
             `<p class="small muted" style="margin:0 0 10px">These are cards in <b>${esc(deck)}</b>, under Vocab, where a picture can be hung on them.</p>
+             ${
+               keptCards.length
+                 ? `<button class="btn btn-primary" data-practise-kept="1" style="width:100%;margin-bottom:10px">Practise ${
+                     keptCards.length === 1 ? "this kept word" : `these ${keptCards.length} kept words`
+                   }</button>`
+                 : ""
+             }
              <div class="rows rows-spaced">${kept.map((word) => row(word, words.indexOf(word), true)).join("")}</div>`,
             { hue }
           )
@@ -134,29 +151,49 @@ function wordFolds(keyBase, words, language, hue) {
     }`;
 }
 
-/* Keep one, drop one. `keep` files the card and `drop` writes the shortened
-   record; both repaint by re-rendering, since a kept word moves between two
-   folds and a dropped one leaves the page. */
-function wireWordFolds(words, { situation, language, drop }) {
+function addBookWord(word, language, situation) {
+  library.add({
+    text: word.text,
+    translation: word.gloss,
+    deck: readingWordsDeck(language),
+    language,
+    situation,
+    usageNote: null,
+    focusNote: null,
+    replies: [],
+  });
+}
+
+/* Keep one, batch-keep recurring (2+ pages), or drop one. Both keep and drop
+   re-render since cards move between folds or leave the shortlist. */
+function wireWordFolds(words, { situation, language, drop, label = "Kept words" }) {
+  const deck = readingWordsDeck(language);
+  view.querySelector("[data-keep-recurring]")?.addEventListener("click", () => {
+    const targets = words.filter(
+      (word) => word.pages >= 2 && word.text && word.gloss && !replyKept({ text: word.text }, language)
+    );
+    for (const word of targets) addBookWord(word, language, situation);
+    if (targets.length) {
+      toast(`Added ${targets.length} word${targets.length === 1 ? "" : "s"} to ${deck}.`);
+    }
+    render();
+  });
+  view.querySelector("[data-practise-kept]")?.addEventListener("click", () => {
+    const cards = words
+      .filter((word) => replyKept({ text: word.text }, language))
+      .map((word) => findKeptPhrase(word.text, language))
+      .filter((p) => p?.text?.trim());
+    startCards(cards, label);
+  });
   view.querySelectorAll("[data-keep-word]").forEach((button) =>
     button.addEventListener("click", () => {
       const word = words[Number(button.dataset.keepWord)];
       if (!word?.text || !word.gloss) return;
-      if (replyKept({ text: word.text })) {
+      if (replyKept({ text: word.text }, language)) {
         render();
         return;
       }
-      const deck = readingWordsDeck(language);
-      library.add({
-        text: word.text,
-        translation: word.gloss,
-        deck,
-        language,
-        situation,
-        usageNote: null,
-        focusNote: null,
-        replies: [],
-      });
+      addBookWord(word, language, situation);
       toast(`Added to ${deck}.`);
       render();
     })
@@ -351,6 +388,7 @@ export function renderBook() {
     language: settings.language,
     situation: `From «${title}».`,
     drop: (key) => dropWordFromPasted(book, key, settings.language),
+    label: title,
   });
   /* A pasted book is a run of `messages` entries and had no way out at all —
      an imported one has had its "Forget this book" since it shipped. Same
@@ -645,6 +683,7 @@ export function renderImportedBook() {
     language: book.language,
     situation: `From «${book.title}».`,
     drop: (key) => dropWordFromImported(book, key),
+    label: book.title,
   });
   document.getElementById("ibook-forget").onclick = async () => {
     const title = book.title;

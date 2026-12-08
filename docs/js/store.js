@@ -28,6 +28,7 @@ const KEYS = {
   match: "xerra.match",
   reviewAside: "xerra.reviewAside",
   reviewFirst: "xerra.reviewFirst",
+  retired: "xerra.retired",
 };
 
 /* Level two. A phrase is read aloud until it has been said well four times;
@@ -54,6 +55,8 @@ export const REVIEW_ASIDE_DAYS = 3;
 /* The fifth string in deck-key space, after `*`, `★`, `family:` and
    `section:`: the phrases whose review has come round. */
 export const REVIEW_DECK = "review:due";
+export const WEAK_DECK = "weak:spots";
+export const WEAK_THRESHOLD = 85;
 const RECALL_PASS = 75; // the same "close" line the drill verdict uses
 
 const DB_NAME = "xerra";
@@ -1017,8 +1020,25 @@ function openDB() {
       if (!db.objectStoreNames.contains(STORE_BOOKS)) db.createObjectStore(STORE_BOOKS);
       if (!db.objectStoreNames.contains(STORE_GLOSSES)) db.createObjectStore(STORE_GLOSSES);
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onclose = () => {
+        dbPromise = null;
+      };
+      db.onversionchange = () => {
+        db.close();
+        dbPromise = null;
+      };
+      resolve(db);
+    };
+    request.onerror = () => {
+      dbPromise = null;
+      reject(request.error);
+    };
+    request.onblocked = () => {
+      dbPromise = null;
+      reject(new Error("Database upgrade blocked."));
+    };
   });
   return dbPromise;
 }
@@ -1179,6 +1199,13 @@ export function attemptScore(attempt) {
   return attempt?.accuracy ?? attempt?.overall ?? null;
 }
 
+/** True when Azure ran and produced no score (NoMatch, socket drop, timeout).
+    Distinguished from offline / no-key attempts so Azure failures never
+    unlock Level 2 or climb spaced-repetition rungs. */
+export function attemptScoringFailed(attempt) {
+  return Boolean(attempt?.scoringFailed) || /^Azure (failed|error)/i.test(attempt?.engine ?? "");
+}
+
 export function uid() {
   return (crypto.randomUUID?.() ?? String(Date.now() + Math.random())).toString();
 }
@@ -1252,6 +1279,7 @@ export const library = {
     this.loadAside(readJSON(KEYS.reviewAside, {}));
     customDecks.load();
     this.loadFirst(readJSON(KEYS.reviewFirst, []));
+    this.loadRetired(readJSON(KEYS.retired, []));
     this.installNewSeedContent();
   },
 
@@ -1365,7 +1393,7 @@ export const library = {
         this.first.push(...queued);
         this.saveFirst();
       }
-      writeJSON(KEYS.seeded, [...seeded, ...SEED_PHRASES.map((p) => p.text)]);
+      writeJSON(KEYS.seeded, [...new Set([...seeded, ...SEED_PHRASES.map((p) => p.text)])]);
     }
     this.savePhrases();
   },
@@ -1584,6 +1612,7 @@ export const library = {
     await audioStore.deletePicture(phraseID);
     this.attempts = this.attempts.filter((a) => a.phraseID !== phraseID);
     this.phrases = this.phrases.filter((p) => p.id !== phraseID);
+    if (this.retired.delete(phraseID)) this.saveRetired();
     this.savePhrases();
     this.saveAttempts();
   },
@@ -1606,7 +1635,7 @@ export const library = {
      judge it by and a phrase would otherwise never leave level one. */
   goodAttempts(phraseID) {
     return this.attemptsFor(phraseID).filter(
-      (a) => attemptScore(a) == null || attemptScore(a) >= RECALL_PASS
+      (a) => !attemptScoringFailed(a) && (attemptScore(a) == null || attemptScore(a) >= RECALL_PASS)
     ).length;
   },
 
@@ -1643,9 +1672,9 @@ export const library = {
      not an attempt and so does not count, on the argument that credit in
      this app means having said it. */
   reviewOf(phraseID) {
-    const attempts = [...this.attemptsFor(phraseID)].sort(
-      (a, b) => new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime()
-    );
+    const attempts = [...this.attemptsFor(phraseID)]
+      .filter((a) => !attemptScoringFailed(a))
+      .sort((a, b) => new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime());
     if (!attempts.length) return null;
     /* One verdict per day: a day with any miss in it is a miss day. */
     const daysMissed = new Map();
@@ -1683,10 +1712,40 @@ export const library = {
   due(language, now = Date.now()) {
     const today = localDay(new Date(now));
     return this.drillable(language)
-      .filter((phrase) => !this.isAside(phrase.id, today))
+      .filter((phrase) => !this.isRetired(phrase.id) && !this.isAside(phrase.id, today))
       .map((phrase) => ({ phrase, review: this.reviewOf(phrase.id) }))
       .filter(({ review }) => review && review.dueAt <= now)
       .sort((a, b) => a.review.dueAt - b.review.dueAt || a.review.last - b.review.last)
+      .map(({ phrase }) => phrase);
+  },
+
+  /* Phrases whose latest scored attempt is below GOOD (85), or currently
+     resting after repeated misses. Drops out as soon as nailed >= GOOD. */
+  weakSpots(language) {
+    const byPhrase = new Map();
+    for (const attempt of this.attempts) {
+      if (attemptScoringFailed(attempt)) continue;
+      let list = byPhrase.get(attempt.phraseID);
+      if (!list) {
+        list = [];
+        byPhrase.set(attempt.phraseID, list);
+      }
+      list.push(attempt);
+    }
+    const items = [];
+    for (const phrase of this.drillable(language)) {
+      const attempts = (byPhrase.get(phrase.id) ?? []).sort(
+        (a, b) => new Date(b.recordedAt) - new Date(a.recordedAt)
+      );
+      const latestScored = attempts.find((a) => typeof attemptScore(a) === "number");
+      const score = latestScored ? attemptScore(latestScored) : null;
+      const resting = Boolean(this.reviewOf(phrase.id)?.resting);
+      if (resting || (score != null && score < WEAK_THRESHOLD)) {
+        items.push({ phrase, score, resting });
+      }
+    }
+    return items
+      .sort((a, b) => Number(b.resting) - Number(a.resting) || (a.score ?? 0) - (b.score ?? 0))
       .map(({ phrase }) => phrase);
   },
 
@@ -1707,7 +1766,9 @@ export const library = {
     const midnight = new Date(now);
     midnight.setHours(0, 0, 0, 0);
     const taken = new Set(session.map((p) => p.id));
-    const open = this.drillable(language).filter((p) => !taken.has(p.id) && !this.isAside(p.id, today));
+    const open = this.drillable(language).filter(
+      (p) => !taken.has(p.id) && !this.isRetired(p.id) && !this.isAside(p.id, today)
+    );
     const met = open
       .map((phrase) => ({ phrase, review: this.reviewOf(phrase.id) }))
       .filter(({ review }) => review && review.last < midnight.getTime())
@@ -1728,6 +1789,31 @@ export const library = {
      with Next. Before this, those were never filed, stayed due, and the
      next session was the same ten again. Stored, because it is a thing
      you did rather than something read off the attempts; in export/import. */
+  /* Retired from Review: phrase ids marked mastered so they no longer fill
+     daily Review sessions while staying drillable in their own decks. Stored
+     apart from phrase objects (matching `aside` and `first`). */
+  retired: new Set(),
+
+  loadRetired(data) {
+    this.retired = new Set(Array.isArray(data) ? data.filter((id) => typeof id === "string") : []);
+    this.saveRetired();
+  },
+
+  saveRetired() {
+    writeJSON(KEYS.retired, [...this.retired]);
+  },
+
+  isRetired(phraseID) {
+    return this.retired.has(phraseID);
+  },
+
+  toggleRetired(phraseID) {
+    if (this.retired.has(phraseID)) this.retired.delete(phraseID);
+    else this.retired.add(phraseID);
+    this.saveRetired();
+    return this.retired.has(phraseID);
+  },
+
   aside: {},
 
   loadAside(data) {
@@ -1796,7 +1882,7 @@ export const library = {
     const byId = new Map(this.drillable(language).map((p) => [p.id, p]));
     return this.first
       .map((id) => byId.get(id))
-      .filter((p) => p && !this.isAside(p.id, today));
+      .filter((p) => p && !this.isRetired(p.id) && !this.isAside(p.id, today));
   },
 
   recordAttempt(attempt) {
@@ -1855,6 +1941,7 @@ export const library = {
         match: matchTally.data,
         reviewAside: this.aside,
         reviewFirst: this.first,
+        reviewRetired: [...this.retired],
       },
       null,
       2
@@ -1892,6 +1979,8 @@ export const library = {
     this.loadAside(parsed.reviewAside);
     // Absent in a backup taken before cards could be queued first.
     this.loadFirst(parsed.reviewFirst);
+    // Absent in a backup taken before cards could be retired from Review.
+    this.loadRetired(parsed.reviewRetired);
   },
 };
 
@@ -2628,6 +2717,8 @@ const DEFAULT_SETTINGS = {
      so this switch does nothing at all to the rest of the library — it is here
      so the question can be turned off on a day you just want to say the words. */
   aspectGate: true,
+  // Daily Review session size (5–30 cards, defaulting to 10).
+  reviewCap: 10,
   // Deck families you have folded open or shut, by name. Anything absent
   // falls back to the FOLD_FROM rule, so a family you have never touched can
   // change its mind as decks are added to it.
@@ -2680,6 +2771,8 @@ export const settings = {
       this.save();
     }
     if (!this.folds || typeof this.folds !== "object") this.folds = {};
+    const cap = Number(this.reviewCap);
+    this.reviewCap = Number.isInteger(cap) && cap >= 1 && cap <= 50 ? cap : DEFAULT_SETTINGS.reviewCap;
   },
 
   save() {

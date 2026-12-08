@@ -10,8 +10,9 @@ import { render } from "./app.js";
 import { cardChatPanel } from "./ask.js";
 import { openBookPage, trimWord } from "./books.js";
 import { foldAccents } from "./drill.js";
+import { startCards } from "./practice.js";
 import { READER_HUE } from "./reader.js";
-import { replyKept } from "./replies.js";
+import { findKeptPhrase, replyKept } from "./replies.js";
 import { bookBuildItems, startBuild } from "./build.js";
 import { quizDone, quizMarkup, quizResultCard, quizScore, quizSession, wireQuiz } from "./story-page.js";
 import { readAloudControls, readerVoiceNow, sayAloud, voiceField } from "./voices.js";
@@ -82,7 +83,7 @@ function keepWordFromReading(word, item, button) {
     button.disabled = true;
     button.textContent = "Kept ✓";
   };
-  if (replyKept({ text })) {
+  if (replyKept({ text }, item.language)) {
     flip();
     toast("That one is already in the library.");
     return;
@@ -423,6 +424,7 @@ export function renderMessage() {
     <div id="msg-keep"></div>
     <div id="msg-words"></div>
     <div id="msg-reply-card"></div>
+    <div id="msg-practise"></div>
     <div id="msg-ask" hidden></div>
     <div id="msg-pager"></div>
     ${
@@ -559,6 +561,7 @@ export function renderMessage() {
   paintKeep();
   paintWords();
   paintReply();
+  paintPractise();
   paintAsk();
   paintPager();
 
@@ -653,6 +656,7 @@ export function renderMessage() {
     paintKeep();
     paintWords();
     paintReply();
+    paintPractise();
     paintAsk();
     document.getElementById("msg-reveal")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -915,7 +919,7 @@ export function renderMessage() {
       <ul class="replies">
         ${keep
           .map((entry, i) => {
-            const kept = replyKept(entry);
+            const kept = replyKept(entry, item.language);
             return `
           <li class="reply">
             <button class="reply-play" data-say="${i}" aria-label="Listen to this phrase">
@@ -942,9 +946,48 @@ export function renderMessage() {
     box.querySelectorAll("[data-keep]").forEach((button) =>
       button.addEventListener("click", () => {
         const entry = keep[Number(button.dataset.keep)];
-        if (entry) keepFromMessage(entry, item, button);
+        if (entry) {
+          keepFromMessage(entry, item, button);
+          paintPractise();
+        }
       })
     );
+  }
+
+  function keptPhrasesForMessage() {
+    const cards = [];
+    const seen = new Set();
+    const push = (text) => {
+      const card = findKeptPhrase(text, item.language);
+      if (!card?.text?.trim() || seen.has(card.id)) return;
+      seen.add(card.id);
+      cards.push(card);
+    };
+    for (const entry of item.read?.keep ?? []) push(entry.text);
+    for (const word of lookedWords(item)) push(word.text);
+    if (item.reply?.text) push(item.reply.text);
+    return cards;
+  }
+
+  function paintPractise() {
+    const box = document.getElementById("msg-practise");
+    if (!box) return;
+    if (item.gist === null) {
+      box.innerHTML = "";
+      return;
+    }
+    const cards = keptPhrasesForMessage();
+    if (!cards.length) {
+      box.innerHTML = "";
+      return;
+    }
+    box.innerHTML = `
+      <div class="card">
+        <button class="btn btn-primary" id="msg-practise-go" style="width:100%">
+          Practise ${cards.length === 1 ? "the card" : `these ${cards.length} cards`} you kept
+        </button>
+      </div>`;
+    document.getElementById("msg-practise-go").onclick = () => startCards(cards, heading[0]);
   }
 
   /* The words you tapped while the question was open, each one tap from a
@@ -966,7 +1009,9 @@ export function renderMessage() {
        the same separation the book pages make with two folds. One page's
        worth is short enough not to need folding on top of that. */
     const order = [...looked.keys()].sort(
-      (a, b) => Number(replyKept({ text: looked[a].text })) - Number(replyKept({ text: looked[b].text }))
+      (a, b) =>
+        Number(replyKept({ text: looked[a].text }, item.language)) -
+        Number(replyKept({ text: looked[b].text }, item.language))
     );
     box.innerHTML = `
       <div class="section-label">Words you looked up</div>
@@ -975,7 +1020,7 @@ export function renderMessage() {
         ${order
           .map((i) => {
             const word = looked[i];
-            const kept = replyKept({ text: word.text });
+            const kept = replyKept({ text: word.text }, item.language);
             return `
           <div class="row striped hue-${READER_HUE.words} book-word">
             <button class="star" data-say-word="${i}" aria-label="Listen to ${esc(word.text)}">▶</button>
@@ -996,7 +1041,10 @@ export function renderMessage() {
     box.querySelectorAll("[data-keep-word]").forEach((button) =>
       button.addEventListener("click", () => {
         const word = looked[Number(button.dataset.keepWord)];
-        if (word) keepWordFromReading(word, item, button);
+        if (word) {
+          keepWordFromReading(word, item, button);
+          paintPractise();
+        }
       })
     );
   }
@@ -1034,8 +1082,8 @@ export function renderMessage() {
                  <button class="btn btn-primary" id="msg-reply-say">Listen</button>
                  <button class="btn" id="msg-reply-copy">Copy</button>
                </div>
-               <button class="link reply-keep" id="msg-reply-keep" ${replyKept(reply) ? "disabled" : ""}>${
-                 replyKept(reply) ? "Kept as a card ✓" : "Keep as a card"
+               <button class="link reply-keep" id="msg-reply-keep" ${replyKept(reply, item.language) ? "disabled" : ""}>${
+                 replyKept(reply, item.language) ? "Kept as a card ✓" : "Keep as a card"
                }</button>
              </div>`
           : ""
@@ -1053,9 +1101,10 @@ export function renderMessage() {
         toast("Couldn't copy. Select the text instead.");
       }
     });
-    document.getElementById("msg-reply-keep")?.addEventListener("click", (event) =>
-      keepFromMessage(reply, item, event.currentTarget, "reply")
-    );
+    document.getElementById("msg-reply-keep")?.addEventListener("click", (event) => {
+      keepFromMessage(reply, item, event.currentTarget, "reply");
+      paintPractise();
+    });
   }
 
   /* Ask about it, at the foot of the page — the drill's panel, the phrase
@@ -1140,7 +1189,7 @@ function keepFromMessage(entry, item, button, kind = "phrase") {
     button.disabled = true;
     button.textContent = "Kept as a card ✓";
   };
-  if (replyKept(entry)) {
+  if (replyKept(entry, item.language)) {
     flip();
     toast("That one is already in the library.");
     return;

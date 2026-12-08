@@ -92,14 +92,19 @@ export function showPhrase(phrase) {
      </div>
      <div class="level-line">
        <span class="level-badge">Level ${library.recallReady(phrase.id) ? "2" : "1"}</span>
-       <span class="tiny muted">${
-         library.recallReady(phrase.id)
+       <span class="tiny muted" id="p-level-note">${
+         library.isRetired(phrase.id)
+           ? "Retired from Review — still drillable in its deck."
+           : library.recallReady(phrase.id)
            ? "Drilled from memory — you get the English and produce the phrase."
            : `${library.toRecall(phrase.id)} more good ${
                library.toRecall(phrase.id) === 1 ? "go" : "goes"
              } and this one turns into a memory question.`
        }</span>
      </div>
+     <p style="margin:-6px 0 12px"><button class="link" id="p-retire" style="padding-left:0">${
+       library.isRetired(phrase.id) ? "Bring back to Review" : "Mastered — skip in Review"
+     }</button></p>
      ${deckField("p-deck", phrase.deck)}
      ${
        /* The sheet is where you look a card up rather than being tested on it,
@@ -222,6 +227,23 @@ export function showPhrase(phrase) {
     state.queue = at === -1 ? [phrase] : deck;
     state.index = Math.max(0, at);
     loadPhrase();
+  };
+
+  document.getElementById("p-retire").onclick = (event) => {
+    const retired = library.toggleRetired(phrase.id);
+    event.currentTarget.textContent = retired ? "Bring back to Review" : "Mastered — skip in Review";
+    const note = document.getElementById("p-level-note");
+    if (note) {
+      note.textContent = retired
+        ? "Retired from Review — still drillable in its deck."
+        : library.recallReady(phrase.id)
+        ? "Drilled from memory — you get the English and produce the phrase."
+        : `${library.toRecall(phrase.id)} more good ${
+            library.toRecall(phrase.id) === 1 ? "go" : "goes"
+          } and this one turns into a memory question.`;
+    }
+    toast(retired ? "Retired from Review — still in its deck." : "Back in Review.");
+    render();
   };
 
   document.getElementById("p-edit").onclick = () => {

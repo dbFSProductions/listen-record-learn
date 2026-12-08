@@ -6,7 +6,11 @@
 
 // Bumped with VERSION in js/version.js — Settings shows the two side by side,
 // so forgetting one of them shows up as two different numbers on screen.
-const VERSION = "xerra-v158";
+const VERSION = "xerra-v159";
+// Lazy static vendor bundles (Speech SDK, jsPDF, PDF fonts) live outside the
+// versioned shell cache so routine app updates don't wipe hundreds of KB of
+// third-party assets. Bump this only when vendored dependencies change.
+const VENDOR_CACHE = "xerra-vendor-v1";
 const SHELL = [
   "./",
   "./index.html",
@@ -28,6 +32,7 @@ const SHELL = [
   "./js/match.js",
   "./js/build.js",
   "./js/message.js",
+  "./js/phonemes.js",
   "./js/phrase.js",
   "./js/pictures.js",
   "./js/practice.js",
@@ -49,6 +54,7 @@ const SHELL = [
   "./icons/crest-touch-180.png",
   "./icons/crest.png",
 ];
+const SHELL_PATHS = new Set(SHELL.map((url) => new URL(url, self.location.href).pathname));
 
 /* Precache from the network, never from the browser's own HTTP cache.
    Pages serves every asset with `max-age=600`, so for ten minutes after a
@@ -62,7 +68,11 @@ const SHELL = [
    deploy. Deb-o-lingo's v64 reached a phone as new scripts beside an old
    stylesheet, which `reload` alone did not prevent. The cache stores each
    file under that URL, so every lookup below uses `ignoreSearch`. */
-const fromNetwork = (url) => new Request(`${url}?v=${VERSION}`, { cache: "reload" });
+const fromNetwork = (url) => {
+  const busted = new URL(url, self.location.href);
+  busted.searchParams.set("v", VERSION);
+  return new Request(busted.href, { cache: "reload" });
+};
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -78,7 +88,9 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== VERSION).map((key) => caches.delete(key))))
+      .then((keys) =>
+        Promise.all(keys.filter((key) => key !== VERSION && key !== VENDOR_CACHE).map((key) => caches.delete(key)))
+      )
       .then(() => self.clients.claim())
   );
 });
@@ -91,12 +103,11 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return; // let Azure through untouched
 
   /* The document names the scripts the page will load, so it's the one file
-     that must never be staler than the cache behind it: network-first, with
-     the cache as the offline fallback. A deploy then lands on the first
-     reload rather than the second. */
+     that must never be staler than the cache behind it: network-first bypassing
+     the browser HTTP cache, with the cache as the offline fallback. */
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
+      fetch(request.url, { cache: "no-cache" })
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();
@@ -104,25 +115,29 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(request, { ignoreSearch: true }).then((cached) => cached || caches.match("./index.html", { ignoreSearch: true })))
+        .catch(() =>
+          caches.match(request, { ignoreSearch: true }).then((cached) => cached || caches.match("./index.html", { ignoreSearch: true }))
+        )
     );
     return;
   }
 
-  // Everything else cache-first, then network, refreshing the cache as we go.
-  // Suits a static app shell that changes only when it's redeployed.
+  /* Lazy third-party vendor assets (not in SHELL) stay in VENDOR_CACHE across
+     routine app updates instead of being evicted on every version bump. */
+  const isLazyVendor = !SHELL_PATHS.has(url.pathname) && url.pathname.includes("/vendor/");
+  const targetCache = isLazyVendor ? VENDOR_CACHE : VERSION;
+
   event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then((cached) => {
-      const network = fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(VERSION).then((cache) => cache.put(request, copy));
+    caches.open(targetCache).then((cache) =>
+      cache.match(request, { ignoreSearch: true }).then((cached) => {
+        if (cached) return cached;
+        return fetch(isLazyVendor ? new Request(request.url, { cache: "no-cache" }) : fromNetwork(url.href)).then(
+          (response) => {
+            if (response.ok) cache.put(request, response.clone());
+            return response;
           }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || network;
-    })
+        );
+      })
+    )
   );
 });

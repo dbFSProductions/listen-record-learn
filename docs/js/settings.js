@@ -124,6 +124,17 @@ export function renderSettings() {
       <p class="tiny muted" style="margin:8px 0 0">Once a phrase has been said well ${RECALL_AFTER} times the drill stops
         showing it: you get the English and have to produce the ${esc(language.englishName)} yourself. There's a
         "Show me" for when it has gone completely.</p>
+      <label class="field" style="margin-top:12px"><span>Daily Review size</span>
+        <select id="s-review-cap">
+          ${[5, 10, 15, 20, 30]
+            .map(
+              (n) =>
+                `<option value="${n}" ${n === (settings.reviewCap || 10) ? "selected" : ""}>${n} phrases${
+                  n === 10 ? " (default)" : ""
+                }</option>`
+            )
+            .join("")}
+        </select></label>
       <div class="switch-row">
         <span>Grammar — name the shape first</span>
         <input type="checkbox" id="s-aspect" ${settings.aspectGate ? "checked" : ""}>
@@ -385,6 +396,11 @@ export function renderSettings() {
     settings.save();
   };
 
+  document.getElementById("s-review-cap").onchange = (event) => {
+    settings.reviewCap = Number(event.target.value) || 10;
+    settings.save();
+  };
+
   document.getElementById("s-aspect").onchange = (event) => {
     settings.aspectGate = event.target.checked;
     settings.save();
@@ -574,7 +590,12 @@ async function showVersion({ checked = false } = {}) {
   let installed = null;
   try {
     const keys = await caches.keys();
-    installed = keys.filter((key) => key.startsWith("xerra-")).sort().pop() ?? null;
+    const versionNum = (key) => Number(/^xerra-v(\d+)$/.exec(key)?.[1] ?? -1);
+    installed =
+      keys
+        .filter((key) => /^xerra-v\d+$/.test(key))
+        .sort((a, b) => versionNum(a) - versionNum(b))
+        .pop() ?? null;
   } catch {
     installed = null;
   }

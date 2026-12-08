@@ -48,9 +48,13 @@ export function repliesBlock(replies, title = "You might hear back", keepable = 
     </ul>`;
 }
 
-export function replyKept(reply) {
-  const key = normaliseSentence(reply.text ?? "");
-  return Boolean(key) && library.forLanguage(settings.language).some((p) => normaliseSentence(p.text) === key);
+export function findKeptPhrase(text, language = settings.language) {
+  const key = normaliseSentence(text ?? "", language);
+  return key ? library.forLanguage(language).find((p) => normaliseSentence(p.text, language) === key) ?? null : null;
+}
+
+export function replyKept(reply, language = settings.language) {
+  return Boolean(findKeptPhrase(reply?.text ?? "", language));
 }
 
 /* Which deck a kept reply is filed in. The card it answers is the best clue —

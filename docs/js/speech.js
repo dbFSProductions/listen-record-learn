@@ -31,11 +31,20 @@ function loadSDK() {
   sdkPromise = new Promise((resolve, reject) => {
     const script = document.createElement("script");
     script.src = "vendor/speech-sdk.min.js";
-    script.onload = () =>
-      window.SpeechSDK
-        ? resolve(window.SpeechSDK)
-        : reject(new Error("Speech SDK loaded but didn't register."));
-    script.onerror = () => reject(new Error("Couldn't load the Azure Speech SDK."));
+    script.onload = () => {
+      if (window.SpeechSDK) {
+        resolve(window.SpeechSDK);
+      } else {
+        sdkPromise = null;
+        script.remove();
+        reject(new Error("Speech SDK loaded but didn't register."));
+      }
+    };
+    script.onerror = () => {
+      sdkPromise = null;
+      script.remove();
+      reject(new Error("Couldn't load the Azure Speech SDK."));
+    };
     document.head.appendChild(script);
   });
   return sdkPromise;
@@ -173,6 +182,40 @@ export const speech = {
     for (const phrase of drillable) {
       await this.modelAudio(phrase, settings);
       onProgress?.(++done, drillable.length);
+    }
+  },
+
+  /* Pre-warm a single upcoming card only when Azure will speak it: Azure is
+     flat monthly/low-latency and avoids spending per-char ElevenLabs quota
+     unasked. Runs without modifying `lastError` so background failures never
+     mask the active card's error state. */
+  async warmAzureNext(phrase, settings) {
+    if (!phrase?.text?.trim() || !settings.hasAzure) return null;
+    const voice = speakingVoice(phrase, settings);
+    if (voiceProvider(voice) !== "azure") return null;
+    const key = cacheKey(phrase.text, voice, phrase.language);
+    try {
+      if (await audioStore.getModel(key)) return null;
+    } catch {
+      return null;
+    }
+    if (making.has(key)) return making.get(key).catch(() => null);
+    const work = (async () => {
+      try {
+        const blob = await this.synthesise(phrase.text, phrase.language, settings, voice);
+        try {
+          await audioStore.putModel(key, blob);
+        } catch {}
+        return blob;
+      } catch {
+        return null;
+      }
+    })();
+    making.set(key, work);
+    try {
+      return await work;
+    } finally {
+      making.delete(key);
     }
   },
 };
