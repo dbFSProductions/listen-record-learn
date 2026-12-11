@@ -17,7 +17,7 @@ import { isMessage } from "./message.js";
 import { editPhrase, showPhrase } from "./phrase.js";
 import { flameButton } from "./streak.js";
 import { matchLanguageName, matchPool } from "./match.js";
-import { framesFor } from "./sentences.js";
+import { deckPool, framesFor } from "./sentences.js";
 
 // ---------------------------------------------------------------- practice
 
@@ -552,7 +552,7 @@ export function renderPractice(section = null) {
   }
 
   function sentencesCount() {
-    if (!framesFor().length) return "Catalan and Spanish";
+    if (!framesFor().length && !deckPool().length) return "Needs a few cards";
     return sentenceTally.total
       ? `${sentenceTally.total} sentence${sentenceTally.total === 1 ? "" : "s"} built`
       : "Six a round";

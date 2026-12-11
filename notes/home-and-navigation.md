@@ -627,3 +627,28 @@ in the fourth row — Match gold, the strip's colour; Build orange — above
 About me and All Phrases, which still close the grid. The square carries
 `data-open-match`, Build's `data-open-sentences`, both handled by the one
 delegated listener in `app.js`.
+
+### v167 — Build: say it, and sentences from the decks
+
+*"Can we have a record and listen action after it is entered correctly, so I
+can practise saying the phrase. And can we extend the sentences to include
+more of the sentences in the app decks?"*
+
+**Now say it.** Under a built line: Listen (the card's own voice for a deck
+sentence, the default for a frame), the mic, and Yours (your last take played
+back). With the Azure key a take is scored the drill's way — the weakest word
+is the number — with a chip per word; without it you can still hear yourself.
+Any number of goes, each replacing the last. **Nothing is filed**: only the
+drill's goes move level two and Review, as with the chat's *Now you say it*.
+Next is disabled while recording or scoring; leaving stops a take.
+
+**Deck sentences.** Any drillable card in the language with an English and
+three to seven words (`deckPool`): the words are the tiles (punctuation
+stripped, the first word's capital off unless the pool shows it capitalised
+mid-sentence, i.e. a name), the English without its bracketed notes is the
+prompt, three words from other such cards are the decoys, with the hint *"…
+is from another sentence"*. Cards with digits, quotes, brackets or a slash are
+out. A round is three of these and three frames, so the article drill stays
+in every round; a language with no frames (Italian) is all deck sentences,
+and its square says *Needs a few cards* when it has none. The solved line
+says which deck it came from.

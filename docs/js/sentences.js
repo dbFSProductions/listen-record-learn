@@ -1,9 +1,12 @@
 // Build, the sentence game: an English prompt, a tray of tiles, put the sentence together. A home square.
 
-import { settings, sentenceTally, LANGUAGES } from "./store.js";
-import { esc, homeLink, pageHead, state, stopEverything, view } from "./core.js";
+import { library, settings, sentenceTally, LANGUAGES, attemptScore, voiceFor } from "./store.js";
+import { GOOD, MIC_SVG, esc, homeLink, pageHead, player, scoreClass, state, stopEverything, toast, view } from "./core.js";
 import { goHome, render } from "./app.js";
+import { Recorder } from "./audio.js";
+import { scoring } from "./speech.js";
 import { shuffle } from "./practice.js";
+import { scoreDial } from "./score.js";
 import { sayAloud } from "./voices.js";
 
 /* Ported from Deb-o-lingo's Build (her v69–v71), where it was asked for as a
@@ -353,16 +356,104 @@ export function makeSentence(language, frame, entry) {
   };
 }
 
-/* Six sentences, a different frame each where it can be and never the same
-   noun twice, so one word doesn't carry the round. */
+// ------------------------------------------------------------ deck sentences
+
+/* v167: the round also deals sentences from the decks — *"extend the
+   sentences to include more of the sentences in the app decks"*. Any
+   drillable card in the language with an English and three to seven words
+   is a sentence: its words are the tiles, its English the prompt, and three
+   words from other such cards the decoys. Nothing about the card is
+   changed, and no attempt is written by building it (saying it, below, is
+   scored but not filed either). Cards with digits, quotes, brackets or a
+   slash are left out: their tiles would not be words. */
+const MIN_WORDS = 3;
+const MAX_WORDS = 7;
+const LEAD = /^[¿¡"«“‘(]+/;
+const TRAIL = /[.,!?;:…»"”’)]+$/;
+
+const wordsOf = (text) =>
+  text
+    .split(/\s+/)
+    .map((w) => w.replace(LEAD, "").replace(TRAIL, ""))
+    .filter((w) => /\p{L}/u.test(w));
+
+/** What a card's English says, without the notes in brackets. */
+const promptOf = (translation) => String(translation ?? "").replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+
+/** The cards in a language that can be built as a sentence. */
+export function deckPool(language = settings.language) {
+  return library.drillable(language).filter((p) => {
+    const text = (p.text ?? "").trim();
+    if (!text || /[\d"«»“”()\/\n]/.test(text)) return false;
+    const english = promptOf(p.translation);
+    if (!english || english.length > 90) return false;
+    const n = wordsOf(text).length;
+    return n >= MIN_WORDS && n <= MAX_WORDS;
+  });
+}
+
+/* The first word loses its capital on its tile — a capital would say where it
+   goes — unless the pool shows it capitalised mid-sentence (a name). */
+function namesIn(pool) {
+  const names = new Set();
+  for (const p of pool) for (const w of wordsOf(p.text).slice(1)) if (/^\p{Lu}/u.test(w)) names.add(w);
+  return names;
+}
+
+/** A card made into one question, in the frames' shape. */
+export function makeDeckSentence(phrase, pool, names = namesIn(pool)) {
+  const answer = wordsOf(phrase.text);
+  if (!names.has(answer[0]) && !/^\p{Lu}{2,}/u.test(answer[0])) {
+    answer[0] = answer[0].charAt(0).toLowerCase() + answer[0].slice(1);
+  }
+  const taken = new Set(answer.map((w) => w.toLowerCase()));
+  const decoys = [];
+  const decoyOf = {};
+  for (const other of shuffle(pool.filter((p) => p.id !== phrase.id))) {
+    if (decoys.length >= DECOYS) break;
+    const word = shuffle(wordsOf(other.text).slice(1))[0];
+    if (!word || taken.has(word.toLowerCase())) continue;
+    taken.add(word.toLowerCase());
+    decoys.push(word);
+    decoyOf[word] = { kind: "sentence" };
+  }
+  return {
+    phraseId: phrase.id,
+    deck: phrase.deck,
+    voice: voiceFor(phrase, settings),
+    decoyOf,
+    answer,
+    tiles: shuffle([...answer, ...decoys]).map((text, i) => ({ i, text })),
+    target: phrase.text.trim(),
+    en: capFirst(promptOf(phrase.translation)),
+  };
+}
+
+/* How many of a round come from the decks when the language has frames too:
+   half, so the article drill stays in every round. All of it when it has
+   none (Italian). */
+const FROM_DECKS = 3;
+
+/* Six sentences: three from the decks, and three from the frames — a
+   different frame each where it can be and never the same noun twice, so
+   one word doesn't carry the round. */
 export function dealRound(language = settings.language) {
+  const pool = deckPool(language);
+  const frames = framesFor(language).length;
+  const fromDecks = Math.min(pool.length, frames ? FROM_DECKS : BUILD_ROUND);
+  const names = namesIn(pool);
+  const deckItems = shuffle([...pool]).slice(0, fromDecks).map((p) => makeDeckSentence(p, pool, names));
+  return shuffle([...frameRound(language, BUILD_ROUND - deckItems.length), ...deckItems]);
+}
+
+function frameRound(language, size) {
   const options = shuffle([...framesFor(language)]).map((frame) => ({ frame, nouns: shuffle([...frame.nouns]) }));
   const used = new Set();
   const round = [];
-  while (round.length < BUILD_ROUND) {
+  while (round.length < size) {
     let added = false;
     for (const { frame, nouns } of options) {
-      if (round.length >= BUILD_ROUND) break;
+      if (round.length >= size) break;
       const entry = nouns.find((n) => !used.has(n[0]));
       if (!entry) continue;
       used.add(entry[0]);
@@ -371,7 +462,7 @@ export function dealRound(language = settings.language) {
     }
     if (!added) break;
   }
-  return shuffle(round);
+  return round;
 }
 
 export function startSentences() {
@@ -388,6 +479,9 @@ export function startSentences() {
     marks: null, // what the last Check found, slot by slot — see marksFor
     hint: null, // the one line under the sentence saying why
     slipped: false, // the wrong article was on the line at a Check: say why when solved
+    take: null, // your last go at saying the built sentence: { blob, scored }
+    hearing: false, // a take is being stopped or scored
+    sayNote: null, // the line under the mic, when it has something to say
     misses: 0,
     startedAt: Date.now(),
     finishedAt: null,
@@ -405,7 +499,7 @@ export function renderSentences() {
   if (!game) return goHome();
   view.innerHTML = `
     ${pageHead("sentences", "Build", "A sentence at a time", homeLink())}
-    <p class="muted section-intro">Put the ${esc(languageName(game.language))} together. Tap a word to place it, tap it again to take it back — and watch the little word in front of the noun.</p>
+    <p class="muted section-intro">Put the ${esc(languageName(game.language))} together. Tap a word to place it, tap it again to take it back. Then say it.</p>
     <div class="match-bar">
       <span><strong id="sb-count">${Math.min(game.index + 1, game.items.length)}</strong> of ${game.items.length}</span>
       <span>misses <strong id="sb-misses">${game.misses}</strong></span>
@@ -415,7 +509,7 @@ export function renderSentences() {
   if (!game.items.length) {
     document.getElementById("sb-card").innerHTML = `<div class="card"><p>No sentences in ${esc(
       languageName(game.language)
-    )} yet — Build has Catalan and Spanish. Switch language in Settings to play.</p></div>`;
+    )} yet — Build needs cards of three to seven words with an English. Add a few, or switch language in Settings.</p></div>`;
     return;
   }
   paint();
@@ -461,6 +555,8 @@ export function hintFor(item, placed, tries, language) {
   const noun = stray("noun");
   if (noun) return `${em(noun)} is the ${esc(item.decoyOf[noun].english)} — this one wants the ${esc(item.english)}.`;
   if (placed.includes(item.wrong)) return articleReason(item, language);
+  const other = stray("sentence");
+  if (other) return `${em(other)} is from another sentence — not this one.`;
   const opener = stray("opener");
   if (opener) return `${em(opener)} is “${esc(item.decoyOf[opener].english)}” — this sentence starts another way.`;
   const short = item.answer.length - placed.length;
@@ -509,9 +605,12 @@ function paint() {
         game.solved
           ? `<p class="build-verdict">${verdict}</p>
              ${game.slipped ? `<p class="build-why">${articleReason(item, language)}</p>` : ""}
+             ${item.deck ? `<p class="tiny muted sb-from">From ${esc(item.deck)}</p>` : ""}
+             ${sayBlock(game)}
              <div class="btn-row">
-               <button class="btn btn-ghost" id="sb-listen">Listen</button>
-               <button class="btn btn-primary" id="sb-next">${game.index + 1 < game.items.length ? "Next" : "Finish"}</button>
+               <button class="btn btn-primary" id="sb-next" ${game.hearing || state.recorder.isRecording ? "disabled" : ""}>${
+                 game.index + 1 < game.items.length ? "Next" : "Finish"
+               }</button>
              </div>`
           : `<div class="build-tray">${item.tiles
               .map((t) =>
@@ -544,8 +643,142 @@ function paint() {
   document.getElementById("sb-show")?.addEventListener("click", show);
   document.getElementById("sb-next")?.addEventListener("click", next);
   const listen = document.getElementById("sb-listen");
-  listen?.addEventListener("click", () => sayAloud(listen, item.target, language));
+  listen?.addEventListener("click", () =>
+    sayAloud(listen, item.target, language, undefined, item.voice ? { voice: item.voice, deck: item.deck } : {})
+  );
+  document.getElementById("sb-record")?.addEventListener("click", toggleSay);
+  const yours = document.getElementById("sb-yours");
+  yours?.addEventListener("click", () => {
+    if (!game.take?.blob) return;
+    stopEverything();
+    player.play(game.take.blob).catch(() => toast("Couldn't play that clip."));
+  });
   return card;
+}
+
+// ------------------------------------------------------------- say it
+
+/* v167: once the sentence is built, say it — *"a record and listen action
+   after it is entered correctly, so I can practise saying the phrase"*.
+   Listen (the model), the mic, and Yours (your last take played back). With
+   the Azure key a take is scored the drill's way — the weakest word is the
+   number — and its words shown as chips; without it you can still hear
+   yourself. As many goes as you like; each replaces the last.
+
+   Nothing is filed. A built sentence is not a card (a frame's never is; a
+   deck sentence's card is drilled in the drill), and only the drill's goes
+   move level two and Review — the rule the chat's "Now you say it" keeps
+   too. Leaving the sentence (Next, Home) stops a take in progress. */
+function sayBlock(game) {
+  const recording = state.recorder.isRecording;
+  return `
+    <div class="sb-say">
+      <span class="sb-say-label">Now say it</span>
+      <div class="sb-say-row">
+        <button class="btn btn-ghost" id="sb-listen">Listen</button>
+        <button class="record sb-record ${recording ? "recording" : ""}" id="sb-record"
+                aria-label="${recording ? "Stop recording" : "Record yourself saying it"}" aria-pressed="${recording}"
+                ${game.hearing ? "disabled" : ""}>${MIC_SVG}</button>
+        <button class="btn btn-ghost" id="sb-yours" ${game.take?.blob && !recording ? "" : "disabled"}>Yours</button>
+      </div>
+      <p class="tiny muted sb-say-note" id="sb-say-note">${
+        game.sayNote ??
+        (settings.hasAzure
+          ? "Tap the mic, say it, tap again. As many goes as you like."
+          : "Tap the mic, say it, tap again, then play Yours. Scoring needs the Azure key in Settings.")
+      }</p>
+      <div id="sb-say-result">${takeResult(game)}</div>
+    </div>`;
+}
+
+function takeResult(game) {
+  const scored = game.take?.scored;
+  if (!scored) return "";
+  const score = attemptScore(scored);
+  const words = (scored.words ?? [])
+    .map((word) => ({ ...word, score: word.errorType === "Omission" ? 0 : word.score }))
+    .filter((word) => typeof word.score === "number");
+  const weakest = [...words].sort((a, b) => a.score - b.score)[0];
+  return `
+    <div class="xat-result ${scoreClass(score)}">
+      ${score != null ? scoreDial(score) : ""}
+      <div class="xat-result-text">
+        ${
+          score == null
+            ? `<b>Heard, not scored.</b>`
+            : score >= GOOD
+            ? `<b>Every word cleared ${GOOD}.</b>`
+            : weakest
+            ? `<b>Weakest word: «${esc(weakest.word)}»</b> at ${Math.round(weakest.score)}.`
+            : `<b>${Math.round(score)}</b>`
+        }
+        ${scored.transcript ? `<span class="muted">Heard: ${esc(scored.transcript)}</span>` : ""}
+      </div>
+    </div>
+    ${
+      words.length
+        ? `<div class="chips sb-chips">${words
+            .map((w) => `<span class="chip ${scoreClass(w.score)}" lang="${esc(game.language)}">${esc(w.word)} <b>${Math.round(w.score)}</b></span>`)
+            .join("")}</div>`
+        : ""
+    }`;
+}
+
+async function toggleSay() {
+  const game = state.sentences;
+  if (!game?.solved || game.hearing) return;
+  const item = game.items[game.index];
+  const note = (text) => {
+    game.sayNote = text;
+    const el = document.getElementById("sb-say-note");
+    if (el) el.textContent = text;
+  };
+  if (state.recorder.isRecording) {
+    clearInterval(state.levelTimer);
+    state.levelTimer = null;
+    game.hearing = true;
+    const result = await state.recorder.stop();
+    if (state.sentences !== game || game.items[game.index] !== item) return;
+    if (!result) {
+      game.hearing = false;
+      game.sayNote = "Too short — try again.";
+      paint();
+      return;
+    }
+    game.take = { blob: result.blob, scored: null };
+    if (!settings.hasAzure) {
+      game.hearing = false;
+      game.sayNote = "Play Yours to hear it beside Listen.";
+      paint();
+      return;
+    }
+    game.sayNote = "Scoring…";
+    paint();
+    const scored = await scoring.score(result.blob, { text: item.target, language: game.language }, settings);
+    if (state.sentences !== game || game.items[game.index] !== item) return;
+    game.hearing = false;
+    game.take.scored = scored;
+    game.sayNote = scored ? "Again? Tap the mic." : scoring.lastError || "Couldn't score that. Try again.";
+    paint();
+    return;
+  }
+  stopEverything();
+  state.recorder = new Recorder();
+  try {
+    await state.recorder.start();
+  } catch (error) {
+    toast(
+      String(error?.name) === "NotAllowedError"
+        ? "Microphone blocked. Allow it in Safari's site settings."
+        : "Couldn't start recording."
+    );
+    return;
+  }
+  game.sayNote = null;
+  paint();
+  const listening = () => note(`Listening… ${state.recorder.elapsed().toFixed(1)}s. Tap again when you've said it.`);
+  listening();
+  state.levelTimer = setInterval(listening, 100);
 }
 
 /* Said as it is placed, every tile alike so the sound carries no verdict.
@@ -621,6 +854,7 @@ function next() {
   stopEverything();
   Object.assign(game, {
     index: game.index + 1, placed: [], tries: 0, solved: false, shown: false, marks: null, hint: null, slipped: false,
+    take: null, hearing: false, sayNote: null,
   });
   paint();
 }

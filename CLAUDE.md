@@ -109,7 +109,7 @@ one module per page. Older notes that say "in app.js" mean one of these.
 | `about.js` | About me: the interview and the cards it writes. |
 | `streak.js` | The study clock, flame, strip and streak page. |
 | `match.js` | Match, the pairs game behind its home square. |
-| `sentences.js` | Build, the sentence game behind its home square: frames × nouns, written in per language (Catalan, Spanish). |
+| `sentences.js` | Build, the sentence game behind its home square: frames × nouns (Catalan, Spanish) and sentences from the decks; *Now say it* once built. |
 | `build.js` | Build over a page of a book: its sentences from `/book-build`, put back together before reading. |
 | `deck-manager.js` | Settings → Decks, and the print page. |
 | `settings.js` | Settings and its panels. |
@@ -348,7 +348,7 @@ state below changed, update this one.
 
 ## State
 
-- **v166 / `xerra-v166`** — `js/version.js` first, `sw.js` second.
+- **v167 / `xerra-v167`** — `js/version.js` first, `sw.js` second.
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
   flame in the header, search, and the gear to Settings.
@@ -458,6 +458,9 @@ state below changed, update this one.
   frames × hand-picked nouns in Catalan (el / la / l', al / a la / a l')
   and in Spanish; none in Italian yet. Match left its strip for a square
   beside it, so the grid is ten. `notes/home-and-navigation.md`.
+- v167: Build's solved line has *Now say it* — Listen, the mic, Yours,
+  scored with a key, never filed; half of each round is sentences from the
+  decks (three to seven words, the card's English the prompt).
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.
