@@ -69,7 +69,7 @@ const { ok, done } = tally("review-fresh");
   // and once ten are done the strip says the day's review is done.
   let g = await plant(22, 0);
   await page.waitForSelector("[data-review]");
-  ok(/10 phrases to review today · 12 more waiting/.test(await page.textContent("[data-review]")), "twenty-two due: ten in the session, twelve waiting");
+  { const t = await page.textContent("[data-review]"); ok(/10 phrases to review today/.test(t) && !/waiting|12/.test(t), `twenty-two due: ten in the session, no backlog count ("${t.trim()}")`); }
   ok(!(await page.$("[data-review-fresh]")), "no Ten different ones link");
   await page.click("[data-review]");
   const first = await passThrough();
@@ -108,7 +108,7 @@ const { ok, done } = tally("review-fresh");
     (await import("/js/app.js")).render();
   }, [g.due.slice(0, 4), g.due[5]]);
   await page.waitForSelector("[data-review]");
-  ok(/6 phrases to review today · 1 more waiting/.test(await page.textContent("[data-review]")), "four done in Review: six left of the ten");
+  { const t = await page.textContent("[data-review]"); ok(/6 phrases to review today/.test(t) && !/waiting/.test(t), "four done in Review: six left of the ten, no backlog count"); }
   ok(await page.evaluate(async () => { const { library, settings } = await import("/js/store.js"); return library.reviewedToday(settings.language); }) === 4,
     "an attempt outside Review is not counted");
 

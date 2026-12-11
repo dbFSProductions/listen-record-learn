@@ -91,7 +91,7 @@ const { ok, done } = tally("review-first");
     (await import("/js/app.js")).render();
   });
   const strip3 = (await page.textContent("[data-review]")).replace(/\s+/g, " ").trim();
-  ok(/8 new from Nadal \+ 1 due today · 11 more waiting/.test(strip3), `queued and due together ("${strip3}")`);
+  ok(/8 new from Nadal \+ 1 due today/.test(strip3) && !/waiting/.test(strip3), `queued and due together ("${strip3}")`);
   ok(!(await page.$("[data-review-fresh]")), "no Ten different ones link any more");
 
   await done(browser, errors);

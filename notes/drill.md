@@ -977,3 +977,23 @@ export, the size choices and a five-card session).
 
 Left for the owner: a Review go where Azure heard nothing still counts toward
 the day's ten (`reviewedToday`) while the card stays due.
+
+## No backlog count at all (v162)
+
+Reported, with the strip reading *5 phrases to review today · 153 more
+waiting*: *"Seeing it say 159 more feels like I'll never ever get through
+them all so why start."* v140 had hidden the count only once the day's ten
+were done; before that it still showed, and that is the moment it matters —
+when deciding whether to start.
+
+- The strip never gives the backlog. It says what Start starts (*5 phrases
+  to review today*, *8 new from Nadal + 2 due today*, *Nothing due · 10 to
+  keep your hand in*) and nothing more. `reviewToday()` still returns
+  `rest`; nothing on screen reads it.
+- The schedule is unchanged. The backlog still grows when more than the
+  day's size fall due daily; if that needs answering, the export count
+  described under v140 is still the way.
+
+Asserted in `review-fresh.js` (twenty-two due: the strip has no count; four
+done: six left, no count) and `review-first.js` (queued and due together,
+no count).
