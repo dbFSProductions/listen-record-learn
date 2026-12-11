@@ -2894,8 +2894,23 @@ export function voiceFor(phrase = {}, from = settings) {
   if (phrase.voice) return phrase.voice;
   const language = phrase.language || from.language;
   if (phrase.fast) return defaultVoice(language);
-  if (!from.mixVoices) return from.azureVoice;
-  const voices = voicesFor(language);
+  /* The alphabet is Azure's (v162). Its cards are given a bare letter to say
+     (`spokenFor`), and the ElevenLabs voices do not take one: on the phone d,
+     h, j, l and m — every one of them dealt to Núria, Guillermo or Roger by
+     the mix — came out clipped at the front, as something other than the
+     letter, or not at all (the phone voice). g, the letter the bare-letter
+     rule was found on, was Enric's. So the deck mixes among the Azure voices
+     only, and a drill voice that is an ElevenLabs one gives way to the
+     language's default here. Without an Azure key nothing changes. */
+  const alphabet = phrase.deck === ALPHABET_DECK && from.hasAzure;
+  if (!from.mixVoices) {
+    return alphabet && voiceProvider(from.azureVoice) === "worker" ? defaultVoice(language) : from.azureVoice;
+  }
+  let voices = voicesFor(language);
+  if (alphabet) {
+    const azure = voices.filter((v) => voiceProvider(v.id) === "azure");
+    if (azure.length) voices = azure;
+  }
   if (!voices.length) return from.azureVoice;
   return voices[voiceHash(phrase.text || "") % voices.length].id;
 }
