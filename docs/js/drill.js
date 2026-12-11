@@ -716,11 +716,12 @@ export function renderDrill() {
      Slow and History, then Next on its own, the one filled button. */
   function sayPanel() {
     const last = state.index >= state.queue.length - 1;
-    const hint = !attempt
-      ? asking
-        ? `Tap the mic, say it in ${esc(language)}, tap again.`
-        : "Tap the mic, say it, tap again."
-      : "Again? Tap the mic.";
+    const hint =
+      (!attempt
+        ? asking
+          ? `Tap the mic, say it in ${esc(language)}, tap again.`
+          : "Tap the mic, say it, tap again."
+        : "Again? Tap the mic.") + (settings.hasAzure ? "" : " Scoring needs the Azure key in Settings.");
     return `
       <div class="say-panel">
         <span class="sb-say-label">Now say it</span>

@@ -1025,3 +1025,14 @@ sounds box, whose ▶ buttons sat below. Now it works like Build's chips (v168):
 the card's own voice (`voiceFor`), punctuation stripped, a second tap on the
 same chip of the same attempt slow, a third at full speed again. Not while
 recording.
+
+v172: *"It's not giving me a score now"*. The panel showed nothing at all
+after a go. In code, every path through `scoring.score` that fails sets
+`lastError`, and the panel prints it. The one way to get a go with no score
+and no message is that it was never sent: `settings.hasAzure` was false, so
+the key or the region was missing on the phone. The old dock was just as
+silent there (an empty ring). Now the panel always says why: the hint under
+the mic adds *Scoring needs the Azure key in Settings* when there is no key,
+and a go with no score shows a notice saying no key, or the engine's name and
+a pointer to Check the scorer. Not reproduced on the phone; the cause is
+inferred from the code.

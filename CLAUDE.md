@@ -348,7 +348,7 @@ state below changed, update this one.
 
 ## State
 
-- **v171 / `xerra-v171`** — `js/version.js` first, `sw.js` second.
+- **v172 / `xerra-v172`** — `js/version.js` first, `sw.js` second.
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
   flame in the header, search, and the gear to Settings.
@@ -469,6 +469,8 @@ state below changed, update this one.
   update), the one part of it used daily.
 - v171: a word chip in the drill's panel says its word when tapped (again
   for slow), as Build's do.
+- v172: the panel is never blank after a go — with no score it says why
+  (no Azure key on the phone, or the engine's failure).
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.
