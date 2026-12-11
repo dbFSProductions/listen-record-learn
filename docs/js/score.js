@@ -23,7 +23,7 @@ import { sayAloud } from "./voices.js";
    canvases draw when it opens (`prepare` returns null at zero width, so a
    draw into a shut fold is a no-op, and the toggle redraws). Slow stays
    beside Listen: it costs no scrolling there. */
-export function renderComparison(road = false, nextRow = "") {
+export function renderComparison(road = false, nextRow = "", { panel = false } = {}) {
   const attempt = state.attempt;
   const timing = timingSummary();
   const melody = melodySummary();
@@ -52,6 +52,10 @@ export function renderComparison(road = false, nextRow = "") {
   }
 
   const open = Boolean(settings.folds?.["drill:compare"]);
+  /* With the Now-say-it panel (v169) the score is up in the panel; what is
+     left down here is Compare. */
+  if (panel) return `
+    <details class="card fold-details" id="compare-details" ${open ? "open" : ""}>${compareBody(timing, melody)}</details>`;
   return `
     <hr style="border:0;border-top:2px solid var(--line);margin:20px 0">
 
@@ -61,6 +65,12 @@ export function renderComparison(road = false, nextRow = "") {
     ${nextRow}
 
     <details class="card fold-details" id="compare-details" ${open ? "open" : ""}>
+${compareBody(timing, melody)}
+    </details>`;
+}
+
+function compareBody(timing, melody) {
+  return `
       <summary><span class="fold-details-main">Compare<span class="fold-details-sub">Your recording, the waveforms, the intonation</span></span></summary>
       <div class="btn-row" style="margin-top:12px">
         <button class="btn btn-you" id="play-you">Play what you said</button>
@@ -85,7 +95,7 @@ export function renderComparison(road = false, nextRow = "") {
         yes/no question climbs; a blue line lying flat where the green one
         moves is the usual English giveaway.
       </p>
-    </details>`;
+`;
 }
 
 /* A verdict on the tune, the way `timingSummary` is one on the pace — because
@@ -164,35 +174,55 @@ export function scoreDial(score) {
     </div>`;
 }
 
-/* The score at a glance, for the drill's dock: a small dial at the left of
-   the Listen / Record / Next row. Since v150 the slot is always there —
-   an empty ring before a go, or when a go has no score (no key, a failed
-   scoring) — so nothing moves across when the score arrives: *"the circle
-   should always be there … the score fills out after I record rather than
-   everything moving across"*. The arc fills in once per attempt (a keyframe,
-   because render() rebuilds the dock and a transition would never run). */
-const DOCK_C = 2 * Math.PI * 30;
-
-export function scoreGlance(attempt) {
-  const ring = (arc = "", value = "") => `
-    <div class="dial">
-      <svg viewBox="0 0 68 68">
-        <circle cx="34" cy="34" r="30" fill="none" stroke="var(--surface-2)" stroke-width="7"/>${arc}
-      </svg>
-      <div class="dial-value">${value}</div>
-    </div>`;
-  if (attempt && state.scoringNow)
-    return `<div class="dock-score" id="dock-score" aria-label="Scoring">${ring("", `<span class="spinner"></span>`)}</div>`;
-  const score = attempt ? attemptScore(attempt) : null;
-  if (score == null) return `<div class="dock-score empty" id="dock-score" aria-label="No score yet">${ring()}</div>`;
-  const fill = state.dockFilled !== attempt.id;
-  state.dockFilled = attempt.id;
-  const offset = DOCK_C - (score / 100) * DOCK_C;
-  const arc = `
-        <circle class="dock-arc${fill ? " fill" : ""}" cx="34" cy="34" r="30" fill="none" stroke="${scoreColour(score)}"
-                stroke-width="7" stroke-linecap="round" stroke-dasharray="${DOCK_C} ${DOCK_C}"
-                stroke-dashoffset="${offset}" style="--c:${DOCK_C}"/>`;
-  return `<button class="dock-score" id="dock-score" aria-label="Score ${Math.round(score)}: see the details">${ring(arc, Math.round(score))}</button>`;
+/* v169: the drill's "Now say it" panel, under the sentence — Build's
+   layout (v167) brought to every deck: *"put the listen record section from
+   build directly under the sentence part in all the other sections, and all
+   the other stuff below it"*. This is the result half of it: the dial, the
+   weakest word, what Azure heard, and the words as chips with their scores.
+   A chip opens its sounds (and its say buttons) under the chips, as Word by
+   word's did. The weakest word follows renderScore's two guards: nothing
+   named above GOOD, and a tie of more than three names nothing. */
+export function sayResult(attempt) {
+  if (!attempt) return "";
+  if (state.scoringNow) return `<p class="small muted say-scoring"><span class="spinner"></span> Scoring…</p>`;
+  const score = attemptScore(attempt);
+  if (score == null) return scoring.lastError ? `<div class="notice bad">${esc(scoring.lastError)}</div>` : "";
+  const scored = (attempt.words ?? [])
+    .map((word, i) => ({ ...word, i, score: word.errorType === "Omission" ? 0 : word.score }))
+    .filter((word) => typeof word.score === "number");
+  const lowest = scored.length ? Math.min(...scored.map((word) => word.score)) : null;
+  const tied = lowest === null ? [] : scored.filter((word) => word.score === lowest);
+  const weakest = score >= GOOD || tied.length > 3 ? [] : tied;
+  const omitted = weakest.length > 0 && weakest.every((word) => word.errorType === "Omission");
+  const names = weakest.map((word) => `«${esc(word.word)}»`).join(" and ");
+  const headline =
+    score >= GOOD
+      ? `<b>Every word cleared ${GOOD}.</b>`
+      : weakest.length
+      ? omitted
+        ? `<b>${names} didn't come out.</b>`
+        : `<b>Weakest word${weakest.length > 1 ? "s" : ""}: ${names}</b> at ${Math.round(lowest)}.`
+      : `<b>${esc(verdictFor(score))}</b>`;
+  return `
+    <div class="xat-result ${scoreClass(score)}">
+      ${scoreDial(score)}
+      <div class="xat-result-text">
+        ${headline}
+        ${attempt.transcript ? `<span class="muted">Heard: ${esc(attempt.transcript)}</span>` : ""}
+      </div>
+    </div>
+    ${weakest.length ? wordSayRow(weakest.map((word) => word.word)) : ""}
+    ${
+      scored.length
+        ? `<div class="chips say-chips">${scored
+            .map(
+              (w) =>
+                `<button class="chip ${scoreClass(w.score)}" data-word="${w.i}">${esc(w.word)} <b>${Math.round(w.score)}</b></button>`
+            )
+            .join("")}</div>
+           <div id="phoneme-detail"></div>`
+        : ""
+    }`;
 }
 
 function verdictFor(score) {

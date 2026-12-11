@@ -2637,7 +2637,7 @@ div.due-strip.done:active { transform: none; }
   background: var(--surface-2);
 }
 .sb-say-label { font-size: 0.75rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-2); }
-.sb-say-row { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.say-panel .sb-say-row, .sb-say-row { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .sb-say-row .btn { flex: 1; }
 .sb-record { width: 60px; height: 60px; flex: none; box-shadow: 0 4px 0 var(--green-dark); }
 .sb-record:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--green-dark); }
@@ -2655,64 +2655,29 @@ div.due-strip.done:active { transform: none; }
 .sb-chip-note { margin: 0; text-align: center; }
 .build-warm p { margin: 0; }
 
-/* ------------------------------------------------------------- drill dock */
+/* ------------------------------------------------------- drill say panel */
 
-/* Listen, Record and Next pinned to the foot of the drill (v148), one slim
-   row since v149 with the score as a small dial at its left after a go. The
-   page is padded so its last line can scroll clear of the dock. While a
-   text box has the keyboard up the dock steps aside: iOS would otherwise
-   float it over the box being typed in. */
-.drill-dock {
-  position: fixed;
-  left: 0; right: 0; bottom: 0;
-  z-index: 40;
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 8px 16px calc(env(safe-area-inset-bottom) + 8px);
-  background: var(--bg);
-  border-top: 2px solid var(--line);
+/* The drill's "Now say it" (v169): Build's panel, in the card under the
+   sentence, with Next under it. Replaces the dock at the foot (v148–v150). */
+.say-panel {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
 }
-.view:has(.drill-dock) { padding-bottom: calc(env(safe-area-inset-bottom) + 100px); }
-body:has(.drill-dock) .toast { bottom: calc(env(safe-area-inset-bottom) + 100px); }
-body:has(input:focus, textarea:focus) .drill-dock { display: none; }
-body:has(input:focus, textarea:focus) .view:has(.drill-dock) { padding-bottom: 24px; }
-
-.dock-row { display: grid; grid-template-columns: auto 1fr auto 1fr; align-items: center; gap: 10px; }
-.dock-row .btn { width: 100%; padding-left: 8px; padding-right: 8px; }
-.drill-dock .record { width: 60px; height: 60px; box-shadow: 0 4px 0 var(--green-dark); }
-.drill-dock .record.recording { box-shadow: 0 4px 0 var(--red-dark); }
-.drill-dock .record svg { width: 26px; height: 26px; }
-/* Only while recording or after a failed take; empty, it takes no room. */
-.dock-label {
-  position: absolute; left: 0; right: 0; bottom: 100%;
-  margin: 0; padding: 4px 16px;
-  text-align: center; color: var(--text-2); font-weight: 700;
-  background: var(--bg);
-}
-.dock-label:empty { display: none; }
-
-.dock-score {
-  appearance: none; border: 0; background: none; padding: 0;
-  display: grid; place-items: center;
-  width: 46px; height: 46px;
-  color: var(--text); font: inherit; cursor: pointer;
-}
-div.dock-score { cursor: default; }
-.dock-score .spinner { width: 16px; height: 16px; }
-/* The arc fills in once when a score arrives; it starts from empty. */
-.dock-arc.fill { animation: dock-fill 0.7s ease-out; }
-@keyframes dock-fill { from { stroke-dashoffset: var(--c); } }
-@media (prefers-reduced-motion: reduce) { .dock-arc.fill { animation: none; } }
-.dock-score .dial { width: 46px; height: 46px; }
-.dock-score .dial-value { font-size: 0.95rem; }
-/* The empty ring has to read as a place the score will go, on white too. */
-.dock-score .dial circle:first-child { stroke: var(--text-3); opacity: 0.55; }
-
-/* Listen after a go: still the model's green, as lettering, so Next is the
-   one filled button — the thing to do now. */
-.btn-listen-after { color: var(--accent); border-color: var(--accent); }
-
-.drill-secondary { margin-top: 4px; }
+.say-panel .xat-result { margin-top: 0; }
+.say-panel .record-ring { pointer-events: none; }
+.say-chips { margin-top: 2px; }
+.say-chips .chip b { margin-left: 4px; }
+.say-panel #phoneme-detail:empty { display: none; }
+.say-panel .word-say { margin: 0; }
+.say-more { display: flex; justify-content: center; gap: 22px; }
+.say-scoring { margin: 0; text-align: center; }
+.say-next { width: 100%; margin-top: 14px; }
+.say-next ~ .focus-note { margin-top: 18px; }
 
 /* Settings → Say it as (v160) */
 .sayas-list { list-style: none; margin: 0 0 10px; padding: 0; }

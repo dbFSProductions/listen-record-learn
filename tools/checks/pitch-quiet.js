@@ -86,7 +86,7 @@ function wavFile(samples, sr) {
   await page.waitForSelector("#record.recording");
   await page.waitForTimeout(2600);
   await page.click("#record");
-  await page.waitForSelector("#comparison .dial-value");
+  await page.waitForSelector("#comparison .dial-value, .say-panel .dial-value");
   await page.click("#compare-details summary");
   await page.waitForTimeout(300);
   const pixels = await page.evaluate(() => {

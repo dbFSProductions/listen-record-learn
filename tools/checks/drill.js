@@ -21,7 +21,7 @@ const { ok, done } = tally("drill");
     const before = (await attempts()).length;
     await page.click("#record");
     await page.waitForFunction((n) => JSON.parse(localStorage.getItem("xerra.attempts") || "[]").length > n, before);
-    await page.waitForSelector("#comparison .dial-value");
+    await page.waitForSelector("#comparison .dial-value, .say-panel .dial-value");
   };
 
   await page.click('[data-section="phrases"]');
@@ -34,18 +34,17 @@ const { ok, done } = tally("drill");
   ok(!(await page.$("#compare-details")), "no comparison before an attempt");
 
   await go();
-  ok((await page.textContent("#comparison .dial-value")).trim() === "95", "the dial is the weakest word");
-  ok((await page.$("#word-details")) && (await page.$("#compare-details")), "Word by word and Compare are offered");
+  ok((await page.textContent(".say-panel .dial-value")).trim() === "95", "the dial, in the panel, is the weakest word");
+  ok((await page.$(".say-panel .say-chips")) && (await page.$("#compare-details")), "the word chips (in the panel) and Compare are offered");
   ok(await page.$eval("#compare-details", (d) => !d.open), "Compare is shut by default");
   ok(await page.evaluate(() => {
     const before = (a, b) => Boolean(document.querySelector(a).compareDocumentPosition(document.querySelector(b)) & Node.DOCUMENT_POSITION_FOLLOWING);
-    return Boolean(document.querySelector(".drill-dock #next")) && before("#history", "#compare-details");
-  }), "Next is in the dock (v148); History stays above Compare");
+    return Boolean(document.querySelector(".say-panel + #next")) && before("#history", "#compare-details");
+  }), "Next is under the panel (v169); History stays above Compare");
   ok((await page.$$("#next")).length === 1, "and only once");
   await page.click("#compare-details summary");
   ok(await page.$("#play-you"), "Play what you said is inside Compare");
-  await page.click("#word-details summary");
-  ok((await page.$$("#word-details .chip")).length === phrase.split(/\s+/).length, "one chip per word");
+  ok((await page.$$(".say-chips .chip")).length === phrase.split(/\s+/).length, "one chip per word");
   let saved = await attempts();
   ok(saved.length === 1 && saved[0].mode === "listen" && saved[0].words.length > 0, "the attempt is filed with its words");
 
@@ -68,7 +67,7 @@ const { ok, done } = tally("drill");
   // A low score names the weak word; road mode keeps the dial and drops the chips.
   await page.evaluate(() => { window.__sdk.score = 61; });
   await go();
-  ok((await page.textContent("#comparison .dial-value")).trim() === "61", "a low go reads low");
+  ok((await page.textContent(".say-panel .dial-value")).trim() === "61", "a low go reads low");
   await page.click("#road-toggle");
   ok((await page.$("#comparison .dial-value")) && !(await page.$(".chip")) && !(await page.$(".drill-text")), "road mode: the dial, no chips, no phrase");
 
