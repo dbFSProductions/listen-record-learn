@@ -346,7 +346,7 @@ state below changed, update this one.
 
 ## State
 
-- **v164 / `xerra-v164`** — `js/version.js` first, `sw.js` second.
+- **v165 / `xerra-v165`** — `js/version.js` first, `sw.js` second.
 - Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, About me, All Phrases; plus the Review strip, the Match strip, the
   flame in the header, search, and the gear to Settings.
@@ -450,6 +450,8 @@ state below changed, update this one.
   ElevenLabs voices, which mangle a bare letter. `notes/voices.md`.
 - v164: *ve baixa* given `v`, *doble ve* `w` (Azure says the whole name
   of a bare v), and *ema* left as a word (a bare m is *eme*).
+- v165: the W card is *ve doble* (was *doble ve*), renamed on the phone
+  by `SEED_REPLACEMENTS` with its attempts.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.

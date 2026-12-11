@@ -54,7 +54,7 @@ const { ok, done } = tally("say-as");
     const none = { sayAs: {} };
     const own = { sayAs: { "ca-ES": [{ word: "ge", say: "gé", whole: true }] } };
     const card = (text, deck = ALPHABET_DECK, language = "ca-ES") => ({ text, deck, language });
-    const names = ["ge", "ics", "e", "la u", "be alta", "ve baixa", "doble ve", "ce trencada", "ela geminada", "i grega", "ema"];
+    const names = ["ge", "ics", "e", "la u", "be alta", "ve baixa", "ve doble", "ce trencada", "ela geminada", "i grega", "ema"];
     return {
       out: names.map((t) => spokenFor(card(t), none)),
       elsewhere: spokenFor(card("de", "Paraules · Números 1–10"), none),

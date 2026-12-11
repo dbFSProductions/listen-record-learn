@@ -85,6 +85,9 @@ const SEED_REPLACEMENTS = new Map([
   // 'Va estar plovent' is Spanish's estuvo lloviendo calqued into Catalan;
   // natural Catalan just says va ploure. Same card, same attempts.
   ["Ahir va estar plovent tot el dia.", "Ahir va ploure tot el dia."],
+  // The letter W (v165): *ve doble*, the IEC's first name for it and the one
+  // the Azure voice says. Same card, same attempts.
+  ["doble ve", "ve doble"],
 ]);
 
 /* Seed cards that have been withdrawn from the starter decks.
@@ -3045,10 +3048,10 @@ const LETTER_OF_NAME = {
 };
 /* Heard on the phone (v164), once the deck was Azure's. Azure says a bare
    v as its whole name, so "v baixa" came out *ve baixa baixa* and "doble v"
-   *doble ve baixa*: those two cards are given the bare letter alone, v and
+   *doble ve baixa*: those two cards (the second is *ve doble* since v165) are given the bare letter alone, v and
    w. And a bare m is *eme*, the Spanish name, so *ema* is left as written —
    read as a word it is the Catalan name. */
-const ALPHABET_WHOLE = { "ve baixa": "v", "doble ve": "w" };
+const ALPHABET_WHOLE = { "ve baixa": "v", "ve doble": "w" };
 
 export function spokenFor(phrase, from = settings) {
   const text = phrase?.text;
