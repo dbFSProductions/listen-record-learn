@@ -72,8 +72,7 @@ const { ok, done } = tally("coaching-and-kept");
   await page.waitForSelector("#record");
   const first = await go();
   ok(first.engine === "Azure" && !first.scoringFailed, "a heard go is scored");
-  await page.click("#word-details summary");
-  await page.click("#word-details .chip");
+  await page.click(".say-chips .chip");
   await page.waitForSelector("#phoneme-detail");
   ok(Boolean(await page.$("#phoneme-detail .phoneme-box")), "a word chip opens its sound breakdown");
 

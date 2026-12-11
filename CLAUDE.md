@@ -264,7 +264,7 @@ missing, `npx playwright@1.49.1 install chromium`.
   three ways; `match.js` plays two rounds of Match; `sentences.js` checks
   the articles Build's frames make and plays a round of it.
 - `review-first.js`: seed cards queued to open Review.
-- `drill-dock.js`: Listen, Record, Next and the score stay on screen on a tall card.
+- `drill-say.js`: the drill's *Now say it* panel under the sentence — Listen, mic, Yours, the score, then Next, then the rest.
 - `quant.js`: the how-much gate — the ladder, near and far verdicts.
 - `phone-voice.js`: the phone voice marker, offline and with a clip.
 - `vocab-basics.js`: the days, months and numbers decks arrive and are queued;
@@ -348,7 +348,7 @@ state below changed, update this one.
 
 ## State
 
-- **v168 / `xerra-v168`** — `js/version.js` first, `sw.js` second.
+- **v169 / `xerra-v169`** — `js/version.js` first, `sw.js` second.
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
   flame in the header, search, and the gear to Settings.
@@ -462,6 +462,9 @@ state below changed, update this one.
   scored with a key, never filed; half of each round is sentences from the
   decks (three to seven words, the card's English the prompt).
 - v168: Build's word chips say their word when tapped (again for slow).
+- v169: the drill's dock is gone; Build's *Now say it* panel sits in the
+  card under the sentence (Listen, mic, Yours, the score and chips), Next
+  under it, everything else below. `notes/drill.md`.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.

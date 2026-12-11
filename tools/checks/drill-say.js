@@ -1,0 +1,96 @@
+// The drill's "Now say it" panel (v169, replacing the v148 dock): Build's
+// layout under the sentence — Listen, the mic, Yours; the score under them;
+// Next under that; Listen for and everything else below. Not in road or
+// quiet mode. Set SHOTS to keep screenshots.
+const { open, stubWorker, fakeAzure, tally } = require("./lib.js");
+const { ok, done } = tally("drill-say");
+
+(async () => {
+  const { browser, page, errors } = await open({
+    settings: { azureKey: "k", mixVoices: false },
+    init: fakeAzure,
+    args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+  });
+  await stubWorker(page);
+  await page.setViewportSize({ width: 390, height: 700 });
+  const shot = async (name) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true }); };
+  const top = (sel) => page.$eval(sel, (el) => el.getBoundingClientRect().top).catch(() => null);
+  const inView = (sel) => page.$eval(sel, (el) => {
+    const r = el.getBoundingClientRect();
+    return r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight;
+  }).catch(() => false);
+  await page.waitForSelector(".tile");
+
+  // A long Listen-for note: it must sit below the panel, not push it off screen.
+  await page.evaluate(async () => {
+    const { library } = await import("/js/store.js");
+    const p = library.phrases.find((x) => x.deck === "Salutacions");
+    p.focusNote = "A long note. ".repeat(40);
+    library.savePhrases();
+  });
+  await page.click('[data-section="phrases"]');
+  await page.click('[data-deck-fold="Salutacions"]');
+  await page.click("[data-drill] >> nth=0");
+  await page.waitForSelector(".drill-text");
+  await page.waitForTimeout(1200);
+
+  ok(!(await page.$(".drill-dock")), "no dock at the foot any more");
+  ok(await page.$(".card .say-panel"), "the panel is inside the card");
+  ok((await page.textContent(".say-panel .sb-say-label")).trim() === "Now say it", "headed Now say it");
+  const order = await page.evaluate(() => {
+    const after = (a, b) => Boolean(document.querySelector(a).compareDocumentPosition(document.querySelector(b)) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return after(".drill-translation, #reveal", ".say-panel") && after(".say-panel", "#next") && after("#next", ".focus-note");
+  });
+  ok(order, "sentence, then the panel, then Next, then Listen for");
+  for (const sel of ["#listen", "#record", "#say-yours", "#next"]) ok(await inView(sel), `before a go: ${sel} is on screen`);
+  ok(await page.$eval("#say-yours", (b) => b.disabled), "Yours waits for a take");
+  ok(!(await page.$(".record-wrap")), "no second record button in the page");
+  ok((await page.$$("#record")).length === 1 && (await page.$$("#next")).length === 1, "one mic, one Next");
+  ok(await page.$(".say-panel #slow") && (await page.$(".say-panel #history")), "Slow and History in the panel");
+  await shot("drill-say-before");
+
+  await page.click("#record");
+  await page.waitForSelector("#record.recording");
+  await page.waitForTimeout(700);
+  ok(/Recording…/.test(await page.textContent("#record-label")), "recording shows its timer under the row");
+  await page.click("#record");
+  await page.waitForSelector(".say-panel .dial-value");
+  ok((await page.textContent(".say-panel .dial-value")).trim() === "95", "the score is in the panel");
+  ok(/Again\? Tap the mic/.test(await page.textContent("#record-label")), "then: Again? Tap the mic.");
+  ok(await page.$eval("#say-yours", (b) => !b.disabled), "Yours plays the take");
+  ok((await page.$$(".say-chips .chip")).length > 0, "the words as chips with their scores");
+  for (const sel of ["#listen", "#record", ".say-panel .dial-value"]) ok(await inView(sel), `after a go: ${sel} is on screen`);
+  ok((await top(".say-panel")) < (await top("#compare-details")), "Compare is below the panel");
+  ok(await page.evaluate(() => !document.querySelector("#comparison .score-head")), "the score is not repeated below");
+  await page.click(".say-chips .chip >> nth=0");
+  ok(await page.$("#phoneme-detail .phoneme-box"), "a chip opens its sounds");
+  await shot("drill-say-after");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await shot("drill-say-after-dark");
+  await page.emulateMedia({ colorScheme: "light" });
+
+  await page.click("#next");
+  await page.waitForFunction(() => /2\/15/.test(document.querySelector(".progress-pill")?.textContent ?? ""));
+  ok(!(await page.$(".say-panel .dial-value")), "a new card starts with no score");
+
+  // An unscored go shows its error in the panel.
+  await page.waitForTimeout(1200);
+  await page.evaluate(async () => {
+    const { scoring } = await import("/js/speech.js");
+    scoring.score = async () => { scoring.lastError = "Scoring failed in the check."; return null; };
+  });
+  await page.click("#record");
+  await page.waitForSelector("#record.recording");
+  await page.waitForTimeout(700);
+  await page.click("#record");
+  await page.waitForSelector(".say-panel .notice.bad");
+  ok(true, "a failed score says so in the panel");
+
+  await page.click("#road-toggle");
+  ok(!(await page.$(".say-panel")) && (await page.$(".record-wrap #record")), "road mode keeps its own layout");
+  await page.click("#road-toggle");
+  await page.click("#quiet-toggle");
+  ok(!(await page.$(".say-panel")), "quiet mode has no panel");
+
+  await done(browser, errors);
+})().catch((error) => { console.log("drill-say: crashed —", error.message.split("\n").slice(0, 3).join(" ")); process.exit(1); });

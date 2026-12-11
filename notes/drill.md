@@ -997,3 +997,24 @@ when deciding whether to start.
 Asserted in `review-fresh.js` (twenty-two due: the strip has no count; four
 done: six left, no count) and `review-first.js` (queued and due together,
 no count).
+
+## v169 — Now say it, under the sentence
+
+Asked with Build's panel and a drill card side by side: *"put the listen
+record section from build directly under the sentence part in all the other
+sections, and all the other stuff below it."* The dock at the foot of the
+screen (v148–v150) is gone. In its place, inside the card, straight under the
+phrase and its English: Build's *Now say it* panel — Listen (Show me in a
+level-two question), the mic, Yours (the take just recorded) — the hint line
+(`#record-label`, which `toggleRecording` still writes to), then after a go
+the dial, the weakest word, *Heard:* and every word as a chip with its score
+(`sayResult` in `score.js`; a chip opens its sounds under the chips, as Word
+by word did). Slow and History are links at the panel's foot, and Next is
+the one filled button under it. Listen for, the picture, Compare (now only
+the waveforms and pitch — the score is not repeated), replies, notes and the
+ask box all follow.
+
+Same cases as the dock: road mode, quiet mode and the shape gate keep their
+own layouts. The dock had pinned Listen/Record/Next on screen however tall
+the card; the panel does it by order instead — nothing tall now sits above
+it. Checked in `tools/checks/drill-say.js` (was `drill-dock.js`).

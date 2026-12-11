@@ -16,7 +16,7 @@ import { editPhrase, showHistory } from "./phrase.js";
 import { pictureBlock, wirePicture } from "./pictures.js";
 import { finishLesson } from "./practice.js";
 import { fetchReplies, repliesBlock, wireReplies } from "./replies.js";
-import { drawCanvases, renderComparison, scoreGlance, wireComparison } from "./score.js";
+import { drawCanvases, renderComparison, sayResult, wireComparison } from "./score.js";
 import { canSpeak, noVoice, sayAloud } from "./voices.js";
 
 // ------------------------------------------------------------------- drill
@@ -516,6 +516,11 @@ export function renderDrill() {
      stay in the page where Listen was. Not in road mode (its screen is
      already those four, bigger), quiet mode (there is no Record) or on the
      shape gate (a whole screen of its own). */
+  /* v169: the dock left the foot of the screen for a "Now say it" panel
+     inside the card, straight under the sentence — Build's layout (v167):
+     Listen, the mic, Yours; the score under them; Next under that; and
+     everything else (Listen for, the picture, Compare, replies, notes, ask)
+     below. Same cases as the dock: not road, quiet or the shape gate. */
   const docked = !road && !quiet && !gating;
   const nextUnderScore = Boolean(attempt) && !road && !docked;
   const nextRow = `
@@ -569,7 +574,8 @@ export function renderDrill() {
       ${
         echoing
           ? `<p class="drill-text recall-prompt">Listen and say it back</p>
-             <p class="tiny muted" style="margin:10px 0 0">No text this time. Say what you hear, then you'll see it.</p>`
+             <p class="tiny muted" style="margin:10px 0 0">No text this time. Say what you hear, then you'll see it.</p>
+             ${docked ? sayPanel() : ""}`
           : answering
           ? `<div class="reply task-reply">
                <button class="reply-play" id="task-reply-say" aria-label="Listen to the answer">${PLAY_SVG}</button>
@@ -585,7 +591,8 @@ export function renderDrill() {
                  ? `<p class="drill-translation task-hint">You meant: ${esc(phrase.translation)}</p>`
                  : `<button class="link" id="task-hint" style="padding-left:0">Hint: what you meant, in English</button>`
              }
-             <p class="tiny muted" style="margin:10px 0 0">Say your line out loud, then you'll see it.</p>`
+             <p class="tiny muted" style="margin:10px 0 0">Say your line out loud, then you'll see it.</p>
+             ${docked ? sayPanel() : ""}`
           : questioned
           ? `<p class="drill-text recall-prompt">${
               /* Normally the English is the question. A card with no English on
@@ -596,13 +603,15 @@ export function renderDrill() {
             }</p>
              <p class="tiny muted" style="margin:10px 0 0">${
                typing ? "Type it below and you'll see it." : "Say it out loud, then you'll see it."
-             }</p>`
+             }</p>
+             ${docked ? sayPanel() : ""}`
           : `<p class="drill-text">${esc(phrase.text)}</p>
              ${
                state.showTranslation
                  ? `<p class="drill-translation">${esc(phrase.translation)}</p>`
                  : `<button class="link" id="reveal" style="padding-left:0">Show meaning</button>`
              }
+             ${docked ? sayPanel() : ""}
              ${
                phrase.focusNote
                  ? `<div class="focus-note"><strong>Listen for</strong><span>${esc(phrase.focusNote)}</span></div>`
@@ -620,14 +629,9 @@ export function renderDrill() {
 
     ${
       docked
-        ? `<div class="btn-row drill-secondary">
-             ${asking ? "" : `<button class="btn" id="slow">Slow</button>`}
-             <button class="btn" id="history">History</button>
-           </div>${
-             echoing
-               ? `<p class="center" style="margin:10px 0 0"><button class="link" id="echo-show">Show the phrase</button></p>`
-               : ""
-           }`
+        ? echoing
+          ? `<p class="center" style="margin:10px 0 0"><button class="link" id="echo-show">Show the phrase</button></p>`
+          : ""
         : asking
         ? `<button class="btn" id="show-me" style="width:100%">Show me</button>`
         : `<div class="btn-row">
@@ -667,7 +671,7 @@ export function renderDrill() {
     </div>`
     }
 
-    <div id="comparison">${attempt ? renderComparison(road, nextUnderScore ? nextRow : "") : ""}</div>
+    <div id="comparison">${attempt ? renderComparison(road, nextUnderScore ? nextRow : "", { panel: docked }) : ""}</div>
 
     ${
       /* The way out, for the card you have just failed twice and want to look
@@ -702,41 +706,46 @@ export function renderDrill() {
          would be a way round the question. Road mode takes it too — it is a
          text box, and it prints the phrase in the answer. */
       settings.hasAssistant && !questioned && !road ? `<section id="drill-chat" hidden></section>` : ""
-    }
-    ${docked ? drillDock() : ""}`;
+    }`;
 
-  /* Fixed to the foot of the screen; the page is padded to clear it. In a
-     level-two question Show me takes Listen's place, as it does in the page.
-     v149: one slim row. After a go the score is a small dial at its left —
-     the number only, the verdict stays once in the page's score card — and
-     Next is the one filled button. The record label is empty at rest (no
-     *Tap, say it, tap again*) and shows above the row only while recording
-     or after a failed take; toggleRecording writes to it, so it must exist. */
-  function drillDock() {
+  /* The panel (v169). In a level-two question Show me takes Listen's place,
+     as it did in the dock. Yours plays the take just recorded. The line
+     under the row is #record-label, which toggleRecording writes to; at rest
+     it says what to do, after a go *Again? Tap the mic.* The score — the
+     dial, the weakest word, Heard, the word chips — sits under it, then
+     Slow and History, then Next on its own, the one filled button. */
+  function sayPanel() {
     const last = state.index >= state.queue.length - 1;
+    const hint = !attempt
+      ? asking
+        ? `Tap the mic, say it in ${esc(language)}, tap again.`
+        : "Tap the mic, say it, tap again."
+      : "Again? Tap the mic.";
     return `
-      <div class="drill-dock">
-        <p class="tiny dock-label" id="record-label"></p>
-        <div class="dock-row">
-          ${scoreGlance(attempt)}
+      <div class="say-panel">
+        <span class="sb-say-label">Now say it</span>
+        <div class="sb-say-row">
           ${
             asking
-              ? `<button class="btn" id="show-me">Show me</button>`
-              : `<button class="btn ${attempt ? "btn-listen-after" : "btn-primary"}${phoneVoice ? " btn-tagged" : ""}" id="listen">Listen${
+              ? `<button class="btn btn-ghost" id="show-me">Show me</button>`
+              : `<button class="btn btn-ghost${phoneVoice ? " btn-tagged" : ""}" id="listen">Listen${
                   phoneVoice ? `<span class="phone-voice-tag">phone voice</span>` : ""
                 }</button>`
           }
-          <button class="record" id="record" aria-label="Record">
+          <button class="record sb-record" id="record" aria-label="Record">
             <span class="record-ring" id="ring"></span>
             <svg viewBox="0 0 24 24" id="record-icon"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a7 7 0 0 1-14 0" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 18v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
           </button>
-          ${
-            last
-              ? `<button class="btn ${attempt ? "btn-primary" : ""}" id="done">Done ✓</button>`
-              : `<button class="btn ${attempt ? "btn-primary" : ""}" id="next">Next ›</button>`
-          }
+          <button class="btn btn-ghost" id="say-yours" ${attempt && state.attemptBlob ? "" : "disabled"}>Yours</button>
         </div>
-      </div>`;
+        <p class="tiny muted sb-say-note" id="record-label">${hint}</p>
+        <div id="say-result">${sayResult(attempt)}</div>
+        <div class="say-more">
+          ${asking ? "" : `<button class="link" id="slow">Slow</button>`}
+          <button class="link" id="history">History</button>
+        </div>
+      </div>
+      <button class="btn btn-primary say-next" id="${last ? "done" : "next"}">${last ? "Done ✓" : "Next ›"}</button>`;
   }
 
   view.innerHTML = topbar + body;
@@ -756,8 +765,10 @@ export function renderDrill() {
   document.getElementById("listen")?.addEventListener("click", () => playModel(1));
   document.getElementById("slow")?.addEventListener("click", () => playModel(settings.slowRate));
   document.getElementById("record")?.addEventListener("click", toggleRecording);
-  document.getElementById("dock-score")?.addEventListener("click", () => {
-    document.getElementById("comparison")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  document.getElementById("say-yours")?.addEventListener("click", () => {
+    if (!state.attemptBlob) return;
+    stopEverything();
+    player.play(state.attemptBlob).catch(() => toast("Couldn't play that clip."));
   });
   /* The picture, asked for rather than shown. Re-rendering is safe here for the
      same reason it is safe on the shape gate: while the question is standing
