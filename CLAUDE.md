@@ -348,7 +348,7 @@ state below changed, update this one.
 
 ## State
 
-- **v169 / `xerra-v169`** — `js/version.js` first, `sw.js` second.
+- **v170 / `xerra-v170`** — `js/version.js` first, `sw.js` second.
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
   flame in the header, search, and the gear to Settings.
@@ -465,6 +465,8 @@ state below changed, update this one.
 - v169: the drill's dock is gone; Build's *Now say it* panel sits in the
   card under the sentence (Listen, mic, Yours, the score and chips), Next
   under it, everything else below. `notes/drill.md`.
+- v170: Settings opens on Version (Running / Installed / Check for an
+  update), the one part of it used daily.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.

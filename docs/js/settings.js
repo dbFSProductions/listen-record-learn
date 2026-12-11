@@ -199,6 +199,22 @@ export function renderSettings() {
   view.innerHTML = `
     ${pageHead("settings", "Settings", `Voice, scoring and backup · ${language.name}`, homeLink())}
 
+    ${/* v170: first, because it is the one thing in here used daily — checking
+         the phone has the build just merged. */ ""}
+    <div class="section-label">Version</div>
+    <div class="card">
+      <div class="version-row">
+        <span>Running</span>
+        <strong id="s-running">${esc(VERSION)}</strong>
+      </div>
+      <div class="version-row">
+        <span>Installed</span>
+        <strong id="s-installed">…</strong>
+      </div>
+      <p class="tiny muted" id="s-version-note" style="margin:10px 0 0"></p>
+      <button class="btn" id="s-update" style="width:100%;margin-top:10px">Check for an update</button>
+    </div>
+
     <div class="card">
       <label class="field"><span>Language</span>
         <select id="s-language">
@@ -368,20 +384,6 @@ export function renderSettings() {
     </div>
 
     ${scorerCheckPanel()}
-
-    <div class="section-label">Version</div>
-    <div class="card">
-      <div class="version-row">
-        <span>Running</span>
-        <strong id="s-running">${esc(VERSION)}</strong>
-      </div>
-      <div class="version-row">
-        <span>Installed</span>
-        <strong id="s-installed">…</strong>
-      </div>
-      <p class="tiny muted" id="s-version-note" style="margin:10px 0 0"></p>
-      <button class="btn" id="s-update" style="width:100%;margin-top:10px">Check for an update</button>
-    </div>
 
     <p class="tiny muted center" style="margin-top:22px">fin·o·lingo · pronunciation drilling for ${esc(language.name)}</p>`;
 
