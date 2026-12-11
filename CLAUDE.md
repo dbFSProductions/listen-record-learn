@@ -346,7 +346,7 @@ state below changed, update this one.
 
 ## State
 
-- **v161 / `xerra-v161`** — `js/version.js` first, `sw.js` second.
+- **v162 / `xerra-v162`** — `js/version.js` first, `sw.js` second.
 - Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, About me, All Phrases; plus the Review strip, the Match strip, the
   flame in the header, search, and the gear to Settings.
@@ -443,6 +443,9 @@ state below changed, update this one.
 - v161: the alphabet deck is spoken as letters — the voice is given `g` for
   *ge*, `b alta` for *be alta* (`spokenFor` in `store.js`); the card and the
   scorer keep the name. `notes/voices.md`.
+- v162: the Review strip never gives the backlog (*· N more waiting* is
+  gone before the ten as well as after); it says only what Start starts.
+  `notes/drill.md`.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.

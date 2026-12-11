@@ -296,7 +296,7 @@ export function renderPractice(section = null) {
      only strong colour in the palette that no tile wears; it is quiet mode's
      elsewhere, and the two never share a screen. */
   function dueStrip() {
-    const { session, dailyCap, first, firstDeck, dueIn, fresh, rest, done } = reviewToday();
+    const { session, dailyCap, first, firstDeck, dueIn, fresh, done } = reviewToday();
     const capWord = dailyCap === 10 ? "Ten" : String(dailyCap);
     /* The day's dailyCap are done: say so, in the quiet white-and-stripe shape
        rather than the filled slab, because it is no longer asking anything. */
@@ -320,6 +320,10 @@ export function renderPractice(section = null) {
        backlog is a quieter clause after it. "90 phrases due today" over a
        button that drills a session was the number the phone reported as too
        many, and it was never the number being asked of anyone. */
+    /* No backlog count, ever (v162). "· 153 more waiting" after the session
+       read as a pile that would never be got through, so why start. The
+       strip says what Start starts and nothing more; the schedule is
+       unchanged. */
     /* Nothing due and nothing queued: the strip stays (v147) and offers the
        top-up on its own, in the same slab, so Review is always where it was. */
     return `
@@ -333,7 +337,7 @@ export function renderPractice(section = null) {
               : first || fresh
               ? parts.join(" + ")
               : `${session} phrase${session === 1 ? "" : "s"} to review today`
-          }${rest ? ` · ${rest} more waiting` : ""}</span>
+          }</span>
         </span>
         <span class="due-go">Start ›</span>
       </button>`;
