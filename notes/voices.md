@@ -713,3 +713,19 @@ Once the deck was Azure's (v163), from the phone: *"V baixa now says
   as v if so.
 
 Checked in `say-as.js` (the alphabet list now expects v, w and ema).
+
+## v165 — W is *ve doble*
+
+Asked whether W is *doble ve* or *ve doble*: both are Catalan, and the IEC
+gives *ve doble* first. The card said *doble ve*, so you were told to copy
+one name while the voice might say the other, and the scorer marks against
+the card. The owner chose *ve doble*.
+
+- `SeedContent.swift`: the card is *ve doble*, the note *BEH DO-blə*.
+- The phone's copy is renamed by `SEED_REPLACEMENTS` (`doble ve` →
+  `ve doble`): the same card, its id and attempts kept, no second copy.
+  It takes the seed's fields, so an edit to that card would be replaced.
+- `ALPHABET_WHOLE` follows: *ve doble* is given `w`.
+
+Checked in `alphabet.js` (a practised *doble ve* on the phone becomes *ve
+doble* with its attempt, one copy, the new note, voice given `w`).

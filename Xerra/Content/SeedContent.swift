@@ -4727,10 +4727,10 @@ enum SeedContent {
             focusNote: "BEH BAI-shə. 've baixa', low v: the v is said as a b, so 'baixa' is what tells it from be alta. The x is 'sh'."
         ),
         Phrase(
-            text: "doble ve",
+            text: "ve doble",
             translation: "the letter W",
             deck: "Paraules · L'alfabet",
-            focusNote: "DO-blə BEH. 'Double v', with the v said as a b."
+            focusNote: "BEH DO-blə. 'Double v', the name the IEC gives first ('doble ve' is heard too), with the v said as a b."
         ),
         Phrase(
             text: "ics",

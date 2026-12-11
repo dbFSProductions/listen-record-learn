@@ -86,6 +86,37 @@ const DECK = "Paraules · L'alfabet";
     ok(v.pinned.length === 1 && v.pinned[0] === "ca-ES-EnricNeural", `an ElevenLabs drill voice gives way to the default for letters (${v.pinned})`);
     ok(v.keyless.join() === "say:roger", "without an Azure key nothing changes");
     ok(v.chosen.join() === "ca-ES-JoanaNeural", "an Azure drill voice is kept");
+
+    /* v165: W is *ve doble*. A phone holding *doble ve*, practised, keeps the
+       card, its id and its attempt under the new name, with no second copy. */
+    const w = await page.evaluate(async (deck) => {
+      const phrases = JSON.parse(localStorage.getItem("xerra.phrases"));
+      const card = phrases.find((p) => p.text === "ve doble");
+      card.text = "doble ve";
+      card.focusNote = "DO-blə BEH. 'Double v', with the v said as a b.";
+      localStorage.setItem("xerra.phrases", JSON.stringify(phrases));
+      const attempts = JSON.parse(localStorage.getItem("xerra.attempts") || "[]");
+      attempts.push({ id: "w-go", phraseID: card.id, date: new Date().toISOString(), score: 80 });
+      localStorage.setItem("xerra.attempts", JSON.stringify(attempts));
+      return card.id;
+    }, DECK);
+    await page.reload();
+    await page.waitForSelector(".tile");
+    const after = await page.evaluate(async (deck) => {
+      const { library, spokenFor } = await import("/js/store.js");
+      const letters = library.phrases.filter((p) => p.deck === deck);
+      const card = letters.find((p) => p.text === "ve doble");
+      return {
+        id: card?.id, note: card?.focusNote, said: card && spokenFor(card),
+        old: letters.filter((p) => p.text === "doble ve").length,
+        copies: letters.filter((p) => p.text === "ve doble").length,
+        attempt: library.attempts.some((a) => a.id === "w-go" && a.phraseID === card?.id),
+      };
+    }, DECK);
+    ok(after.id === w && after.copies === 1 && after.old === 0, `doble ve becomes ve doble, same card, one copy (${JSON.stringify(after)})`);
+    ok(after.attempt, "its attempt comes with it");
+    ok(/^BEH DO-blə/.test(after.note || ""), "with the new note");
+    ok(after.said === "w", `and the voice is given w (${after.said})`);
     await done(browser, errors);
   }
 })();
