@@ -346,7 +346,7 @@ state below changed, update this one.
 
 ## State
 
-- **v163 / `xerra-v163`** — `js/version.js` first, `sw.js` second.
+- **v164 / `xerra-v164`** — `js/version.js` first, `sw.js` second.
 - Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, About me, All Phrases; plus the Review strip, the Match strip, the
   flame in the header, search, and the gear to Settings.
@@ -448,6 +448,8 @@ state below changed, update this one.
   `notes/drill.md`.
 - v163: L'alfabet is said by Azure only — the mix dealt d, h, j, l, m to
   ElevenLabs voices, which mangle a bare letter. `notes/voices.md`.
+- v164: *ve baixa* given `v`, *doble ve* `w` (Azure says the whole name
+  of a bare v), and *ema* left as a word (a bare m is *eme*).
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.

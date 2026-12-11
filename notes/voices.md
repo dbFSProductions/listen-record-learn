@@ -696,3 +696,20 @@ fall on; none of the ElevenLabs output has been heard here.
 
 Checked in `tools/checks/alphabet.js` (fails on v162 with exactly
 de→Núria, hac→Núria, jota→Guillermo, ela→Guillermo, ema→Roger).
+
+## v164 — Three letters, heard on Azure
+
+Once the deck was Azure's (v163), from the phone: *"V baixa now says
+'baixa baixa'. W is said as 'doble v baixa'. M sounds like Eme not Ema."*
+
+- Azure gives a bare **v** its whole name, *ve baixa*, so "v baixa" doubled
+  the *baixa*. The card *ve baixa* is now given just `v`, and *doble ve*
+  `w` (`ALPHABET_WHOLE` in `store.js`, whole cards only). Whether Azure
+  names w *doble ve* or *ve doble* is not yet heard; both are Catalan.
+- A bare **m** comes out *eme*, the Spanish name. *ema* is no longer
+  swapped; given the word, the voice reads it as written.
+- Not reported, and left alone: *be alta* → "b alta". If Azure names b the
+  way it names v, it will say *be alta alta*; it gets the same treatment
+  as v if so.
+
+Checked in `say-as.js` (the alphabet list now expects v, w and ema).

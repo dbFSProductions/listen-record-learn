@@ -3040,15 +3040,23 @@ export function spokenText(text, language, from = settings) {
    any other card is left alone. A rule of the user's wins. */
 export const ALPHABET_DECK = "Paraules · L'alfabet";
 const LETTER_OF_NAME = {
-  be: "b", ce: "c", de: "d", efa: "f", ge: "g", hac: "h", jota: "j", ca: "k", ela: "l", ema: "m",
-  ena: "n", pe: "p", cu: "q", erra: "r", essa: "s", te: "t", ve: "v", ics: "x", zeta: "z",
+  be: "b", ce: "c", de: "d", efa: "f", ge: "g", hac: "h", jota: "j", ca: "k", ela: "l",
+  ena: "n", pe: "p", cu: "q", erra: "r", essa: "s", te: "t", ics: "x", zeta: "z",
 };
+/* Heard on the phone (v164), once the deck was Azure's. Azure says a bare
+   v as its whole name, so "v baixa" came out *ve baixa baixa* and "doble v"
+   *doble ve baixa*: those two cards are given the bare letter alone, v and
+   w. And a bare m is *eme*, the Spanish name, so *ema* is left as written —
+   read as a word it is the Catalan name. */
+const ALPHABET_WHOLE = { "ve baixa": "v", "doble ve": "w" };
 
 export function spokenFor(phrase, from = settings) {
   const text = phrase?.text;
   const said = spokenText(text, phrase?.language, from);
   if (said !== text || !text) return said;
   if (phrase.language !== "ca-ES" || phrase.deck !== ALPHABET_DECK) return said;
+  const whole = ALPHABET_WHOLE[text.trim().toLowerCase()];
+  if (whole) return whole;
   return text.replace(/\p{L}+/gu, (word) => LETTER_OF_NAME[word.toLowerCase()] ?? word);
 }
 
