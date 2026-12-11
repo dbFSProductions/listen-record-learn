@@ -2647,6 +2647,12 @@ div.due-strip.done:active { transform: none; }
 .sb-say-note { margin: 0; text-align: center; }
 .sb-say .xat-result { margin-top: 0; }
 .sb-chips { margin-top: 2px; }
+/* v168: each chip says its word. The play mark says it can be tapped; busy
+   while it is being said, as the drill's say-word buttons are. */
+.sb-chip { display: inline-flex; align-items: center; gap: 5px; font: inherit; font-weight: 700; font-size: 0.92rem; }
+.sb-chip svg { width: 10px; height: 10px; fill: currentColor; opacity: 0.6; }
+.sb-chip.busy { box-shadow: inset 0 0 0 2px var(--green); }
+.sb-chip-note { margin: 0; text-align: center; }
 .build-warm p { margin: 0; }
 
 /* ------------------------------------------------------------- drill dock */

@@ -1,7 +1,7 @@
 // Build, the sentence game: an English prompt, a tray of tiles, put the sentence together. A home square.
 
 import { library, settings, sentenceTally, LANGUAGES, attemptScore, voiceFor } from "./store.js";
-import { GOOD, MIC_SVG, esc, homeLink, pageHead, player, scoreClass, state, stopEverything, toast, view } from "./core.js";
+import { GOOD, MIC_SVG, PLAY_SVG, esc, homeLink, pageHead, player, scoreClass, state, stopEverything, toast, view } from "./core.js";
 import { goHome, render } from "./app.js";
 import { Recorder } from "./audio.js";
 import { scoring } from "./speech.js";
@@ -647,6 +647,7 @@ function paint() {
     sayAloud(listen, item.target, language, undefined, item.voice ? { voice: item.voice, deck: item.deck } : {})
   );
   document.getElementById("sb-record")?.addEventListener("click", toggleSay);
+  card.querySelectorAll("[data-say-chip]").forEach((chip) => chip.addEventListener("click", () => sayChip(chip, item)));
   const yours = document.getElementById("sb-yours");
   yours?.addEventListener("click", () => {
     if (!game.take?.blob) return;
@@ -718,10 +719,38 @@ function takeResult(game) {
     ${
       words.length
         ? `<div class="chips sb-chips">${words
-            .map((w) => `<span class="chip ${scoreClass(w.score)}" lang="${esc(game.language)}">${esc(w.word)} <b>${Math.round(w.score)}</b></span>`)
-            .join("")}</div>`
+            .map(
+              (w) =>
+                `<button class="chip sb-chip ${scoreClass(w.score)}" data-say-chip="${esc(sayable(w.word))}" lang="${esc(game.language)}"
+                         aria-label="Hear ${esc(sayable(w.word))}">${PLAY_SVG}${esc(sayable(w.word))} <b>${Math.round(w.score)}</b></button>`
+            )
+            .join("")}</div>
+           <p class="tiny muted sb-chip-note">Tap a word to hear it; tap it again to hear it slowly.</p>`
         : ""
     }`;
+}
+
+/* v168: a word chip says its word — *"if when I tap on the individual words
+   … they could say the word … I can then check the pronunciation of the
+   ones I'm not quite hitting"*. The drill's word-say (score.js), in a chip:
+   the word synthesised on its own in the sentence's voice (a deck card's
+   own, named, so the mix doesn't hand a bare word another voice), cached
+   like any line. A second tap on the same chip says it at Slow's rate, a
+   third at full speed again — one control rather than a second row of Slow
+   buttons under four or seven chips. */
+const sayable = (word) => String(word ?? "").replace(/^[¿¡"«“(]+|[.,!?;:…»"”)]+$/g, "");
+
+function sayChip(chip, item) {
+  const game = state.sentences;
+  if (!game || state.recorder.isRecording) return;
+  const word = chip.dataset.sayChip;
+  const slow = game.lastChip === chip.dataset.sayChip && !game.lastChipSlow;
+  game.lastChip = word;
+  game.lastChipSlow = slow;
+  sayAloud(chip, word, game.language, "Couldn't play that word.", {
+    ...(item.voice ? { voice: item.voice, deck: item.deck } : {}),
+    rate: slow ? settings.slowRate : 1,
+  });
 }
 
 async function toggleSay() {
@@ -854,7 +883,7 @@ function next() {
   stopEverything();
   Object.assign(game, {
     index: game.index + 1, placed: [], tries: 0, solved: false, shown: false, marks: null, hint: null, slipped: false,
-    take: null, hearing: false, sayNote: null,
+    take: null, hearing: false, sayNote: null, lastChip: null, lastChipSlow: false,
   });
   paint();
 }

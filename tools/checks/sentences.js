@@ -189,6 +189,23 @@ const { ok, done } = tally("sentences");
     ok((await s.page.textContent("#sb-say-result .dial-value")).trim() === "95", "a take is scored, the weakest word the number");
     ok((await s.page.$$("#sb-say-result .chip")).length === target.split(/\s+/).length, "a chip per word said");
     ok(!(await s.page.$eval("#sb-yours", (b) => b.disabled)), "Yours plays the take back");
+
+    // v168: a chip says its word — the word alone, not the sentence.
+    await s.page.evaluate(() => {
+      window.__said = [];
+      window.SpeechSDK.SpeechSynthesizer = function () {
+        this.close = () => {};
+        this.speakTextAsync = (t, ok, bad) => { window.__said.push(t); bad("logged"); };
+      };
+    });
+    const chips = await s.page.$$eval("#sb-say-result [data-say-chip]", (els) => els.map((e) => e.dataset.sayChip));
+    ok(chips.length && chips.every((w) => w && !/[.,!?¿¡]/.test(w)), `the chips are buttons with a sayable word (${chips.join(" | ")})`);
+    const last = chips[chips.length - 1];
+    await s.page.click(`#sb-say-result [data-say-chip="${last}"]`);
+    await s.page.waitForFunction(() => window.__said.length > 0);
+    const said = await s.page.evaluate(() => window.__said);
+    ok(said.some((t) => t.includes(last)) && !said.some((t) => t.includes(target)), `tapping a chip asks for that word alone (${said.join(" | ")})`);
+    ok(await s.page.isVisible(".sb-chip-note"), "the chips say they can be tapped");
     ok((await s.page.evaluate(() => JSON.parse(localStorage.getItem("xerra.attempts") || "[]"))).length === 0, "saying it files no attempt");
     if (process.env.SHOTS) await s.page.screenshot({ path: `${process.env.SHOTS}/sentences-said.png`, fullPage: true });
     errors.push(...s.errors);

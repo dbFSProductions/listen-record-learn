@@ -652,3 +652,15 @@ out. A round is three of these and three frames, so the article drill stays
 in every round; a language with no frames (Italian) is all deck sentences,
 and its square says *Needs a few cards* when it has none. The solved line
 says which deck it came from.
+
+### v168 — Build's word chips say their word
+
+*"If when I tap on the individual words when they come up they could say
+the word that would be amazing. I can then check the pronunciation of the
+ones I'm not quite hitting."* Each chip under a scored take is a button: the
+word alone, synthesised in the sentence's voice (a deck card's own, named),
+cached like any line — the drill's word-say from score.js, in a chip. A
+second tap on the same chip says it at Slow's rate, the next at full speed
+again: one control, rather than a row of Slow buttons under every chip.
+Punctuation is stripped from the chip's word, shown and said. Ignored while
+recording.

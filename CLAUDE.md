@@ -348,7 +348,7 @@ state below changed, update this one.
 
 ## State
 
-- **v167 / `xerra-v167`** — `js/version.js` first, `sw.js` second.
+- **v168 / `xerra-v168`** — `js/version.js` first, `sw.js` second.
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
   flame in the header, search, and the gear to Settings.
@@ -461,6 +461,7 @@ state below changed, update this one.
 - v167: Build's solved line has *Now say it* — Listen, the mic, Yours,
   scored with a key, never filed; half of each round is sentences from the
   decks (three to seven words, the card's English the prompt).
+- v168: Build's word chips say their word when tapped (again for slow).
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.
