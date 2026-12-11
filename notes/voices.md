@@ -667,3 +667,32 @@ read-aloud via `sayAloud`'s `deck`).
   *ela geminada*; they can be deleted now.
 
 Checked in `tools/checks/say-as.js`.
+
+## v163 — The alphabet is Azure's
+
+Reported after v161: *"The alphabet is still broken. Particularly d, h, j,
+l, m. Some have the beginning cut off. Some play phone voice, some don't say
+the letter."*
+
+The mix (on by default) picks a voice per card off its text, among all
+nine Catalan voices. Worked out from `voiceHash`: *de* and *hac* go to
+Núria, *jota* and *ela* to Guillermo, *ema* to Roger — every reported letter
+is an ElevenLabs voice. *ge*, the letter the bare-letter rule was found on,
+is Enric's. The owner's Say it as rules were most likely heard through an
+Azure voice, so the rule was only ever confirmed there. ElevenLabs given a
+single character is the likely source of all three symptoms: a clipped
+front, a different word, and a failed request that falls back to the phone
+voice. That attribution is inferred from which voices the broken letters
+fall on; none of the ElevenLabs output has been heard here.
+
+- `voiceFor`: in L'alfabet, with an Azure key, the mix picks among the Azure
+  voices only (Joana, Enric, Alba), and a drill voice that is an ElevenLabs
+  one gives way to the language's default (Enric). A voice named by the
+  caller still wins; without an Azure key nothing changes.
+- The cache is keyed by voice, so each letter is made fresh in its Azure
+  voice the first time it is played.
+- Other letters that were on ElevenLabs (efa, ca, ena, pe, cu, erra, te,
+  zeta, ics, la u, a, …) move too, unreported but on the same evidence.
+
+Checked in `tools/checks/alphabet.js` (fails on v162 with exactly
+de→Núria, hac→Núria, jota→Guillermo, ela→Guillermo, ema→Roger).
