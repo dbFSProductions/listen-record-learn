@@ -54,14 +54,14 @@ const { ok, done } = tally("say-as");
     const none = { sayAs: {} };
     const own = { sayAs: { "ca-ES": [{ word: "ge", say: "gé", whole: true }] } };
     const card = (text, deck = ALPHABET_DECK, language = "ca-ES") => ({ text, deck, language });
-    const names = ["ge", "ics", "e", "la u", "be alta", "ve baixa", "doble ve", "ce trencada", "ela geminada", "i grega"];
+    const names = ["ge", "ics", "e", "la u", "be alta", "ve baixa", "doble ve", "ce trencada", "ela geminada", "i grega", "ema"];
     return {
       out: names.map((t) => spokenFor(card(t), none)),
       elsewhere: spokenFor(card("de", "Paraules · Números 1–10"), none),
       spanish: spokenFor(card("ge", ALPHABET_DECK, "es-ES"), none), own: spokenFor(card("ge"), own),
     };
   });
-  ok(JSON.stringify(abc.out) === JSON.stringify(["g", "x", "e", "la u", "b alta", "v baixa", "doble v", "c trencada", "l geminada", "i grega"]),
+  ok(JSON.stringify(abc.out) === JSON.stringify(["g", "x", "e", "la u", "b alta", "v", "w", "c trencada", "l geminada", "i grega", "ema"]),
     `alphabet names given as letters (${abc.out.join(", ")})`);
   ok(abc.elsewhere === "de" && abc.spanish === "ge", "only the Catalan alphabet deck");
   ok(abc.own === "gé", "a rule of the user's for the letter wins");
