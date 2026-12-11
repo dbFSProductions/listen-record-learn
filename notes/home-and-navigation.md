@@ -590,3 +590,40 @@ screen still has to be done after the new version has loaded in Safari
 just live in settings."* The *Català · 460 phrases ready* line under the
 header is gone; Settings → Language says *N phrases ready in Català* above
 the per-language note. Home is now header, Review, Match, tiles.
+
+### v166 — Build and Match as squares; ten tiles
+
+*"We didn't port the sentence Build game over… make it an extra square tile,
+and also move the match game to be a square tile as well so there is an equal
+number of square tiles."* Deb-o-lingo's Build (her v69–v71: frames with a
+gap, filled with a noun, the article the decision) is `sentences.js`, key
+`sentences`, title *Build*. It is not the Build over a book page (`build.js`,
+v138), which shares only the CSS and the tap-to-place machinery.
+
+What changed in the port:
+
+- **The nouns are written into the frames**, with their gender, rather than
+  named by card id as Deb's are. Paraules has about a dozen nouns between
+  its decks — too few for eight frames — and seed cards here are matched by
+  text the user may have edited. So the game owns its vocabulary.
+- **Catalan's article has three forms.** el / la, and l' before a vowel or
+  h; with *a*: al, a la, a l'. A noun written `l'estació` in a frame elides;
+  the decoy is then the full article a learner would reach for (*la*, *al*).
+  `un` / `una` never elide. Words with the la-before-unstressed-i/u
+  exception (*la universitat*) are left out rather than special-cased, as
+  Spanish's *el agua* is.
+- **A bare l' or a l' is not said aloud** when placed — a voice says the
+  letter. It is heard joined to its noun when the line is spoken.
+- **Per language.** Catalan and Spanish frames (Deb's, less *Estira*, which
+  is her Pilates and not this app's life); Italian has none, the square says
+  *Catalan and Spanish* and the page says so plainly.
+- Its tally is `sentenceTally` (`xerra.sentences`, `sentences` in the
+  backup): built without Show me, rounds, clean rounds. No attempt is
+  written; an open round counts study time.
+
+Match left its strip (the strip existed because a ninth square would have
+hung off the grid; with Build there are ten). The two games sit side by side
+in the fourth row — Match gold, the strip's colour; Build orange — above
+About me and All Phrases, which still close the grid. The square carries
+`data-open-match`, Build's `data-open-sentences`, both handled by the one
+delegated listener in `app.js`.

@@ -3,6 +3,7 @@
 import {
   library, settings, LANGUAGES, ABOUT_DECK, deckLeaf, familyOpen, setFamilyOpen, attemptScore, sectionOf,
   QUICK_DECK, deckFamily, progress, messages, chats, REVIEW_DECK, WEAK_DECK, matchTally,
+  sentenceTally,
 } from "./store.js";
 import {
   CLOCK_SVG, FAMILY_PREFIX, FAVOURITES_DECK, SECTIONS, SECTION_PREFIX, TILES, TILE_BY_KEY,
@@ -16,6 +17,7 @@ import { isMessage } from "./message.js";
 import { editPhrase, showPhrase } from "./phrase.js";
 import { flameButton } from "./streak.js";
 import { matchLanguageName, matchPool } from "./match.js";
+import { framesFor } from "./sentences.js";
 
 // ---------------------------------------------------------------- practice
 
@@ -248,8 +250,7 @@ export function renderPractice(section = null) {
            ${gearButton()}
          </div>
        </header>
-       ${dueStrip()}
-       ${matchStrip()}`;
+       ${dueStrip()}`;
 
   /* On the tiles the search box goes *under* them: the four squares are what
      the tab is for, and a box above them would push them down the page and read
@@ -340,27 +341,6 @@ export function renderPractice(section = null) {
           }</span>
         </span>
         <span class="due-go">Start ›</span>
-      </button>`;
-  }
-
-  /* Match's way in. A strip rather than a ninth square: eight tiles fill
-     their grid and a ninth would hang off the end of it. White with a gold
-     stripe, the streak strip's shape, so the page keeps one filled slab —
-     Review's, which is the one asking something of you today. Left out in a
-     language with too few cards to deal a round. */
-  function matchStrip() {
-    if (matchPool().length < 2) return "";
-    const total = matchTally.total;
-    return `
-      <button class="match-strip" data-open-match="1" aria-label="Match">
-        <span class="match-strip-mark" aria-hidden="true">${SECTIONS.match.mark}</span>
-        <span class="streak-main">
-          <span class="streak-title">Match</span>
-          <span class="streak-sub">Pair the ${esc(matchLanguageName())} with the English${
-            total ? ` · ${total} matched` : ""
-          }</span>
-        </span>
-        <span class="match-strip-go">Play ›</span>
       </button>`;
   }
 
@@ -564,6 +544,29 @@ export function renderPractice(section = null) {
     return settings.hasAssistant ? "Tell it about you" : "Needs the assistant";
   }
 
+  /* The two game squares (v166) say what they have to say for themselves:
+     the running tally once there is one, or why there is no round to deal. */
+  function matchCount() {
+    if (matchPool().length < 2) return "Needs a few cards";
+    return matchTally.total ? `${matchTally.total} matched` : "Six pairs a round";
+  }
+
+  function sentencesCount() {
+    if (!framesFor().length) return "Catalan and Spanish";
+    return sentenceTally.total
+      ? `${sentenceTally.total} sentence${sentenceTally.total === 1 ? "" : "s"} built`
+      : "Six a round";
+  }
+
+  /* What a square carries to say where it goes: a section to list, or a
+     page or game to open. */
+  function tileTarget(key) {
+    if (key === "about") return `data-about="1"`;
+    if (key === "match") return `data-open-match="1"`;
+    if (key === "sentences") return `data-open-sentences="1"`;
+    return `data-section="${key}"`;
+  }
+
   function tiles() {
     return `
       <div class="tiles">
@@ -575,16 +578,16 @@ export function renderPractice(section = null) {
               ? library.inDeck(ABOUT_DECK, settings.language).length
               : tile.key === "phrases"
               ? library.drillable(settings.language).length
-              : tile.key === "reader" || tile.key === "xerrada"
+              : ["reader", "xerrada", "match", "sentences"].includes(tile.key)
               ? 0
               : library.drillable(settings.language).filter((p) => sectionOf(p.deck) === tile.key).length;
           return `
-            <button class="tile tile-${tile.colour}" ${
-              tile.key === "about" ? `data-about="1"` : `data-section="${tile.key}"`
-            }>
+            <button class="tile tile-${tile.colour}" ${tileTarget(tile.key)}>
               <span class="tile-mark" aria-hidden="true">${SECTIONS[tile.key].mark}</span>
               <span class="tile-title">${esc(tile.title)}</span>
-              <span class="tile-blurb">${esc(tile.blurb)}</span>
+              <span class="tile-blurb">${esc(
+                tile.key === "match" ? `Pair the ${matchLanguageName()} with the English` : tile.blurb
+              )}</span>
               <span class="tile-count">${
                 tile.key === "quick"
                   ? quickCount(count)
@@ -594,6 +597,10 @@ export function renderPractice(section = null) {
                   ? readerCount()
                   : tile.key === "xerrada"
                   ? chatCount()
+                  : tile.key === "match"
+                  ? matchCount()
+                  : tile.key === "sentences"
+                  ? sentencesCount()
                   : count
                   ? `${count} phrase${count === 1 ? "" : "s"}`
                   : "Empty"

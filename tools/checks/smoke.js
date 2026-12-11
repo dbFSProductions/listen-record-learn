@@ -11,7 +11,7 @@ const { ok, done } = tally("smoke");
 
   await page.waitForSelector(".tile");
   const titles = await page.$$eval(".tile .tile-title, .tile strong", (els) => els.map((e) => e.textContent.trim()));
-  ok((await page.$$(".tile")).length === 8, "eight tiles");
+  ok((await page.$$(".tile")).length === 10, "ten tiles");
   ok(/fin·o·lingo/.test(await text(".wordmark")), `wordmark (${titles.join(", ")})`);
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= 390), "home does not scroll sideways");
 

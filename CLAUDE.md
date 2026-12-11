@@ -108,7 +108,8 @@ one module per page. Older notes that say "in app.js" mean one of these.
 | `chat.js` | Chat (key `xerrada`): scenes, starter, the conversation. |
 | `about.js` | About me: the interview and the cards it writes. |
 | `streak.js` | The study clock, flame, strip and streak page. |
-| `match.js` | Match, the pairs game behind the strip on the home page. |
+| `match.js` | Match, the pairs game behind its home square. |
+| `sentences.js` | Build, the sentence game behind its home square: frames × nouns, written in per language (Catalan, Spanish). |
 | `build.js` | Build over a page of a book: its sentences from `/book-build`, put back together before reading. |
 | `deck-manager.js` | Settings → Decks, and the print page. |
 | `settings.js` | Settings and its panels. |
@@ -134,11 +135,11 @@ To find where something lives: `grep -n "function name" docs/js/*.js`.
   call `render()`.
 - **`state.section`** is which tile you are behind (`null` is the home tiles;
   keys are `decks`, `vocab`, `quick`, `grammar`, `reader`, `xerrada`,
-  `phrases`, `streak`, `match`). `state.deck` set means the drill is showing.
+  `phrases`, `streak`, `match`, `sentences`). `state.deck` set means the drill is showing.
   `state.message`, `state.chat`, `state.story`, `state.book`,
   `state.bookPage`, `state.about` are pages open behind a tile.
 - **Tile titles are not keys.** *Practice* is key `decks`, *Real life* is
-  `quick`, *Chat* is `xerrada`. Titles come from `TILE_BY_KEY`; never match on
+  `quick`, *Chat* is `xerrada`, *Build* is `sentences`. Titles come from `TILE_BY_KEY`; never match on
   them.
 - **A deck is only a name** — the string on `phrase.deck`. `Family · Deck`
   groups decks into a family. Which tile a deck sits behind is
@@ -260,7 +261,8 @@ missing, `npx playwright@1.49.1 install chromium`.
 - `drill.js` records with a fake microphone and is scored by a fake Azure.
 - `voice-note.js` covers audio in, text out.
 - `review-tasks.js` steers `Math.random` to ask a due card each of Review's
-  three ways; `match.js` plays two rounds of Match.
+  three ways; `match.js` plays two rounds of Match; `sentences.js` checks
+  the articles Build's frames make and plays a round of it.
 - `review-first.js`: seed cards queued to open Review.
 - `drill-dock.js`: Listen, Record, Next and the score stay on screen on a tall card.
 - `quant.js`: the how-much gate — the ladder, near and far verdicts.
@@ -346,9 +348,9 @@ state below changed, update this one.
 
 ## State
 
-- **v165 / `xerra-v165`** — `js/version.js` first, `sw.js` second.
-- Home is eight tiles: Practice, Vocab, Real life, Grammar, Listen & read,
-  Chat, About me, All Phrases; plus the Review strip, the Match strip, the
+- **v166 / `xerra-v166`** — `js/version.js` first, `sw.js` second.
+- Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
+  Chat, Match, Build, About me, All Phrases; plus the Review strip, the
   flame in the header, search, and the gear to Settings.
 - 601 seed phrases: 488 Catalan in forty-six decks, 113 Spanish in fourteen.
   Italian starts empty.
@@ -452,6 +454,10 @@ state below changed, update this one.
   of a bare v), and *ema* left as a word (a bare m is *eme*).
 - v165: the W card is *ve doble* (was *doble ve*), renamed on the phone
   by `SEED_REPLACEMENTS` with its attempts.
+- v166: Build, Deb-o-lingo's sentence game, as a home square — eight
+  frames × hand-picked nouns in Catalan (el / la / l', al / a la / a l')
+  and in Spanish; none in Italian yet. Match left its strip for a square
+  beside it, so the grid is ten. `notes/home-and-navigation.md`.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.

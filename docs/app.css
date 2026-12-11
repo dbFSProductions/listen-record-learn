@@ -171,6 +171,7 @@ body {
    the green of the speaking half of the app. */
 .sec-reader  { --sec: var(--purple); --sec-dark: var(--purple-dark); --sec-on: #ffffff; --sec-ink: var(--purple-ink);   --sec-soft: color-mix(in srgb, var(--purple) 16%, transparent); }
 .sec-match   { --sec: var(--gold);   --sec-dark: var(--gold-dark);   --sec-on: #4b4b4b; --sec-ink: var(--amber);        --sec-soft: color-mix(in srgb, var(--gold) 20%, transparent); }
+.sec-sentences { --sec: var(--orange); --sec-dark: var(--orange-dark); --sec-on: #ffffff; --sec-ink: var(--add-ink); --sec-soft: color-mix(in srgb, var(--orange) 16%, transparent); }
 .sec-streak  { --sec: var(--orange); --sec-dark: var(--orange-dark); --sec-on: #ffffff; --sec-ink: var(--add-ink);      --sec-soft: color-mix(in srgb, var(--orange) 16%, transparent); }
 .sec-xerrada { --sec: var(--green);  --sec-dark: var(--green-dark);  --sec-on: #ffffff; --sec-ink: var(--practise-ink); --sec-soft: color-mix(in srgb, var(--green) 16%, transparent); }
 
@@ -2325,28 +2326,7 @@ div.due-strip.done:active { transform: none; }
 .match-result { margin-top: 16px; }
 .match-result h2 { color: var(--green-dark); }
 
-/* Match's strip on the home page: the streak strip's shape with a gold
-   stripe. Its own rule for `hidden`-safety is not needed — it is printed or
-   it is not. */
-.match-strip {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  margin: -2px 0 14px;
-  padding: 10px 14px 10px 12px;
-  border: 2px solid var(--line);
-  border-left: 6px solid var(--gold);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.match-strip:active { background: var(--surface-2); }
-.match-strip-mark svg { width: 26px; height: 26px; display: block; fill: none; stroke: var(--amber); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.match-strip-go { font-weight: 900; font-size: 0.85rem; white-space: nowrap; color: var(--amber); }
+/* Match was a strip on the home page until v166; it is a square now, beside Build. */
 
 /* An answer card in Review: the reply is the question, with its play button. */
 .task-reply { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }

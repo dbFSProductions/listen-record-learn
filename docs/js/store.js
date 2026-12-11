@@ -26,6 +26,7 @@ const KEYS = {
   stories: "xerra.stories",
   streak: "xerra.streak",
   match: "xerra.match",
+  sentences: "xerra.sentences",
   reviewAside: "xerra.reviewAside",
   reviewFirst: "xerra.reviewFirst",
   retired: "xerra.retired",
@@ -1945,6 +1946,7 @@ export const library = {
         stories: stories.results,
         streak: streak.data,
         match: matchTally.data,
+        sentences: sentenceTally.data,
         reviewAside: this.aside,
         reviewFirst: this.first,
         reviewRetired: [...this.retired],
@@ -1982,6 +1984,8 @@ export const library = {
     streak.replace(parsed.streak);
     // Absent in a backup taken before Match existed; not an error.
     matchTally.replace(parsed.match);
+    // Absent in a backup taken before Build had a square; not an error.
+    sentenceTally.replace(parsed.sentences);
     // Absent in a backup taken before cards could be put aside; not an error.
     this.loadAside(parsed.reviewAside);
     // Absent in a backup taken before cards could be queued first.
@@ -2617,6 +2621,49 @@ export const matchTally = {
       const key = listen ? "bestListen" : "bestTime";
       if (this[key] == null || seconds < this[key]) this[key] = seconds;
     }
+    this.save();
+  },
+};
+
+/* Build's tallies (sentences.js): sentences built without Show me, rounds,
+   and clean rounds. Like Match's, to be beaten rather than won; nothing here
+   is an attempt. */
+export const sentenceTally = {
+  total: 0,
+  rounds: 0,
+  perfect: 0,
+
+  load() {
+    this.replace(readJSON(KEYS.sentences, {}));
+  },
+
+  save() {
+    writeJSON(KEYS.sentences, this.data);
+  },
+
+  get data() {
+    return { total: this.total, rounds: this.rounds, perfect: this.perfect };
+  },
+
+  /** Take a stored or imported shape, forgivingly — an older backup has none. */
+  replace(data) {
+    const d = data && typeof data === "object" ? data : {};
+    this.total = Math.max(0, Number(d.total) || 0);
+    this.rounds = Math.max(0, Number(d.rounds) || 0);
+    this.perfect = Math.max(0, Number(d.perfect) || 0);
+    this.save();
+  },
+
+  /** One sentence built, not shown. */
+  recordBuilt() {
+    this.total += 1;
+    this.save();
+  },
+
+  /** A round finished; a clean one counts. */
+  recordRound({ misses }) {
+    this.rounds += 1;
+    if (misses === 0) this.perfect += 1;
     this.save();
   },
 };

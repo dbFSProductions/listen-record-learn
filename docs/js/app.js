@@ -1,7 +1,7 @@
 // Xerra — the entry point: boot, the render dispatcher and the one delegated listener on the view.
 
 import {
-  library, settings, aboutMe, aiLog, progress, messages, chats, feeds, books, stories, streak, matchTally,
+  library, settings, aboutMe, aiLog, progress, messages, chats, feeds, books, stories, streak, matchTally, sentenceTally,
 } from "./store.js";
 import { autosizeAll, state, stopEverything, toggleFold, view } from "./core.js";
 import { renderAbout } from "./about.js";
@@ -20,6 +20,7 @@ import { renderStory } from "./story-page.js";
 import { openStreak, renderStreak } from "./streak.js";
 import { renderMatch, startMatch } from "./match.js";
 import { renderBuild } from "./build.js";
+import { renderSentences, startSentences } from "./sentences.js";
 
 // ---------------------------------------------------------------- going home
 
@@ -46,6 +47,7 @@ export function goHome() {
   state.story = null;
   state.match = null;
   state.build = null;
+  state.sentences = null;
   state.addKind = null;
   state.search = "";
   state.decksOpen = false;
@@ -64,6 +66,7 @@ view.addEventListener("click", (event) => {
   if (event.target.closest("[data-go-home]")) return goHome();
   if (event.target.closest("[data-open-streak]")) return openStreak();
   if (event.target.closest("[data-open-match]")) return startMatch();
+  if (event.target.closest("[data-open-sentences]")) return startSentences();
   const fold = event.target.closest("[data-fold-card]");
   if (fold) return toggleFold(fold);
   if (event.target.closest("#open-settings, #open-settings-notice")) {
@@ -114,6 +117,7 @@ export function render() {
      reader. Whichever is open wins, and Back clears it. */
   else if (state.tab === "practise" && state.section === "streak") renderStreak();
   else if (state.tab === "practise" && state.section === "match") renderMatch();
+  else if (state.tab === "practise" && state.section === "sentences") renderSentences();
   else if (state.tab === "practise" && state.section === "xerrada" && state.chat) renderChat();
   else if (state.tab === "practise" && state.section === "reader" && state.story) renderStory();
   /* Build sits over the book page it was opened from, which stays in state
@@ -147,6 +151,7 @@ books.load();
 stories.load();
 streak.load();
 matchTally.load();
+sentenceTally.load();
 state.showTranslation = settings.showTranslationUpFront;
 render();
 
