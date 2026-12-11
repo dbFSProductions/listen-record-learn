@@ -186,7 +186,14 @@ export function sayResult(attempt) {
   if (!attempt) return "";
   if (state.scoringNow) return `<p class="small muted say-scoring"><span class="spinner"></span> Scoring…</p>`;
   const score = attemptScore(attempt);
-  if (score == null) return scoring.lastError ? `<div class="notice bad">${esc(scoring.lastError)}</div>` : "";
+  /* v172: never a blank panel. A go with no score and no error was reported
+     as *"it's not giving me a score now"*; say which it was. */
+  if (score == null)
+    return scoring.lastError
+      ? `<div class="notice bad">${esc(scoring.lastError)}</div>`
+      : !settings.hasAzure
+      ? `<div class="notice bad">Not scored: there's no Azure key on this phone. Add the Speech key and region in Settings.</div>`
+      : `<div class="notice bad">Not scored (${esc(attempt.engine || "no result")}). Try again; if it keeps happening, run Settings → Check the scorer.</div>`;
   const scored = (attempt.words ?? [])
     .map((word, i) => ({ ...word, i, score: word.errorType === "Omission" ? 0 : word.score }))
     .filter((word) => typeof word.score === "number");

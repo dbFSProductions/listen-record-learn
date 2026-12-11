@@ -107,5 +107,23 @@ const { ok, done } = tally("drill-say");
   await page.click("#quiet-toggle");
   ok(!(await page.$(".say-panel")), "quiet mode has no panel");
 
+  // v172: with no key the panel says so, before a go and after it — never blank.
+  await page.click("#quiet-toggle");
+  await page.evaluate(async () => {
+    const { settings } = await import("/js/store.js");
+    settings.azureKey = "";
+    settings.save();
+  });
+  await page.click("#next");
+  await page.waitForSelector(".say-panel #record");
+  ok(/Azure key/.test(await page.textContent("#record-label")), "no key: the hint says scoring needs it");
+  await page.waitForTimeout(1200);
+  await page.click("#record");
+  await page.waitForSelector("#record.recording");
+  await page.waitForTimeout(700);
+  await page.click("#record");
+  await page.waitForSelector(".say-panel .notice.bad");
+  ok(/no Azure key/.test(await page.textContent(".say-panel .notice.bad")), "no key: a go says it wasn't scored, and why");
+
   await done(browser, errors);
 })().catch((error) => { console.log("drill-say: crashed —", error.message.split("\n").slice(0, 3).join(" ")); process.exit(1); });
