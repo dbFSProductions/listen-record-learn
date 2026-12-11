@@ -2625,6 +2625,28 @@ div.due-strip.done:active { transform: none; }
 .build-hint[hidden] { display: none; }
 .build-why { margin: -8px 0 0; font-weight: 700; color: var(--text-2); }
 .build-warm { display: grid; gap: 8px; }
+
+/* Build's "Now say it" (v167): Listen, the mic, Yours, under a built line. */
+.sb-from { margin: -8px 0 0; }
+.sb-say {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.sb-say-label { font-size: 0.75rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-2); }
+.sb-say-row { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.sb-say-row .btn { flex: 1; }
+.sb-record { width: 60px; height: 60px; flex: none; box-shadow: 0 4px 0 var(--green-dark); }
+.sb-record:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--green-dark); }
+.sb-record.recording { box-shadow: 0 4px 0 var(--red-dark); }
+.sb-record svg { width: 26px; height: 26px; }
+.sb-record:disabled { opacity: 0.45; cursor: default; }
+.sb-say-note { margin: 0; text-align: center; }
+.sb-say .xat-result { margin-top: 0; }
+.sb-chips { margin-top: 2px; }
 .build-warm p { margin: 0; }
 
 /* ------------------------------------------------------------- drill dock */
