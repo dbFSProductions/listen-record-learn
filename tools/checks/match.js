@@ -1,4 +1,4 @@
-// Match: the strip on the home page, one whole round, the tally, and that a
+// Match: its square on the home page (a strip until v166), one whole round, the tally, and that a
 // round writes no attempt. No Azure key here, so nothing is said aloud.
 // Set SHOTS to a folder to keep screenshots of the strip and the result.
 const { open, stubWorker, tally } = require("./lib.js");
@@ -16,8 +16,10 @@ const { ok, done } = tally("match");
   const dealt = () => page.$$eval('.match-card[data-side="target"]', (els) => els.map((e) => e.dataset.id));
 
   await page.waitForSelector(".tile");
-  ok((await page.$$(".tile")).length === 8, "still eight tiles");
-  ok(/Pair the Catalan with the English/.test(await page.textContent("[data-open-match]")), "the strip names the language");
+  ok((await page.$$(".tile")).length === 10, "ten tiles");
+  ok(await page.$eval("[data-open-match]", (b) => b.classList.contains("tile")), "Match is a square");
+  ok(!(await page.$(".match-strip")), "no Match strip any more");
+  ok(/Pair the Catalan with the English/.test(await page.textContent("[data-open-match]")), "the square names the language");
   await shot("match-home");
 
   await page.click("[data-open-match]");
@@ -50,7 +52,7 @@ const { ok, done } = tally("match");
 
   await page.click(".match-result [data-go-home]");
   await page.waitForSelector(".tile");
-  ok(/12 matched/.test(await page.textContent("[data-open-match]")), "the strip shows the total");
+  ok(/12 matched/.test(await page.textContent("[data-open-match]")), "the square shows the total");
 
   await done(browser, errors);
 })().catch((error) => { console.log("match: crashed —", error.message.split("\n").slice(0, 3).join(" ")); process.exit(1); });

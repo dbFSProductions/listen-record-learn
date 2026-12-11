@@ -38,6 +38,8 @@ function studying() {
   if (state.celebration) return false;
   // A round of Match counts while it is still going, not once it is won.
   if (state.section === "match") return Boolean(state.match) && !state.match.finishedAt;
+  // So does a round of Build.
+  if (state.section === "sentences") return Boolean(state.sentences) && !state.sentences.finishedAt;
   if (state.deck) return true;
   if (state.about) return true;
   if (state.section === "xerrada" && state.chat) return true;

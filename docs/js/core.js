@@ -183,6 +183,10 @@ export const state = {
   /* A round of Build over the book page open behind it — see `startBuild`
      in build.js. Null outside the game. */
   build: null,
+
+  /* A round of Build, the home square — see `startSentences` in
+     sentences.js. Null outside the game. */
+  sentences: null,
 };
 
 // ------------------------------------------------------------------ helpers
@@ -612,6 +616,10 @@ export const SECTIONS = {
   match: {
     mark: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/><path d="M15.5 12l1.6 1.6 2.6-3"/></svg>`,
   },
+  /* Three bricks, two laid and one going on: Build. */
+  sentences: {
+    mark: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="13" width="8.5" height="6" rx="1.5"/><rect x="13" y="13" width="8.5" height="6" rx="1.5"/><rect x="7.75" y="4" width="8.5" height="6" rx="1.5"/></svg>`,
+  },
   /* A flame: the streak. */
   streak: {
     mark: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 3.8 5.5 5.6 5.5 11a5.5 5.5 0 0 1-11 0c0-2.2 1-4 2.3-5.2.1 2 1 3.2 2.2 3.2 1.6 0 2.3-1.7 1.7-3.9C11.4 6.1 12.3 4 12 2.5z"/></svg>`,
@@ -657,7 +665,14 @@ export const SECTIONS = {
    reordering and nothing else.
 
    Both new-comers are pages rather than lists, like About me, so
-   `renderPractice` never sees their keys. */
+   `renderPractice` never sees their keys.
+
+   v166: ten. Match was a strip under Review, because a ninth square would
+   have hung off the grid; Build (the sentence game, from Deb-o-lingo) came
+   as a square, and Match came in beside it so the grid stays even. The two
+   games sit together in the fourth row, above About me and All Phrases,
+   which still close the grid. Both open a game rather than a list: Match
+   carries `data-open-match`, Build `data-open-sentences`. */
 export const TILES = [
   { key: "decks", title: "Practice", blurb: "The everyday decks", colour: "blue" },
   { key: "vocab", title: "Vocab", blurb: "A word, a sound, a picture", colour: "purple" },
@@ -665,6 +680,8 @@ export const TILES = [
   { key: "grammar", title: "Grammar", blurb: "Tenses, mood, the little words", colour: "gold" },
   { key: "reader", title: "Listen & read", blurb: "Radio, articles, stories, your books", colour: "purple" },
   { key: "xerrada", title: "Chat", blurb: "Rehearse a conversation", colour: "green" },
+  { key: "match", title: "Match", blurb: "Pair each card with its English", colour: "gold" },
+  { key: "sentences", title: "Build", blurb: "Put a sentence together", colour: "orange" },
   { key: "about", title: ABOUT_DECK, blurb: "Cards written about you", colour: "green" },
   { key: "phrases", title: "All Phrases", blurb: "Every card, searchable", colour: "blue" },
 ];
