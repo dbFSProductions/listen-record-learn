@@ -740,6 +740,7 @@ export function renderDrill() {
         </div>
         <p class="tiny muted sb-say-note" id="record-label">${hint}</p>
         <div id="say-result">${sayResult(attempt)}</div>
+        ${attempt && attemptScore(attempt) != null && attempt.words?.length ? `<p class="tiny muted sb-chip-note">Tap a word to hear it; tap it again to hear it slowly.</p>` : ""}
         <div class="say-more">
           ${asking ? "" : `<button class="link" id="slow">Slow</button>`}
           <button class="link" id="history">History</button>

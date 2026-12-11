@@ -62,8 +62,23 @@ const { ok, done } = tally("drill-say");
   for (const sel of ["#listen", "#record", ".say-panel .dial-value"]) ok(await inView(sel), `after a go: ${sel} is on screen`);
   ok((await top(".say-panel")) < (await top("#compare-details")), "Compare is below the panel");
   ok(await page.evaluate(() => !document.querySelector("#comparison .score-head")), "the score is not repeated below");
-  await page.click(".say-chips .chip >> nth=0");
+  // v171: a chip says its word as it opens — the word alone, punctuation off.
+  await page.evaluate(() => {
+    window.__said = [];
+    window.SpeechSDK.SpeechSynthesizer = function () {
+      this.close = () => {};
+      this.speakTextAsync = (t, ok, bad) => { window.__said.push(t); bad("logged"); };
+    };
+  });
+  const lastChip = page.locator(".say-chips .chip").last();
+  const word = (await lastChip.textContent()).replace(/\s*\d+\s*$/, "").replace(/[.,!?¿¡]/g, "").trim();
+  await lastChip.click();
+  await page.waitForFunction(() => window.__said.length > 0);
+  const said = await page.evaluate(() => window.__said);
+  ok(said.some((t) => t.includes(word)) && !said.some((t) => /[.,!?]/.test(t.replace(/<[^>]+>/g, "").replace(/rate="[^"]*"/g, ""))),
+    `tapping a chip says that word (${word})`);
   ok(await page.$("#phoneme-detail .phoneme-box"), "a chip opens its sounds");
+  ok(await page.isVisible(".say-panel .sb-chip-note"), "the chips say they can be tapped");
   await shot("drill-say-after");
   await page.emulateMedia({ colorScheme: "dark" });
   await shot("drill-say-after-dark");
