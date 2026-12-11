@@ -6,7 +6,7 @@
 
 // Bumped with VERSION in js/version.js — Settings shows the two side by side,
 // so forgetting one of them shows up as two different numbers on screen.
-const VERSION = "xerra-v170";
+const VERSION = "xerra-v171";
 // Lazy static vendor bundles (Speech SDK, jsPDF, PDF fonts) live outside the
 // versioned shell cache so routine app updates don't wipe hundreds of KB of
 // third-party assets. Served cache-first for good, so a changed file under

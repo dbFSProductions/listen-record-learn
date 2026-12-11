@@ -1018,3 +1018,10 @@ Same cases as the dock: road mode, quiet mode and the shape gate keep their
 own layouts. The dock had pinned Listen/Record/Next on screen however tall
 the card; the panel does it by order instead — nothing tall now sits above
 it. Checked in `tools/checks/drill-say.js` (was `drill-dock.js`).
+
+v171: tapping a word chip in the panel says the word — *"it doesn't say the
+word when I click the one I can't pronounce"*. Before, it only opened the
+sounds box, whose ▶ buttons sat below. Now it works like Build's chips (v168):
+the card's own voice (`voiceFor`), punctuation stripped, a second tap on the
+same chip of the same attempt slow, a third at full speed again. Not while
+recording.

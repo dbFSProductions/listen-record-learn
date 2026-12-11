@@ -412,6 +412,23 @@ export function wireComparison() {
       const word = state.attempt.words[Number(chip.dataset.word)];
       const box = document.getElementById("phoneme-detail");
       if (!word) return;
+      /* v171: the chip says its word as it opens — *"it doesn't say the word
+         when I click the one I can't pronounce"* — as Build's chips do
+         (v168): the card's voice, and a second tap on the same chip slow, a
+         third full speed again. Not while recording. */
+      const phrase = currentPhrase();
+      if (phrase && !state.recorder?.isRecording) {
+        const key = `${state.attempt.id}:${chip.dataset.word}`;
+        const slow = state.lastChip === key && !state.lastChipSlow;
+        state.lastChip = key;
+        state.lastChipSlow = slow;
+        const said = String(word.word ?? "").replace(/^[¿¡"«“(]+|[.,!?;:…»"”)]+$/g, "");
+        sayAloud(chip, said, phrase.language, "Couldn't play that word.", {
+          voice: voiceFor(phrase, settings),
+          rate: slow ? settings.slowRate : 1,
+        });
+      }
+      if (!box) return;
       /* The play buttons are on the box whether or not Azure gave the word
          any sounds: hearing it is the point of tapping it. */
       const say = wordSayRow([word.word], { slow: true });
