@@ -711,6 +711,35 @@ export const PLAY_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8
 export const CLOCK_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 7.5V12l3.2 2.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 export const MIC_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 
+/* The *Now say it* row — Listen, the mic, Yours — shared by the drill's
+   panel and Build's (v176). It was two copies (Build's at v167, the drill's
+   copied from it at v169), so v173–v175's buttons reached only the drill:
+   *"These buttons need updating too. Are they not the same code?"*. Now one
+   function and one set of styles (`.say-box` in app.css). Each caller keeps
+   its own ids, so its listeners and checks are unchanged. Listen is filled
+   in the model's green, Yours the same size in your blue and faded until
+   there is a take; `left` replaces Listen (the drill's Show me at level two). */
+export function sayRow({
+  listenId, recordId, yoursId, left = null, phoneVoice = false,
+  recording = false, recordDisabled = false, yoursEnabled = false,
+}) {
+  const listen =
+    left ??
+    `<button class="btn btn-primary say-listen${phoneVoice ? " btn-tagged" : ""}" id="${listenId}"><span class="say-btn-main">${PLAY_SVG}Listen</span>${
+      phoneVoice ? `<span class="phone-voice-tag">phone voice</span>` : ""
+    }</button>`;
+  return `
+    <div class="say-row">
+      ${listen}
+      <button class="record say-record${recording ? " recording" : ""}" id="${recordId}"
+              aria-label="${recording ? "Stop recording" : "Record yourself saying it"}" aria-pressed="${recording}"
+              ${recordDisabled ? "disabled" : ""}>
+        <span class="record-ring" id="${recordId === "record" ? "ring" : `${recordId}-ring`}"></span>${MIC_SVG}
+      </button>
+      <button class="btn btn-you say-yours" id="${yoursId}" ${yoursEnabled ? "" : "disabled"}><span class="say-btn-main">${PLAY_SVG}Yours</span></button>
+    </div>`;
+}
+
 /* Are these two the same sentence? Used by the Add tab to refuse a duplicate,
    and by About me to drop a card the assistant has written twice.
 

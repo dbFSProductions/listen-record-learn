@@ -2626,9 +2626,15 @@ div.due-strip.done:active { transform: none; }
 .build-why { margin: -8px 0 0; font-weight: 700; color: var(--text-2); }
 .build-warm { display: grid; gap: 8px; }
 
-/* Build's "Now say it" (v167): Listen, the mic, Yours, under a built line. */
-.sb-from { margin: -8px 0 0; }
-.sb-say {
+/* ------------------------------------------------------------ Now say it */
+
+/* One panel, two places (v176): under a built line in Build (v167) and in
+   the drill's card under the sentence (v169, which replaced the dock at the
+   foot, v148–v150). `sayRow` in core.js writes the row for both.
+   Listen is the thing to press: filled, the model's green (v173). Yours
+   matches it in size, filled in your blue, faded until there is a take
+   (v175) — the colour of the waveform each one plays. */
+.say-box {
   display: grid;
   gap: 8px;
   padding: 12px;
@@ -2636,52 +2642,36 @@ div.due-strip.done:active { transform: none; }
   border-radius: var(--radius);
   background: var(--surface-2);
 }
-.sb-say-label { font-size: 0.75rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-2); }
-.say-panel .sb-say-row, .sb-say-row { display: flex; align-items: center; justify-content: center; gap: 12px; }
-.sb-say-row .btn { flex: 1; }
-.sb-record { width: 60px; height: 60px; flex: none; box-shadow: 0 4px 0 var(--green-dark); }
-.sb-record:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--green-dark); }
-.sb-record.recording { box-shadow: 0 4px 0 var(--red-dark); }
-.sb-record svg { width: 26px; height: 26px; }
-.sb-record:disabled { opacity: 0.45; cursor: default; }
-.sb-say-note { margin: 0; text-align: center; }
-.sb-say .xat-result { margin-top: 0; }
+.say-panel { margin-top: 14px; }
+.say-label { font-size: 0.75rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-2); }
+.say-row { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.say-row .say-listen, .say-row .say-yours { flex: 1; min-height: 54px; font-size: 1rem; padding-left: 8px; padding-right: 8px; }
+.say-btn-main { display: inline-flex; align-items: center; gap: 7px; }
+.say-row .btn svg, #compare-details .btn svg { width: 14px; height: 14px; fill: currentColor; }
+.say-row .say-yours[disabled] { opacity: 0.35; }
+.say-record { width: 60px; height: 60px; flex: none; box-shadow: 0 4px 0 var(--green-dark); }
+.say-record:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--green-dark); }
+.say-record.recording { box-shadow: 0 4px 0 var(--red-dark); }
+.say-record svg { width: 26px; height: 26px; }
+.say-record:disabled { opacity: 0.45; cursor: default; }
+.say-record .record-ring { pointer-events: none; }
+.say-note { margin: 0; text-align: center; }
+.say-box .xat-result { margin-top: 0; }
+/* The dial's track is drawn in --surface-2, the panel's own grey: give it
+   the line colour so the ring reads as a ring (v174). */
+.say-box .dial circle:first-child { stroke: var(--line); }
+.say-chip-note { margin: 0; text-align: center; }
+
+/* Build's word chips (v168): each says its word. The play mark says it can
+   be tapped; busy while it is being said. */
+.sb-from { margin: -8px 0 0; }
 .sb-chips { margin-top: 2px; }
-/* v168: each chip says its word. The play mark says it can be tapped; busy
-   while it is being said, as the drill's say-word buttons are. */
 .sb-chip { display: inline-flex; align-items: center; gap: 5px; font: inherit; font-weight: 700; font-size: 0.92rem; }
 .sb-chip svg { width: 10px; height: 10px; fill: currentColor; opacity: 0.6; }
 .sb-chip.busy { box-shadow: inset 0 0 0 2px var(--green); }
-.sb-chip-note { margin: 0; text-align: center; }
 .build-warm p { margin: 0; }
 
-/* ------------------------------------------------------- drill say panel */
-
-/* The drill's "Now say it" (v169): Build's panel, in the card under the
-   sentence, with Next under it. Replaces the dock at the foot (v148–v150). */
-.say-panel {
-  display: grid;
-  gap: 8px;
-  margin-top: 14px;
-  padding: 12px;
-  border: 2px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface-2);
-}
-.say-panel .xat-result { margin-top: 0; }
-/* The dial's track is drawn in --surface-2, the panel's own grey: give it
-   the line colour here so the ring reads as a ring (v174). */
-.say-panel .dial circle:first-child, .sb-say .dial circle:first-child { stroke: var(--line); }
-/* v173: Listen is the thing to press — filled, the model's green, bigger
-   than Yours. Yours keeps the blue ink of your own waveform. */
-/* v175: Yours matches it — same size, filled in your blue — so the row is
-   balanced: model green | mic | you blue. Faded until there is a take, so
-   before a go Listen is still the one to press. */
-.say-panel .say-listen, .say-panel .say-yours { flex: 1; min-height: 54px; font-size: 1rem; padding-left: 8px; padding-right: 8px; }
-.say-listen-main { display: inline-flex; align-items: center; gap: 7px; }
-.say-listen svg, .say-yours svg, #compare-details .btn svg { width: 14px; height: 14px; fill: currentColor; }
-.say-panel .say-yours[disabled] { opacity: 0.35; }
-.say-panel .record-ring { pointer-events: none; }
+/* The drill's half: its chips, Slow / History, Next under the panel. */
 .say-chips { margin-top: 2px; }
 .say-chips .chip b { margin-left: 4px; }
 .say-panel #phoneme-detail:empty { display: none; }

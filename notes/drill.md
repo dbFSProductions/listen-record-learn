@@ -1062,3 +1062,19 @@ v173 had made Listen filled and wider, with Yours left as plain blue text.
 Now Yours matches it: the same size, filled in your blue (`btn-you`), with
 a play mark. The row reads model green | mic | you blue. Before a go Yours
 is faded (disabled), so Listen is still the obvious thing to press.
+
+v176: *"These buttons need updating too. Are they not the same code? Seems
+like a bit of refactoring is needed?"* They were two copies: Build's panel
+(v167) and the drill's, copied from it at v169. So v173–v175 (Listen
+filled, Yours matching) reached only the drill. The row is now one function,
+`sayRow` in `core.js`, and one block of styles, `.say-box` / `.say-row` /
+`.say-record` in `app.css`. Each caller passes its own ids (`listen` /
+`record` / `say-yours` in the drill, `sb-listen` / `sb-record` / `sb-yours` in
+Build), so listeners and checks stay as they were. The drill's level-two
+Show me goes in through `left`. Both mics now use `MIC_SVG`, and both carry
+the ring the drill animates while recording.
+
+Still separate, on purpose: what sits under the row. The drill has the
+weakest-word line, chips that open a sounds box, Slow / History and Next.
+Build has chips with a ▸ mark and no sounds box. A change to the row goes
+in `sayRow`; a change to the result belongs to whichever page owns it.

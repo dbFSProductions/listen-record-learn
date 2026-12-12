@@ -120,6 +120,15 @@ const { ok, done } = tally("sentences");
 
   // Now say it, with no key: the mic records, Yours plays it back, nothing is scored.
   ok(await page.isVisible("#sb-listen") && await page.isVisible("#sb-record"), "Listen and the mic under the built line");
+  // v176: the same row as the drill's (sayRow) — Listen filled green, Yours
+  // the same size filled blue, faded until there is a take.
+  ok(await page.evaluate(() => {
+    const l = document.querySelector("#sb-listen"), y = document.querySelector("#sb-yours");
+    const a = l.getBoundingClientRect(), b = y.getBoundingClientRect();
+    return l.classList.contains("btn-primary") && y.classList.contains("btn-you") && y.disabled &&
+      Math.abs(a.width - b.width) <= 1 && Math.abs(a.height - b.height) <= 1 && l.closest(".say-box .say-row");
+  }), "Build's row is the drill's: Listen green, Yours blue, the same size");
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/sentences-row.png` });
   ok(await page.$eval("#sb-yours", (b) => b.disabled), "Yours waits for a take");
   await page.click("#sb-record");
   await page.waitForSelector("#sb-record.recording");
@@ -205,7 +214,7 @@ const { ok, done } = tally("sentences");
     await s.page.waitForFunction(() => window.__said.length > 0);
     const said = await s.page.evaluate(() => window.__said);
     ok(said.some((t) => t.includes(last)) && !said.some((t) => t.includes(target)), `tapping a chip asks for that word alone (${said.join(" | ")})`);
-    ok(await s.page.isVisible(".sb-chip-note"), "the chips say they can be tapped");
+    ok(await s.page.isVisible(".say-chip-note"), "the chips say they can be tapped");
     ok((await s.page.evaluate(() => JSON.parse(localStorage.getItem("xerra.attempts") || "[]"))).length === 0, "saying it files no attempt");
     if (process.env.SHOTS) await s.page.screenshot({ path: `${process.env.SHOTS}/sentences-said.png`, fullPage: true });
     errors.push(...s.errors);
