@@ -1479,6 +1479,11 @@ function playModel(rate) {
   }
 }
 
+/* Which take is the latest: counted at each Record (Codex, on the forks'
+   port). A take that finishes after a newer one has started is filed and
+   scored under its own card, but never put on screen over the newer one. */
+let takeSeq = 0;
+
 async function toggleRecording() {
   const button = document.getElementById("record");
   const label = document.getElementById("record-label");
@@ -1491,7 +1496,7 @@ async function toggleRecording() {
     /* The card is read before the wait, not after it (v181, Codex's
        follow-up): Next tapped while Stop finished used to file card A's take
        against card B. The question's state is A's too. */
-    const take = { phrase: currentPhrase(), asked: state.recall, peeked: state.peeked };
+    const take = { phrase: currentPhrase(), asked: state.recall, peeked: state.peeked, seq: takeSeq };
     const result = await state.recorder.stop();
     if (!result) {
       if (currentPhrase() === take.phrase) label.textContent = "Too short — try again";
@@ -1503,6 +1508,7 @@ async function toggleRecording() {
 
   stopEverything();
   state.recorder = new Recorder();
+  takeSeq += 1;
   try {
     await state.recorder.start();
   } catch (error) {
@@ -1531,6 +1537,8 @@ async function handleRecording({ blob, duration }, take) {
   /* Still on this card? A take finished after Next, Back or leaving the drill
      is filed and scored against its own card, but touches nothing on screen. */
   const here = () => Boolean(state.deck) && currentPhrase() === phrase;
+  // ...and no newer take has been started since this one.
+  const latest = () => here() && take.seq === takeSeq;
 
   // The question is over the moment it has been answered — the phrase, its
   // notes and Listen all come back now, to check yourself against the model.
@@ -1565,7 +1573,7 @@ async function handleRecording({ blob, duration }, take) {
   } catch {
     analysis = null;
   }
-  const shown = here();
+  const shown = latest();
   if (shown) {
     state.attempt = attempt;
     state.attemptBlob = blob;
@@ -1591,6 +1599,9 @@ async function handleRecording({ blob, duration }, take) {
   // filed as an offline attempt always was — spoken, so it counts.
 
   library.updateAttempt(attempt);
+  /* The score goes to the take on screen, whichever it is: the counter only
+     decides whether a *new* take may be put up (Codex, #178 — a retake that
+     failed or was too short left this one's score pending for good). */
   if (!here() || state.attempt?.id !== attempt.id) return;
   state.scoringNow = false;
   state.attempt = attempt;
