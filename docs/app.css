@@ -2678,8 +2678,12 @@ div.due-strip.done:active { transform: none; }
 .say-panel .word-say { margin: 0; }
 .say-more { display: flex; justify-content: center; gap: 22px; }
 .say-scoring { margin: 0; text-align: center; }
-.say-next { width: 100%; margin-top: 14px; }
-.say-next ~ .focus-note { margin-top: 18px; }
+/* Next under the panel; Back (v178) beside it from the second card, a
+   plain button and narrower, so Next is still the one to press. */
+.say-next-row { display: flex; gap: 10px; margin-top: 14px; }
+.say-next-row .say-next { flex: 1; }
+.say-next-row .drill-back { flex: none; padding-left: 14px; padding-right: 14px; }
+.say-next-row ~ .focus-note { margin-top: 18px; }
 
 /* Settings → Say it as (v160) */
 .sayas-list { list-style: none; margin: 0 0 10px; padding: 0; }

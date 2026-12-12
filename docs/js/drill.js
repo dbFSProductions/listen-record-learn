@@ -523,6 +523,10 @@ export function renderDrill() {
      below. Same cases as the dock: not road, quiet or the shape gate. */
   const docked = !road && !quiet && !gating;
   const nextUnderScore = Boolean(attempt) && !road && !docked;
+  /* v178: Back, from the second card on — *"Sometimes I press next by
+     mistake and there's no way to go back one."* It reloads the card before
+     fresh, as arriving at it does; what you said there is already filed. */
+  const backButton = state.index > 0 ? `<button class="btn drill-back" id="prev">‹ Back</button>` : "";
   const nextRow = `
     <div class="btn-row drill-next" style="margin:18px 0 ${nextUnderScore ? "14px" : "0"}">
       ${
@@ -530,6 +534,7 @@ export function renderDrill() {
         // and Next takes the whole width — a bigger target for a moving thumb.
         road ? "" : `<button class="btn" id="history">History</button>`
       }
+      ${backButton}
       ${
         // The last phrase used to leave a greyed-out Next sitting there looking
         // broken. It's the way back to the list instead.
@@ -738,7 +743,10 @@ export function renderDrill() {
           <button class="link" id="history">History</button>
         </div>
       </div>
-      <button class="btn btn-primary say-next" id="${last ? "done" : "next"}">${last ? "Done ✓" : "Next ›"}</button>`;
+      <div class="say-next-row">
+        ${backButton}
+        <button class="btn btn-primary say-next" id="${last ? "done" : "next"}">${last ? "Done ✓" : "Next ›"}</button>
+      </div>`;
   }
 
   view.innerHTML = topbar + body;
@@ -791,6 +799,12 @@ export function renderDrill() {
   });
   document.getElementById("task-reply-say")?.addEventListener("click", (event) => {
     sayAloud(event.currentTarget, state.taskReply?.text ?? "", phrase.language, "Couldn't play that reply.");
+  });
+  document.getElementById("prev")?.addEventListener("click", () => {
+    if (state.index <= 0) return;
+    stopEverything();
+    state.index--;
+    loadPhrase();
   });
   document.getElementById("next")?.addEventListener("click", () => {
     stopEverything();
