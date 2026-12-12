@@ -221,8 +221,9 @@ export function sayResult(attempt) {
         ${attempt.transcript ? `<span class="muted">Heard: ${esc(attempt.transcript)}</span>` : ""}
       </div>
     </div>
-    ${weakest.length ? wordSayRow(weakest.map((word) => word.word)) : ""}
     ${
+      /* v174: no ▸ word row here — the chip says it (*"way too many places
+         where I can hear the worst words pronounced"*). */
       scored.length
         ? `<div class="chips say-chips">${scored
             .map(
@@ -441,7 +442,9 @@ export function wireComparison() {
       if (!box) return;
       /* The play buttons are on the box whether or not Azure gave the word
          any sounds: hearing it is the point of tapping it. */
-      const say = wordSayRow([word.word], { slow: true });
+      /* In the panel the chip itself says the word (v171), so its sounds box
+         carries no second pair of play buttons (v174). */
+      const say = chip.closest(".say-chips") ? "" : wordSayRow([word.word], { slow: true });
       const { hasNamed, hints } = soundHints(word.word, word.phonemes, currentPhrase()?.language);
       const hintBlock = hints.length
         ? `<ul class="sound-hints">${hints.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>`

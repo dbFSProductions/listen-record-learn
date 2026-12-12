@@ -2669,6 +2669,9 @@ div.due-strip.done:active { transform: none; }
   background: var(--surface-2);
 }
 .say-panel .xat-result { margin-top: 0; }
+/* The dial's track is drawn in --surface-2, the panel's own grey: give it
+   the line colour here so the ring reads as a ring (v174). */
+.say-panel .dial circle:first-child, .sb-say .dial circle:first-child { stroke: var(--line); }
 /* v173: Listen is the thing to press — filled, the model's green, bigger
    than Yours. Yours keeps the blue ink of your own waveform. */
 .say-panel .say-listen { flex: 1.3; min-height: 54px; font-size: 1rem; }
