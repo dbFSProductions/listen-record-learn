@@ -62,3 +62,11 @@ checks had simulated too kindly. Fixed in v182, each pinned by
 
 Still open: the Worker cutting long input without saying, deck deletion
 rewriting the library once per card.
+
+## Standing review on every pull request
+
+From December 2026 a Codex reviewer is set up to comment on new pull
+requests against `main`. Check that its review has actually arrived before
+merging rather than assuming it did. Its comments are read like any outside
+review: a finding is fixed on the branch or declined with a reason in the
+pull request, and anything kept is recorded here.
