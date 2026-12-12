@@ -1531,11 +1531,12 @@ export const library = {
      the deck back. Returns what it destroyed, for the message afterwards. */
   async deleteDeck(deck, language) {
     const doomed = this.forLanguage(language).filter((p) => p.deck === deck);
-    let recordings = 0;
-    for (const phrase of doomed) {
-      recordings += this.attemptsFor(phrase.id).length;
-      await this.remove(phrase.id);
-    }
+    const ids = new Set(doomed.map((p) => p.id));
+    const recordings = this.attempts.filter((a) => ids.has(a.phraseID)).length;
+    /* One pass and one write for the whole deck (v183, the reviews): it was
+       a full rescan and two full rewrites of the library per card, and a
+       failure part way left half a deck. */
+    if (!(await this.removeMany(ids))) return { cards: 0, recordings: 0, failed: true };
     customDecks.remove(deck, language);
     return { cards: doomed.length, recordings };
   },
@@ -1681,22 +1682,37 @@ export const library = {
      still listed, and a full phone left history pointing at audio already
      gone. An orphan blob costs a little space; a dangling entry a broken row. */
   async remove(phraseID) {
-    const doomed = this.attemptsFor(phraseID);
-    this.attempts = this.attempts.filter((a) => a.phraseID !== phraseID);
-    this.phrases = this.phrases.filter((p) => p.id !== phraseID);
-    if (this.retired.delete(phraseID)) this.saveRetired();
-    if (this.first.includes(phraseID)) {
-      this.first = this.first.filter((id) => id !== phraseID);
+    return this.removeMany(new Set([phraseID]));
+  },
+
+  /* Cards, their attempts, and the audio and drawings behind them. The list
+     is written first and the blobs cleared only once it is known to be on
+     disk; if the phone refused it, nothing changes, in memory either, and the
+     failure is toasted by writeJSON (Codex's follow-up). Returns whether it
+     happened. */
+  async removeMany(ids) {
+    const before = { phrases: this.phrases, attempts: this.attempts };
+    const doomed = this.attempts.filter((a) => ids.has(a.phraseID));
+    this.attempts = this.attempts.filter((a) => !ids.has(a.phraseID));
+    this.phrases = this.phrases.filter((p) => !ids.has(p.id));
+    if (!(this.savePhrases() & this.saveAttempts())) {
+      this.phrases = before.phrases;
+      this.attempts = before.attempts;
+      this.savePhrases();
+      this.saveAttempts();
+      return false;
+    }
+    let retired = false;
+    for (const id of ids) retired = this.retired.delete(id) || retired;
+    if (retired) this.saveRetired();
+    if (this.first.some((id) => ids.has(id))) {
+      this.first = this.first.filter((id) => !ids.has(id));
       this.saveFirst();
     }
-    const saved = this.savePhrases() & this.saveAttempts();
-    /* Only once the list is known to be on disk: if it was refused, the card
-       comes back at the next start and must come back with its audio
-       (Codex's follow-up). The failure itself is toasted by writeJSON. */
-    if (!saved) return;
     for (const attempt of doomed) await audioStore.deleteRecording(attempt.id).catch(() => null);
     // The drawing of its keyword picture goes with it, like the recordings do.
-    await audioStore.deletePicture(phraseID).catch(() => null);
+    for (const id of ids) await audioStore.deletePicture(id).catch(() => null);
+    return true;
   },
 
   attemptsFor(phraseID) {

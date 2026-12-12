@@ -60,5 +60,16 @@ checks had simulated too kindly. Fixed in v182, each pinned by
 | The offline download counted a clip the cache refused | counted only when read back from the cache (`speech.isCached`) |
 | What a backup leaves out was said only on import | said under Export too |
 
-Still open: the Worker cutting long input without saying, deck deletion
-rewriting the library once per card.
+Left open at v182, closed in v183 (`tools/checks/limits-and-decks.js`):
+
+- **The Worker cut long input without saying.** Fixed on the client, not in
+  the shared Worker: `WORKER_LIMITS` in `card-assistant.js` mirrors its caps
+  (message 2,500, book page 4,000, reply 800, Real life's ask and place
+  1,000); `limitField` in `core.js` shows a count under the box from
+  four-fifths of the way, red once over, and `overLimit` refuses to send.
+  Feeds and Viquipèdia already cap their own text at a paragraph and are
+  left alone.
+- **Deck deletion rewrote the library once per card.** `library.removeMany`
+  does a deck in one pass and one write; a refused write leaves every card in
+  place, in memory and on disk, and the deck manager says nothing more
+  (writeJSON has toasted). `remove` is `removeMany` of one.

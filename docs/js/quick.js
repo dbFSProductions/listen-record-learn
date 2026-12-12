@@ -3,9 +3,9 @@
 import { library, settings, LANGUAGES, QUICK_DECK, MY_PHRASES, messages } from "./store.js";
 import { Recorder } from "./audio.js";
 import { speech, transcription, LISTEN_MAX_SECONDS } from "./speech.js";
-import { cardAssistant } from "./card-assistant.js";
+import { cardAssistant, WORKER_LIMITS } from "./card-assistant.js";
 import {
-  TILE_BY_KEY, autosize, esc, foldCard, pageHead, state, stopEverything, toast, view,
+  TILE_BY_KEY, autosize, esc, foldCard, limitField, overLimit, pageHead, state, stopEverything, toast, view,
 } from "./core.js";
 import { render } from "./app.js";
 import { firstLine, isMessage, keepNoteAudio } from "./message.js";
@@ -146,6 +146,9 @@ export function renderQuick() {
     <div id="quick-messages"></div>`;
 
   document.getElementById("quick-go")?.addEventListener("click", ask);
+  limitField(document.getElementById("quick-ask"), WORKER_LIMITS.ask);
+  limitField(document.getElementById("quick-where"), WORKER_LIMITS.ask);
+  limitField(document.getElementById("msg-text"), WORKER_LIMITS.message);
   /* Where you are outlasts one question — the next thing you need at the
      post office is still at the post office — so it stays in its box after
      an answer, and on `state` across a visit to the drill and back — but no
@@ -261,6 +264,7 @@ export function renderQuick() {
         clipped = clipped || heard.clipped;
       }
       field.value = done.join("\n\n");
+      field.dispatchEvent(new Event("input")); // the count under the box
       heardClips = clips;
       const words = field.value.split(/\s+/).filter(Boolean).length;
       note.innerHTML = `${esc(`Wrote down ${words} word${words === 1 ? "" : "s"}.`)} Fix anything misheard, then <b>Read it</b>.${
@@ -346,6 +350,7 @@ export function renderQuick() {
       field.focus();
       return;
     }
+    if (overLimit(text, WORKER_LIMITS.message, "That message")) return;
     errorBox.hidden = true;
     button.disabled = true;
     button.innerHTML = `<span class="spinner"></span> Reading…`;
@@ -428,7 +433,7 @@ export function renderQuick() {
       startDeck(phrase.deck, phrase.id);
     });
     box.querySelector("[data-quick-drop]").addEventListener("click", async () => {
-      await library.remove(phrase.id);
+      if (!(await library.remove(phrase.id))) return;
       state.quick = null;
       paintAnswer();
       paintRecent();
@@ -653,6 +658,7 @@ export function renderQuick() {
       field.focus();
       return;
     }
+    if (overLimit(line, WORKER_LIMITS.ask, "What you want to say") || overLimit(where, WORKER_LIMITS.ask, "Where you are")) return;
     errorBox.hidden = true;
     button.disabled = true;
     button.innerHTML = `<span class="spinner"></span> Asking…`;
