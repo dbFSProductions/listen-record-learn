@@ -39,7 +39,7 @@ const { ok, done } = tally("drill");
   ok(await page.$eval("#compare-details", (d) => !d.open), "Compare is shut by default");
   ok(await page.evaluate(() => {
     const before = (a, b) => Boolean(document.querySelector(a).compareDocumentPosition(document.querySelector(b)) & Node.DOCUMENT_POSITION_FOLLOWING);
-    return Boolean(document.querySelector(".say-panel + #next")) && before("#history", "#compare-details");
+    return Boolean(document.querySelector(".say-panel + .say-next-row #next")) && before("#history", "#compare-details");
   }), "Next is under the panel (v169); History stays above Compare");
   ok((await page.$$("#next")).length === 1, "and only once");
   await page.click("#compare-details summary");

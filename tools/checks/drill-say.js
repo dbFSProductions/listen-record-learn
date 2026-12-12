@@ -116,6 +116,15 @@ const { ok, done } = tally("drill-say");
   await page.waitForFunction(() => /2\/15/.test(document.querySelector(".progress-pill")?.textContent ?? ""));
   ok(!(await page.$(".say-panel .dial-value")), "a new card starts with no score");
 
+  // v178: Back, from the second card on — the card before, fresh.
+  ok(await page.$(".say-next-row #prev"), "the second card has Back beside Next");
+  await shot("drill-say-back");
+  await page.click("#prev");
+  await page.waitForFunction(() => /1\/15/.test(document.querySelector(".progress-pill")?.textContent ?? ""));
+  ok(!(await page.$("#prev")), "Back goes to the card before, which has no Back of its own");
+  await page.click("#next");
+  await page.waitForFunction(() => /2\/15/.test(document.querySelector(".progress-pill")?.textContent ?? ""));
+
   // An unscored go shows its error in the panel.
   await page.waitForTimeout(1200);
   await page.evaluate(async () => {
@@ -131,6 +140,7 @@ const { ok, done } = tally("drill-say");
 
   await page.click("#road-toggle");
   ok(!(await page.$(".say-panel")) && (await page.$(".record-wrap #record")), "road mode keeps its own layout");
+  ok(await page.$(".drill-next #prev"), "road mode has Back too");
   await page.click("#road-toggle");
   await page.click("#quiet-toggle");
   ok(!(await page.$(".say-panel")), "quiet mode has no panel");

@@ -1078,3 +1078,11 @@ Still separate, on purpose: what sits under the row. The drill has the
 weakest-word line, chips that open a sounds box, Slow / History and Next.
 Build has chips with a ▸ mark and no sounds box. A change to the row goes
 in `sayRow`; a change to the result belongs to whichever page owns it.
+
+v178: Back. *"Sometimes I press next by mistake and there's no way to go
+back one."* From the second card on, `‹ Back` (`#prev`) sits beside Next:
+under the panel (a plain, narrower button, so Next stays the one to press),
+and in the old Next row that road and quiet mode use. It steps `state.index`
+back and calls `loadPhrase`, so the card comes back fresh, as if arriving at
+it. A take already said there stays filed; nothing is undone. Not added to
+Build, where Next starts a new sentence and the last one is gone.
