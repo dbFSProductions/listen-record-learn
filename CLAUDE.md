@@ -348,7 +348,7 @@ state below changed, update this one.
 
 ## State
 
-- **v174 / `xerra-v174`** — `js/version.js` first, `sw.js` second.
+- **v175 / `xerra-v175`** — `js/version.js` first, `sw.js` second.
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
   flame in the header, search, and the gear to Settings.
@@ -475,6 +475,7 @@ state below changed, update this one.
   has Model and You side by side, to A/B without scrolling up.
 - v174: in the panel a word is heard one way, its chip — no ▸ row under
   the weakest word, no play pair in the sounds box; the dial's track shows.
+- v175: Yours matches Listen — same size, filled blue, faded until a take.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.

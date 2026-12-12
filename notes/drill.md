@@ -1056,3 +1056,9 @@ chip inside `.say-chips` opens its sounds box without play buttons. The old
 score card (`renderScore`, used outside the panel) keeps its own. Also: the
 dial's track was drawn in `--surface-2`, the panel's own grey, so a low score
 showed as a lone arc. Inside the panel (and Build's) it now uses `--line`.
+
+v175: *"The listen button now seems unbalanced against the yours button"*.
+v173 had made Listen filled and wider, with Yours left as plain blue text.
+Now Yours matches it: the same size, filled in your blue (`btn-you`), with
+a play mark. The row reads model green | mic | you blue. Before a go Yours
+is faded (disabled), so Listen is still the obvious thing to press.
