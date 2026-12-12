@@ -1046,3 +1046,13 @@ button wears the colour of the waveform it plays. And *"the compare section
 needs a listen button too … to a/b without having to scroll back up"*:
 Compare opens on Model (green, `#compare-listen`, the same `playModel(1)` as
 Listen) beside You (blue, `#play-you`), on one row.
+
+v174: *"This section now shows way too many places where I can hear the
+worst words pronounced"*, from a screenshot showing the weakest word three
+times: ▸ Hi under the headline, the Hi chip, and ▸ Hi / ▸ Slow in its sounds
+box. Since v171 the chip says its word (a second tap slow), so in the panel
+that is now the only way. `sayResult` no longer adds the `wordSayRow`, and a
+chip inside `.say-chips` opens its sounds box without play buttons. The old
+score card (`renderScore`, used outside the panel) keeps its own. Also: the
+dial's track was drawn in `--surface-2`, the panel's own grey, so a low score
+showed as a lone arc. Inside the panel (and Build's) it now uses `--line`.

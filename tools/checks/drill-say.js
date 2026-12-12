@@ -53,13 +53,17 @@ const { ok, done } = tally("drill-say");
   ok(await page.$(".say-panel #slow") && (await page.$(".say-panel #history")), "Slow and History in the panel");
   await shot("drill-say-before");
 
+  // A low score, so there is a weakest word to name (and not to play twice).
+  await page.evaluate(() => { window.__sdk.score = 61; });
   await page.click("#record");
   await page.waitForSelector("#record.recording");
   await page.waitForTimeout(700);
   ok(/Recording…/.test(await page.textContent("#record-label")), "recording shows its timer under the row");
   await page.click("#record");
   await page.waitForSelector(".say-panel .dial-value");
-  ok((await page.textContent(".say-panel .dial-value")).trim() === "95", "the score is in the panel");
+  ok((await page.textContent(".say-panel .dial-value")).trim() === "61", "the score is in the panel");
+  ok(await page.$eval(".say-panel .dial circle", (c) => getComputedStyle(c).stroke !== getComputedStyle(c.closest(".say-panel")).backgroundColor),
+    "the dial's track shows against the panel");
   ok(/Again\? Tap the mic/.test(await page.textContent("#record-label")), "then: Again? Tap the mic.");
   ok(await page.$eval("#say-yours", (b) => !b.disabled), "Yours plays the take");
   ok((await page.$$(".say-chips .chip")).length > 0, "the words as chips with their scores");
@@ -94,6 +98,9 @@ const { ok, done } = tally("drill-say");
   ok(said.some((t) => t.includes(word)) && !said.some((t) => /[.,!?]/.test(t.replace(/<[^>]+>/g, "").replace(/rate="[^"]*"/g, ""))),
     `tapping a chip says that word (${word})`);
   ok(await page.$("#phoneme-detail .phoneme-box"), "a chip opens its sounds");
+  // v174: one way to hear a word — the chip. No ▸ row under the weakest word,
+  // no play buttons in the sounds box.
+  ok(!(await page.$(".say-panel [data-say-word]")), "no second or third play button for a word");
   ok(await page.isVisible(".say-panel .sb-chip-note"), "the chips say they can be tapped");
   await shot("drill-say-after");
   await page.emulateMedia({ colorScheme: "dark" });
