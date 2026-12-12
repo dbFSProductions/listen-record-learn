@@ -1205,8 +1205,30 @@ function writeJSON(key, value) {
     and the page should reload to read it. */
 export class RestoreFailed extends Error {}
 
+/* Every backup says which app wrote it (`app`, the storage prefix) and in
+   what shape (`format`). The four family apps keep much the same fields, so
+   before this a Mum-o-lingo backup restored into Dad-o-lingo replaced his
+   library with hers (Codex's review). A file that names another app is
+   refused; one that names none was written before the tag, and Settings says
+   it cannot tell where it came from. */
+export const BACKUP_APP = "xerra";
+export const BACKUP_FORMAT = 1;
+const BACKUP_NAMES = {
+  xerra: "fin·o·lingo",
+  debolingo: "Deb-o-lingo",
+  mumolingo: "Mum-o-lingo",
+  dadolingo: "Dad-o-lingo",
+};
+
 export function backupProblem(parsed) {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return "That isn't a backup file.";
+  if (parsed.app != null && parsed.app !== BACKUP_APP) {
+    return `That is a backup from ${BACKUP_NAMES[parsed.app] ?? String(parsed.app)}, not fin·o·lingo.`;
+  }
+  if (parsed.app == null && Array.isArray(parsed.customPhrases)) return "That looks like a backup from one of the sister apps, not fin·o·lingo.";
+  if (typeof parsed.format === "number" && parsed.format > BACKUP_FORMAT) {
+    return "That backup was made by a newer version of the app. Update first (Settings → Version).";
+  }
   if (!Array.isArray(parsed.phrases)) return "No phrases in that file.";
   const ids = new Set();
   for (const [i, phrase] of parsed.phrases.entries()) {
@@ -2041,6 +2063,9 @@ export const library = {
   async exportJSON() {
     return JSON.stringify(
       {
+        // Which app wrote it, so a sister app's file is refused (Codex's review).
+        app: BACKUP_APP,
+        format: BACKUP_FORMAT,
         exportedAt: new Date().toISOString(),
         phrases: this.phrases,
         attempts: this.attempts,

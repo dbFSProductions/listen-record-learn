@@ -85,3 +85,29 @@ Codex reviewed #176 (v183) and found two more, both fixed before it merged:
   cards left) and passes now.
 - **Low — Real life's count stayed after the ask box was cleared.** Clearing
   `.value` fires no `input`; the success path now dispatches one.
+
+### Codex on the forks' port (Deb-o-lingo #72, Mum-o-lingo #34, Dad-o-lingo #8)
+
+Codex reviewed the three merged ports too. One finding was the family's,
+not only theirs:
+
+- **High — a backup from a sister app could replace the library.** Nothing
+  in a backup said which app wrote it, and the forks share their fields, so
+  Mum's file restored into Dad's app replaced his library. Xerra's own
+  backups have `attempts`, which a fork accepted on its own. From v184
+  (Xerra), v80 (Deb), v40 (Mum), v12 (Dad) every backup carries `app` (the
+  storage prefix) and `format`; another app's file is refused by name, an
+  untagged file of another app's shape is refused, a newer format says to
+  update first, and an untagged file of the right shape is accepted with a
+  line on the sheet saying it can't tell where it came from.
+  `tools/checks/backup-tag.js` here, `codex-review.js` in each fork.
+- **Medium (forks) — a take finished after Next/Skip filed under the next
+  card.** Xerra's v182 fix, ported.
+- **Medium (Mum, Dad) — the offline download could still ask ElevenLabs** if
+  its ten-minute rest ran out during the batch. The batch is now Azure-only
+  by construction (`speech.azureClip`). Xerra's download was Azure-only from
+  v181 and never goes through the ElevenLabs path.
+
+Each fork's `codex-review.js` fails on the merged port for every finding
+and passes on the fix.
+

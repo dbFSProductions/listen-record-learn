@@ -295,6 +295,7 @@ missing, `npx playwright@1.49.1 install chromium`.
   download count.
 - `limits-and-decks.js`: the count under a long message and the refusal
   to send it; deleting a deck in one write, and nothing on a refused one.
+- `backup-tag.js`: a backup names its app; a sister app's is refused.
 - `lib.js` has the helpers: `open()` (a fresh phone-sized page, service worker
   blocked, settings seeded), `stubWorker()` (answer the card assistant),
   `fakeAzure` (a stand-in Speech SDK; `__sdk.once` steers scoring), `toneWav()`, `tally()`.
@@ -357,7 +358,7 @@ state below changed, update this one.
 
 ## State
 
-- **v183 / `xerra-v183`** — `js/version.js` first, `sw.js` second.
+- **v184 / `xerra-v184`** — `js/version.js` first, `sw.js` second.
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
   flame in the header, search, and the gear to Settings.
@@ -509,6 +510,10 @@ state below changed, update this one.
 - v183: a typed box the Worker reads only so much of shows a count and
   refuses to send more (`limitField`, `WORKER_LIMITS`); a deck is deleted in
   one write, all or nothing. `notes/reviews/README.md`.
+- v184: a backup says which app wrote it (`app: "xerra"`, `format: 1`);
+  one from a sister app is refused, and an untagged one is restored only
+  after the sheet says it can't tell (Codex, on the forks' port).
+  `notes/reviews/README.md`.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.

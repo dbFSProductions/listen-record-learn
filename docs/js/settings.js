@@ -693,6 +693,9 @@ export function renderSettings() {
          Attempts: <b>${library.attempts.length}</b> now → <b>${count(parsed.attempts)}</b>
        </p>
        <p class="tiny muted">Recordings, drawings and book text are not in a backup, so they are not changed.</p>
+       ${parsed.app
+         ? ""
+         : `<p class="small" id="import-untagged"><b>This file doesn't say which app it came from</b> — backups made before v184 don't. Only replace if it is a fin·o·lingo backup.</p>`}
        <div class="btn-row">
          <button class="btn" data-close-sheet>Cancel</button>
          <button class="btn btn-danger" id="import-go">Replace</button>
