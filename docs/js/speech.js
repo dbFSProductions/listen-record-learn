@@ -408,7 +408,7 @@ export const scoring = {
       }
 
       const pa = SDK.PronunciationAssessmentResult.fromResult(result);
-      const words = (pa.detailResult?.Words ?? []).map((word) => ({
+      const all = (pa.detailResult?.Words ?? []).map((word) => ({
         word: word.Word,
         score: word.PronunciationAssessment?.AccuracyScore ?? null,
         errorType: word.PronunciationAssessment?.ErrorType ?? null,
@@ -418,7 +418,16 @@ export const scoring = {
         })),
       }));
 
+      /* v179: Azure's miscue list puts a word it heard that is not in the
+         phrase (an Insertion) among the phrase's own words, with a score of
+         its own. Say *barra* as *pa* and the list read una · pa 54 · barra 0
+         · de · pa 100, reported as *"it seems to grade me twice on pa"*. The
+         phrase's words stay in `words`, the only list anything scores or
+         chips; what was heard besides goes in `extra`, shown as a line. */
+      const words = all.filter((word) => word.errorType !== "Insertion");
+      const extra = all.filter((word) => word.errorType === "Insertion").map((word) => word.word);
       return {
+        extra,
         overall: pa.pronunciationScore ?? null,
         accuracy: pa.accuracyScore ?? null,
         fluency: pa.fluencyScore ?? null,

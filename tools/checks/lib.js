@@ -120,7 +120,8 @@ function fakeAzure() {
     PronunciationAssessmentResult: {
       fromResult: (r) => ({
         pronunciationScore: S.score, accuracyScore: S.score, fluencyScore: S.score, completenessScore: 100,
-        detailResult: { Words: String(r.__words || "").split(/\s+/).filter(Boolean).map((Word) => ({ Word, PronunciationAssessment: { AccuracyScore: S.score, ErrorType: "None" }, Phonemes: [] })) },
+        // S.words, when set: Azure's word list as given (e.g. with an Insertion).
+        detailResult: { Words: S.words ?? String(r.__words || "").split(/\s+/).filter(Boolean).map((Word) => ({ Word, PronunciationAssessment: { AccuracyScore: S.score, ErrorType: "None" }, Phonemes: [] })) },
       }),
     },
     // No synthesiser: Listen falls through to the browser voice, which a

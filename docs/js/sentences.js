@@ -6,7 +6,7 @@ import { goHome, render } from "./app.js";
 import { Recorder } from "./audio.js";
 import { scoring } from "./speech.js";
 import { shuffle } from "./practice.js";
-import { scoreDial } from "./score.js";
+import { extraHeard, scoreDial } from "./score.js";
 import { sayAloud } from "./voices.js";
 
 /* Ported from Deb-o-lingo's Build (her v69–v71), where it was asked for as a
@@ -695,7 +695,7 @@ function takeResult(game) {
   const score = attemptScore(scored);
   const words = (scored.words ?? [])
     .map((word) => ({ ...word, score: word.errorType === "Omission" ? 0 : word.score }))
-    .filter((word) => typeof word.score === "number");
+    .filter((word) => word.errorType !== "Insertion" && typeof word.score === "number");
   const weakest = [...words].sort((a, b) => a.score - b.score)[0];
   return `
     <div class="xat-result ${scoreClass(score)}">
@@ -711,6 +711,7 @@ function takeResult(game) {
             : `<b>${Math.round(score)}</b>`
         }
         ${scored.transcript ? `<span class="muted">Heard: ${esc(scored.transcript)}</span>` : ""}
+        ${extraHeard(scored)}
       </div>
     </div>
     ${

@@ -348,7 +348,7 @@ state below changed, update this one.
 
 ## State
 
-- **v178 / `xerra-v178`** — `js/version.js` first, `sw.js` second.
+- **v179 / `xerra-v179`** — `js/version.js` first, `sw.js` second.
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
   flame in the header, search, and the gear to Settings.
@@ -482,6 +482,9 @@ state below changed, update this one.
   under it.
 - v178: Back beside Next in the drill from the second card (every mode);
   it reloads the card before, fresh.
+- v179: a word Azure heard that is not in the phrase (an Insertion) is no
+  longer a chip or a score — `words` is the phrase's, `extra` the rest,
+  shown as *Also heard*. `notes/drill.md`.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.

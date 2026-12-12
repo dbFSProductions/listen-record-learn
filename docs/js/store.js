@@ -1195,7 +1195,8 @@ function writeJSON(key, value) {
    so this reads back over the whole history without a migration. The
    aggregates are the fallback for an attempt that somehow has no words. */
 export function attemptScore(attempt) {
-  const words = attempt?.words ?? [];
+  // Insertions are not words of the phrase (v179; older attempts kept them).
+  const words = (attempt?.words ?? []).filter((word) => word.errorType !== "Insertion");
   const scores = words
     .map((word) => (word.errorType === "Omission" ? 0 : word.score))
     .filter((score) => typeof score === "number");
