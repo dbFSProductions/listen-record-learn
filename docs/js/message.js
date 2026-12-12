@@ -4,8 +4,8 @@ import {
   library, settings, audioStore, LANGUAGES, messages, messagesDeck, readingDeck, booksDeck,
   readingWordsDeck, books, bookStore, voicesFor, voiceCanRead, voiceProvider,
 } from "./store.js";
-import { cardAssistant } from "./card-assistant.js";
-import { TILE_BY_KEY, autosize, esc, pageHead, state, stopEverything, toast, view } from "./core.js";
+import { cardAssistant, WORKER_LIMITS } from "./card-assistant.js";
+import { TILE_BY_KEY, autosize, esc, limitField, overLimit, pageHead, state, stopEverything, toast, view } from "./core.js";
 import { render } from "./app.js";
 import { cardChatPanel } from "./ask.js";
 import { openBookPage, trimWord } from "./books.js";
@@ -1090,6 +1090,7 @@ export function renderMessage() {
       }`;
     const field = document.getElementById("msg-draft");
     autosize(field);
+    limitField(field, WORKER_LIMITS.draft);
     document.getElementById("msg-reply-go").onclick = () => sendReply(field.value.trim());
     const say = document.getElementById("msg-reply-say");
     say?.addEventListener("click", () => sayAloud(say, reply.text, item.language, "Couldn't play that."));
@@ -1143,6 +1144,7 @@ export function renderMessage() {
       field.focus();
       return;
     }
+    if (overLimit(draft, WORKER_LIMITS.draft, "Your reply")) return;
     errorBox.hidden = true;
     button.disabled = true;
     button.innerHTML = `<span class="spinner"></span> Checking…`;

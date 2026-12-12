@@ -2,8 +2,8 @@
 
 import { library, settings, LANGUAGES, messages, readingWordsDeck, books, bookStore } from "./store.js";
 import { readEpub, chunkChapters, pageHash } from "./epub.js";
-import { cardAssistant } from "./card-assistant.js";
-import { esc, foldCard, pageHead, state, toast, view } from "./core.js";
+import { cardAssistant, WORKER_LIMITS } from "./card-assistant.js";
+import { esc, foldCard, limitField, overLimit, pageHead, state, toast, view } from "./core.js";
 import { render } from "./app.js";
 import { foldAccents } from "./drill.js";
 import { firstLine } from "./message.js";
@@ -257,6 +257,7 @@ export function wireBookCard(fixedTitle = null) {
     if (fresh) nameBox.focus();
   });
   const chosen = () => (pick ? (pick.value || nameBox?.value.trim() || "") : "");
+  limitField(document.getElementById("book-text"), WORKER_LIMITS.book);
   button.addEventListener("click", async () => {
     const titleBox = document.getElementById("book-title");
     const textBox = document.getElementById("book-text");
@@ -271,6 +272,7 @@ export function wireBookCard(fixedTitle = null) {
       textBox.focus();
       return;
     }
+    if (overLimit(text, WORKER_LIMITS.book, "That page")) return;
     errorBox.hidden = true;
     button.disabled = true;
     button.innerHTML = `<span class="spinner"></span> Reading…`;
