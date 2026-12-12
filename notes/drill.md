@@ -1086,3 +1086,26 @@ and in the old Next row that road and quiet mode use. It steps `state.index`
 back and calls `loadPhrase`, so the card comes back fresh, as if arriving at
 it. A take already said there stays filed; nothing is undone. Not added to
 Build, where Next starts a new sentence and the last one is gone.
+
+v179: *"it seems to grade me twice on pa"*. The phrase was *Em pot donar
+una barra de pa?*, and the chips read una 99 · pa 54 · barra 0 · de 68 ·
+pa 100. With `enableMiscue` on, Azure's word list mixes two kinds of entry:
+the phrase's own words (scored, or `Omission` when missing) and words it
+heard that are not in the phrase (`Insertion`, with a score of their own).
+*barra* said as something like *pa* comes back as an Insertion *pa* plus an
+omitted *barra*. The app chipped and scored every entry, so the Insertion
+looked like the phrase's *pa* graded twice, and could set the dial.
+
+`scoring.score` now splits them: `words` holds only the phrase's words,
+`extra` the inserted ones. `attemptScore` also skips Insertions, for
+attempts filed before this. The drill's panel and Build show the extras as
+one line, *Also heard, not in the phrase: «pa»*, with no chip and no score.
+The omitted word still scores 0, so a substitution still costs what it
+should.
+
+Also reported, and left as it is at the owner's choice: Azure scores an
+unstressed *Em* said correctly, [əm], below one said like English *em*.
+That is Azure's model, which the app cannot change. The two options offered
+were to show short clitics without counting them toward the dial, or to
+hide them. The answer was to leave them scored like any word. See
+`notes/audio.md`, *And then the card said `Em` on a hundred*.

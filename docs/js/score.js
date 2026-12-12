@@ -199,7 +199,7 @@ export function sayResult(attempt) {
       : `<div class="notice bad">Not scored (${esc(attempt.engine || "no result")}). Try again; if it keeps happening, run Settings → Check the scorer.</div>`;
   const scored = (attempt.words ?? [])
     .map((word, i) => ({ ...word, i, score: word.errorType === "Omission" ? 0 : word.score }))
-    .filter((word) => typeof word.score === "number");
+    .filter((word) => word.errorType !== "Insertion" && typeof word.score === "number");
   const lowest = scored.length ? Math.min(...scored.map((word) => word.score)) : null;
   const tied = lowest === null ? [] : scored.filter((word) => word.score === lowest);
   const weakest = score >= GOOD || tied.length > 3 ? [] : tied;
@@ -219,6 +219,7 @@ export function sayResult(attempt) {
       <div class="xat-result-text">
         ${headline}
         ${attempt.transcript ? `<span class="muted">Heard: ${esc(attempt.transcript)}</span>` : ""}
+        ${extraHeard(attempt)}
       </div>
     </div>
     ${
@@ -234,6 +235,15 @@ export function sayResult(attempt) {
            <div id="phoneme-detail"></div>`
         : ""
     }`;
+}
+
+/* What Azure heard that is not in the phrase (v179): a line, not a chip —
+   it is not a word you were asked to say, so it has no score here. */
+export function extraHeard(take) {
+  const extra = take?.extra ?? (take?.words ?? []).filter((w) => w.errorType === "Insertion").map((w) => w.word);
+  return extra.length
+    ? `<span class="muted say-extra">Also heard, not in the phrase: ${extra.map((w) => `«${esc(w)}»`).join(", ")}</span>`
+    : "";
 }
 
 function verdictFor(score) {
@@ -288,8 +298,10 @@ function renderScore(attempt, bare = false) {
     .join("");
 
   const chips = attempt.words
+    .map((word, i) => ({ word, i }))
+    .filter(({ word }) => word.errorType !== "Insertion")
     .map(
-      (word, i) =>
+      ({ word, i }) =>
         `<button class="chip ${scoreClass(word.score)}" data-word="${i}">${esc(word.word)}</button>`
     )
     .join("");
@@ -314,7 +326,7 @@ function renderScore(attempt, bare = false) {
      finding and the verdict is already saying so. */
   const scored = attempt.words
     .map((word) => ({ ...word, score: word.errorType === "Omission" ? 0 : word.score }))
-    .filter((word) => typeof word.score === "number");
+    .filter((word) => word.errorType !== "Insertion" && typeof word.score === "number");
   const lowest = scored.length ? Math.min(...scored.map((word) => word.score)) : null;
   const tied = lowest === null ? [] : scored.filter((word) => word.score === lowest);
   const weakest = score >= GOOD || tied.length > 3 ? [] : tied;

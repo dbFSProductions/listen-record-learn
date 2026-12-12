@@ -116,6 +116,34 @@ const { ok, done } = tally("drill-say");
   await page.waitForFunction(() => /2\/15/.test(document.querySelector(".progress-pill")?.textContent ?? ""));
   ok(!(await page.$(".say-panel .dial-value")), "a new card starts with no score");
 
+  // v179: a word heard that is not in the phrase (Azure's Insertion) is not a
+  // chip and not scored, the phone's "grade me twice on pa".
+  await page.waitForTimeout(1200);
+  const card2 = (await page.textContent(".drill-text")).trim().split(/\s+/);
+  await page.evaluate((words) => {
+    const W = (Word, AccuracyScore, ErrorType = "None") => ({ Word, PronunciationAssessment: { AccuracyScore, ErrorType }, Phonemes: [] });
+    window.__sdk.words = [W(words[0], 100), W("pa", 54, "Insertion"), ...words.slice(1).map((w) => W(w, 100))];
+  }, card2);
+  await page.click("#record");
+  await page.waitForSelector("#record.recording");
+  await page.waitForTimeout(700);
+  await page.click("#record");
+  await page.waitForSelector(".say-panel .dial-value");
+  ok((await page.$$(".say-chips .chip")).length === card2.length, `one chip per word of the phrase, none for the extra (${card2.length})`);
+  ok((await page.textContent(".say-panel .dial-value")).trim() === "100", "the extra word does not set the dial");
+  ok(/Also heard, not in the phrase: «pa»/.test(await page.textContent(".say-panel")), "it is named as heard besides");
+  const filed = await page.evaluate(() => JSON.parse(localStorage.getItem("xerra.attempts")).at(-1));
+  ok(filed.words.every((w) => w.errorType !== "Insertion") && filed.extra?.[0] === "pa", "filed: the phrase's words, the extra apart");
+  await shot("drill-say-extra");
+  await page.evaluate(async () => {
+    window.__sdk.words = undefined;
+    const { attemptScore } = await import("/js/store.js");
+    window.__old = attemptScore({ words: [
+      { word: "una", score: 100, errorType: "None" }, { word: "pa", score: 54, errorType: "Insertion" }, { word: "barra", score: 90, errorType: "None" },
+    ] });
+  });
+  ok((await page.evaluate(() => window.__old)) === 90, "an older attempt with an Insertion filed scores without it");
+
   // v178: Back, from the second card on — the card before, fresh.
   ok(await page.$(".say-next-row #prev"), "the second card has Back beside Next");
   await shot("drill-say-back");
