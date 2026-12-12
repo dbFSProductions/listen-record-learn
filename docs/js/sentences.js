@@ -1,7 +1,7 @@
 // Build, the sentence game: an English prompt, a tray of tiles, put the sentence together. A home square.
 
 import { library, settings, sentenceTally, LANGUAGES, attemptScore, voiceFor } from "./store.js";
-import { GOOD, MIC_SVG, PLAY_SVG, esc, homeLink, pageHead, player, scoreClass, state, stopEverything, toast, view } from "./core.js";
+import { GOOD, PLAY_SVG, esc, sayRow, homeLink, pageHead, player, scoreClass, state, stopEverything, toast, view } from "./core.js";
 import { goHome, render } from "./app.js";
 import { Recorder } from "./audio.js";
 import { scoring } from "./speech.js";
@@ -673,16 +673,13 @@ function paint() {
 function sayBlock(game) {
   const recording = state.recorder.isRecording;
   return `
-    <div class="sb-say">
-      <span class="sb-say-label">Now say it</span>
-      <div class="sb-say-row">
-        <button class="btn btn-ghost" id="sb-listen">Listen</button>
-        <button class="record sb-record ${recording ? "recording" : ""}" id="sb-record"
-                aria-label="${recording ? "Stop recording" : "Record yourself saying it"}" aria-pressed="${recording}"
-                ${game.hearing ? "disabled" : ""}>${MIC_SVG}</button>
-        <button class="btn btn-ghost" id="sb-yours" ${game.take?.blob && !recording ? "" : "disabled"}>Yours</button>
-      </div>
-      <p class="tiny muted sb-say-note" id="sb-say-note">${
+    <div class="say-box sb-say">
+      <span class="say-label">Now say it</span>
+      ${sayRow({
+        listenId: "sb-listen", recordId: "sb-record", yoursId: "sb-yours", recording,
+        recordDisabled: Boolean(game.hearing), yoursEnabled: Boolean(game.take?.blob && !recording),
+      })}
+      <p class="tiny muted say-note" id="sb-say-note">${
         game.sayNote ??
         (settings.hasAzure
           ? "Tap the mic, say it, tap again. As many goes as you like."
@@ -725,7 +722,7 @@ function takeResult(game) {
                          aria-label="Hear ${esc(sayable(w.word))}">${PLAY_SVG}${esc(sayable(w.word))} <b>${Math.round(w.score)}</b></button>`
             )
             .join("")}</div>
-           <p class="tiny muted sb-chip-note">Tap a word to hear it; tap it again to hear it slowly.</p>`
+           <p class="tiny muted say-chip-note">Tap a word to hear it; tap it again to hear it slowly.</p>`
         : ""
     }`;
 }

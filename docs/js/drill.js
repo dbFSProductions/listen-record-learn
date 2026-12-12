@@ -7,7 +7,7 @@ import {
 import { Recorder, analyse } from "./audio.js";
 import { speech, browserSpeech, scoring } from "./speech.js";
 import {
-  GOOD, PLAY_SVG, TILE_BY_KEY, autosize, closeSheet, esc, normaliseSentence, player, scoreClass, scoreColour,
+  GOOD, PLAY_SVG, TILE_BY_KEY, sayRow, autosize, closeSheet, esc, normaliseSentence, player, scoreClass, scoreColour,
   starButton, state, stopEverything, toast, view,
 } from "./core.js";
 import { render } from "./app.js";
@@ -723,25 +723,16 @@ export function renderDrill() {
           : "Tap the mic, say it, tap again."
         : "Again? Tap the mic.") + (settings.hasAzure ? "" : " Scoring needs the Azure key in Settings.");
     return `
-      <div class="say-panel">
-        <span class="sb-say-label">Now say it</span>
-        <div class="sb-say-row">
-          ${
-            asking
-              ? `<button class="btn btn-ghost" id="show-me">Show me</button>`
-              : `<button class="btn btn-primary say-listen${phoneVoice ? " btn-tagged" : ""}" id="listen"><span class="say-listen-main">${PLAY_SVG}Listen</span>${
-                  phoneVoice ? `<span class="phone-voice-tag">phone voice</span>` : ""
-                }</button>`
-          }
-          <button class="record sb-record" id="record" aria-label="Record">
-            <span class="record-ring" id="ring"></span>
-            <svg viewBox="0 0 24 24" id="record-icon"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a7 7 0 0 1-14 0" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 18v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-          </button>
-          <button class="btn btn-you say-yours" id="say-yours" ${attempt && state.attemptBlob ? "" : "disabled"}><span class="say-listen-main">${PLAY_SVG}Yours</span></button>
-        </div>
-        <p class="tiny muted sb-say-note" id="record-label">${hint}</p>
+      <div class="say-box say-panel">
+        <span class="say-label">Now say it</span>
+        ${sayRow({
+          listenId: "listen", recordId: "record", yoursId: "say-yours", phoneVoice,
+          left: asking ? `<button class="btn say-listen" id="show-me">Show me</button>` : null,
+          yoursEnabled: Boolean(attempt && state.attemptBlob),
+        })}
+        <p class="tiny muted say-note" id="record-label">${hint}</p>
         <div id="say-result">${sayResult(attempt)}</div>
-        ${attempt && attemptScore(attempt) != null && attempt.words?.length ? `<p class="tiny muted sb-chip-note">Tap a word to hear it; tap it again to hear it slowly.</p>` : ""}
+        ${attempt && attemptScore(attempt) != null && attempt.words?.length ? `<p class="tiny muted say-chip-note">Tap a word to hear it; tap it again to hear it slowly.</p>` : ""}
         <div class="say-more">
           ${asking ? "" : `<button class="link" id="slow">Slow</button>`}
           <button class="link" id="history">History</button>

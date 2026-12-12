@@ -89,7 +89,7 @@ one module per page. Older notes that say "in app.js" mean one of these.
 | file | what is in it |
 |---|---|
 | `app.js` | Entry point. Boot (loads every store), `render()` — the dispatcher that picks a page from `state` — `goHome()`, and the one delegated click listener on `#view`. |
-| `core.js` | Shared by everything: `view`, `state`, `player`, `esc`, `toast`, sheets, `foldCard`, `deckField`, `TILES` / `SECTIONS`, `pageHead`, `stopEverything`, `normaliseSentence`, `GOOD` / `OK`. **Imports no page module.** |
+| `core.js` | Shared by everything: `view`, `state`, `player`, `esc`, `toast`, sheets, `foldCard`, `deckField`, `TILES` / `SECTIONS`, `pageHead`, `sayRow` (Listen / mic / Yours), `stopEverything`, `normaliseSentence`, `GOOD` / `OK`. **Imports no page module.** |
 | `practice.js` | Home tiles, the Practice path and lessons, deck lists, search, `queueFor`, `startDeck`. |
 | `drill.js` | The drill: `loadPhrase`, `renderDrill`, level two, road mode, quiet mode and its marking, the grammar gate, recording. |
 | `score.js` | After an attempt: the score card, word chips, waveform and pitch canvases. |
@@ -348,7 +348,7 @@ state below changed, update this one.
 
 ## State
 
-- **v175 / `xerra-v175`** — `js/version.js` first, `sw.js` second.
+- **v176 / `xerra-v176`** — `js/version.js` first, `sw.js` second.
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
   flame in the header, search, and the gear to Settings.
@@ -476,6 +476,8 @@ state below changed, update this one.
 - v174: in the panel a word is heard one way, its chip — no ▸ row under
   the weakest word, no play pair in the sounds box; the dial's track shows.
 - v175: Yours matches Listen — same size, filled blue, faded until a take.
+- v176: one *Now say it* row for Build and the drill — `sayRow` in
+  `core.js`, `.say-box` in `app.css`; each keeps its own ids.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.

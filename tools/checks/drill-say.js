@@ -36,7 +36,7 @@ const { ok, done } = tally("drill-say");
 
   ok(!(await page.$(".drill-dock")), "no dock at the foot any more");
   ok(await page.$(".card .say-panel"), "the panel is inside the card");
-  ok((await page.textContent(".say-panel .sb-say-label")).trim() === "Now say it", "headed Now say it");
+  ok((await page.textContent(".say-panel .say-label")).trim() === "Now say it", "headed Now say it");
   const order = await page.evaluate(() => {
     const after = (a, b) => Boolean(document.querySelector(a).compareDocumentPosition(document.querySelector(b)) & Node.DOCUMENT_POSITION_FOLLOWING);
     return after(".drill-translation, #reveal", ".say-panel") && after(".say-panel", "#next") && after("#next", ".focus-note");
@@ -106,7 +106,7 @@ const { ok, done } = tally("drill-say");
   // v174: one way to hear a word — the chip. No ▸ row under the weakest word,
   // no play buttons in the sounds box.
   ok(!(await page.$(".say-panel [data-say-word]")), "no second or third play button for a word");
-  ok(await page.isVisible(".say-panel .sb-chip-note"), "the chips say they can be tapped");
+  ok(await page.isVisible(".say-panel .say-chip-note"), "the chips say they can be tapped");
   await shot("drill-say-after");
   await page.emulateMedia({ colorScheme: "dark" });
   await shot("drill-say-after-dark");
