@@ -2694,3 +2694,7 @@ div.due-strip.done:active { transform: none; }
 .sayas-add { display: flex; gap: 8px; }
 .sayas-add input { flex: 1; min-width: 0; }
 .sayas-add .btn { padding: 4px 14px; }
+
+/* The grammar verdict names the right button and the one you picked (v180). */
+.aspect-picked { display: block; margin-top: 4px; font-weight: 700; color: var(--text-2); }
+.aspect-answer-term { font-weight: 600; color: var(--text-2); }

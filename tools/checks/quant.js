@@ -70,7 +70,11 @@ const LADDER = ["gens", "gaire", "unaMica", "bastant", "forca", "molt", "moltiss
   await page.click(`[data-aspect="${next}"]`);
   await page.waitForSelector(".aspect-verdict");
   const near = (await page.textContent(".aspect-verdict strong")).trim();
-  ok(/^One rung off — /.test(near) && (await page.$(".aspect-verdict.near")), `one rung off is near ("${near}")`);
+  ok(/^One rung off\. The answer: «/.test(near) && (await page.$(".aspect-verdict.near")), `one rung off is near ("${near}")`);
+  // v180: the right button and the one picked, each in the button's own words.
+  const labels = await lib(({ ASPECTS }) => Object.fromEntries(Object.entries(ASPECTS).map(([k, a]) => [k, a.label])));
+  ok(near.includes(`«${labels[card.aspect]}»`), `the verdict names the right button («${labels[card.aspect]}»)`);
+  ok((await page.textContent(".aspect-picked")).includes(`You picked «${labels[next]}»`), `and the one picked («${labels[next]}»)`);
   ok(Boolean(await page.$(".drill-text")), "and the sentence shows");
   await shot("quant-near");
 
@@ -78,7 +82,8 @@ const LADDER = ["gens", "gaire", "unaMica", "bastant", "forca", "molt", "moltiss
   await page.waitForSelector(".aspect-choices");
   await page.click(`[data-aspect="${at >= 3 ? LADDER[0] : LADDER[6]}"]`);
   await page.waitForSelector(".aspect-verdict");
-  ok(/^Not quite — /.test((await page.textContent(".aspect-verdict strong")).trim()), "further off is Not quite");
+  ok(/^Not quite\. The answer: «/.test((await page.textContent(".aspect-verdict strong")).trim()), "further off is Not quite, with the answer");
+  await shot("quant-wrong");
 
   await reask();
   await page.waitForSelector(".aspect-choices");
