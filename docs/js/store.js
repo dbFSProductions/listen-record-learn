@@ -1692,14 +1692,28 @@ export const library = {
      happened. */
   async removeMany(ids) {
     const before = { phrases: this.phrases, attempts: this.attempts };
+    /* What is on disk, exactly — not what is in memory. They can differ: a
+       card whose own save was refused is in memory only, and rewriting the
+       larger in-memory list could be refused again, leaving the shortened
+       list on disk (Codex, #176). The stored strings fitted before, so they
+       fit again once the shortened one is gone. */
+    const stored = { [KEYS.phrases]: localStorage.getItem(KEYS.phrases), [KEYS.attempts]: localStorage.getItem(KEYS.attempts) };
     const doomed = this.attempts.filter((a) => ids.has(a.phraseID));
     this.attempts = this.attempts.filter((a) => !ids.has(a.phraseID));
     this.phrases = this.phrases.filter((p) => !ids.has(p.id));
     if (!(this.savePhrases() & this.saveAttempts())) {
       this.phrases = before.phrases;
       this.attempts = before.attempts;
-      this.savePhrases();
-      this.saveAttempts();
+      for (const [key, value] of Object.entries(stored)) {
+        localStorage.removeItem(key);
+        if (value === null) continue;
+        try {
+          localStorage.setItem(key, value);
+        } catch {
+          // Checked below.
+        }
+        if (localStorage.getItem(key) !== value) console.warn("Couldn't put back", key);
+      }
       return false;
     }
     let retired = false;

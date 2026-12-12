@@ -669,6 +669,7 @@ export function renderQuick() {
       if (state.section !== "quick") return;
       state.quick = phrase;
       field.value = "";
+      field.dispatchEvent(new Event("input")); // the count under it goes too (Codex, #176)
       autosize(field);
       paintAnswer();
       paintRecent();

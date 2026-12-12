@@ -38,10 +38,13 @@ const { ok, done } = tally("limits-and-decks");
   await page.click("#quick-go");
   await page.waitForTimeout(200);
   ok(!calls.some((c) => c.path === "/quick-phrase"), "a 1,001-character ask is not sent");
-  await page.fill("#quick-ask", "Good morning");
+  const askCount = () => page.$eval("#quick-ask", (f) => f.closest("label").nextElementSibling.hidden);
+  await page.fill("#quick-ask", "Good morning ".repeat(70)); // 909 — counted, and sent
+  ok(!(await askCount()), "a 909-character ask shows its count");
   await page.click("#quick-go");
   await page.waitForSelector(".quick-phrase");
-  ok(calls.some((c) => c.path === "/quick-phrase"), "a short one is");
+  ok(calls.some((c) => c.path === "/quick-phrase"), "and is sent");
+  ok(await askCount(), "the count goes when the box is cleared (Codex, #176)");
 
   // --- Deleting a deck: one write of the phrases, however many cards.
   const deck = await page.evaluate(async () => {
@@ -79,6 +82,43 @@ const { ok, done } = tally("limits-and-decks");
     return { failed: gone.failed, same: library.phrases.length === count, stored: stored === count };
   });
   ok(refused.failed, "a refused write reports the delete failed");
+
+  // --- Codex, #176: the rollback puts back what was on disk, not memory. A
+  // card whose own save was refused is in memory only; the phrases write
+  // succeeds, the attempts write fails, and rewriting the larger in-memory
+  // list would be refused again — leaving the shortened list on disk.
+  const exact = await page.evaluate(async () => {
+    const { library } = await import("/js/store.js");
+    const real = Storage.prototype.setItem;
+    for (let i = 0; i < 3; i++) library.add({ text: `Queda ${i}`, translation: `Remains ${i}`, deck: "Checks · Exact", language: "ca-ES" });
+    let ghost = null;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "xerra.phrases") throw new DOMException("full", "QuotaExceededError");
+      return real.call(this, key, value);
+    };
+    ghost = library.add({ text: "Només a la memòria", translation: "Memory only", deck: "Checks · Other", language: "ca-ES" });
+    /* A quota at exactly what is stored now: a smaller phrases list fits,
+       the larger in-memory one (with the ghost) does not, and the attempts
+       write is refused. */
+    const usage = () => Object.keys(localStorage).reduce((n, k) => n + k.length + localStorage.getItem(k).length, 0);
+    const limit = usage();
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "xerra.attempts") throw new DOMException("full", "QuotaExceededError");
+      if (usage() - (localStorage.getItem(key)?.length ?? 0) + value.length > limit) throw new DOMException("full", "QuotaExceededError");
+      return real.call(this, key, value);
+    };
+    const gone = await library.deleteDeck("Checks · Exact", "ca-ES");
+    Storage.prototype.setItem = real;
+    const stored = JSON.parse(localStorage.getItem("xerra.phrases"));
+    return { failed: gone.failed, onDisk: stored.filter((p) => p.deck === "Checks · Exact").length };
+  });
+  ok(exact.failed && exact.onDisk === 3, `with an unsaved card in memory, the deck is still on disk (${exact.onDisk} of 3)`);
+  await page.reload();
+  await page.waitForSelector(".tile");
+  const afterReload = await page.evaluate(async () =>
+    (await import("/js/store.js")).library.phrases.filter((p) => p.deck === "Checks · Exact").length
+  );
+  ok(afterReload === 3, `and after a reload (${afterReload} of 3)`);
   ok(refused.same && refused.stored, "and every card is still there, in memory and on disk");
 
   await done(browser, errors);
