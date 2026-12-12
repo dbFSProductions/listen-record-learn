@@ -38,7 +38,7 @@ cost the owner something.
    them.
 4. **A new file under `docs/js/` must be added to `SHELL` in `docs/sw.js`**, or
    the app breaks offline.
-5. **`docs/js/content.js` is generated.** Edit `Xerra/Content/SeedContent.swift`,
+5. **`docs/js/content.js` is generated.** Edit `content/SeedContent.swift`,
    run `python3 tools/gen-content.py`, commit both. See `notes/content.md`
    before changing or withdrawing a seed card: a card already on the phone is
    not changed by changing the source.
@@ -73,8 +73,8 @@ docs/                 The PWA. GitHub Pages serves this folder from main.
   vendor/             Azure Speech SDK, jsPDF, fonts. Vendored on purpose.
 worker/               Cloudflare Worker (src/index.js): every AI call, feeds,
                       and the non-Azure voices. tools/ holds its tests.
-Xerra/                The original SwiftUI app. Not shipped; it is the source
-                      of truth for seed content (Content/SeedContent.swift).
+content/              SeedContent.swift: the seed phrases (Swift syntax — they
+                      began in the native app, removed in v181).
 tools/gen-content.py  SeedContent.swift → docs/js/content.js.
 tools/checks/         Headless checks (Playwright). run.sh runs them all.
 tools/split-app/      The script that split app.js, and how to reuse it in a fork.

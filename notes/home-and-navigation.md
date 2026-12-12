@@ -563,7 +563,7 @@ not truncate it.
 Deliberately **not** renamed, because changing any of these loses data or
 breaks something: the `xerra.*` localStorage keys, the IndexedDB name, the
 service worker's `xerra-vNNN` cache names (Settings → Version compares them),
-the Worker passcode wording, the `Xerra/` Swift folder and the repo. *Xerra*
+the Worker passcode wording and the repo. *Xerra*
 stays the project's name for whoever works on it; *fin·o·lingo* is what the
 person using it sees. As with the icon, iOS keeps the name it took when the
 app was added — delete and re-add from Safari to see it.

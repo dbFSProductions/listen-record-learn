@@ -42,9 +42,8 @@ if you're advising on setup, don't send people there.
 ## Audio analysis
 
 The JS waveform and pitch code in `docs/js/audio.js` is a **direct port** of the
-Swift originals in `Xerra/Audio/`. They were verified against a synthetic 150 Hz
-tone; the tracker reads 149.5 Hz. If you change the algorithm on one side,
-change it on the other, and re-verify against a known tone rather than by eye.
+Swift originals that were in `Xerra/Audio/` (removed in v181; in git history before it). They were verified against a synthetic 150 Hz
+tone; the tracker reads 149.5 Hz. If you change the algorithm, re-verify against a known tone rather than by eye.
 
 `docs/js/audio.js` is also shared with the sister fork **Deb-o-lingo**, and the
 two are **out of step until the aliasing fix and the shared-Audio-element fix
