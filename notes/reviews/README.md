@@ -111,3 +111,8 @@ not only theirs:
 Each fork's `codex-review.js` fails on the merged port for every finding
 and passes on the fix.
 
+Codex on #177 (v184): a file tagged with this app but with no `format`, or a
+string for one, was still accepted, without the untagged warning. Now only a
+file with *neither* tag is legacy; one with either must have a known `app`
+and a positive integer `format`. Same in the three forks before they merged.
+

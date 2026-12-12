@@ -32,6 +32,9 @@ const { ok, done } = tally("backup-tag");
       sisterUntagged: refused({ customPhrases: [], attempts: [] }),
       newer: refused({ app: "xerra", format: 99, phrases: [] }),
       untaggedOwn: refused({ phrases: [], attempts: [] }),
+      noFormat: refused({ app: "xerra", phrases: [] }),
+      stringFormat: refused({ app: "xerra", format: "1", phrases: [] }),
+      formatOnly: refused({ format: 1, phrases: [] }),
     };
   });
   ok(tags.app === "xerra" && tags.format === 1, `a backup names its app (${tags.app}, format ${tags.format})`);
@@ -39,6 +42,8 @@ const { ok, done } = tally("backup-tag");
   ok(/Mum-o-lingo, not fin·o·lingo/.test(tags.sister || ""), `a sister app's backup is refused: ${tags.sister}`);
   ok(/sister apps/.test(tags.sisterUntagged || ""), `an untagged one of their shape too: ${tags.sisterUntagged}`);
   ok(/newer version/.test(tags.newer || ""), `a newer format is refused: ${tags.newer}`);
+  ok(/damaged/.test(tags.noFormat || "") && /damaged/.test(tags.stringFormat || ""), `a tagged file with no format, or a string one, is refused: ${tags.noFormat} / ${tags.stringFormat}`);
+  ok(/which app/.test(tags.formatOnly || ""), `a format with no app is refused: ${tags.formatOnly}`);
   ok(tags.untaggedOwn === null, "an untagged file of this app's shape is still accepted");
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "xerra-tag-"));
