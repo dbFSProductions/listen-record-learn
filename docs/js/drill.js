@@ -737,7 +737,7 @@ export function renderDrill() {
             <span class="record-ring" id="ring"></span>
             <svg viewBox="0 0 24 24" id="record-icon"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a7 7 0 0 1-14 0" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 18v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
           </button>
-          <button class="btn btn-ghost say-yours" id="say-yours" ${attempt && state.attemptBlob ? "" : "disabled"}>Yours</button>
+          <button class="btn btn-you say-yours" id="say-yours" ${attempt && state.attemptBlob ? "" : "disabled"}><span class="say-listen-main">${PLAY_SVG}Yours</span></button>
         </div>
         <p class="tiny muted sb-say-note" id="record-label">${hint}</p>
         <div id="say-result">${sayResult(attempt)}</div>

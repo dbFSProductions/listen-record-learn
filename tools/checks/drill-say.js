@@ -46,8 +46,13 @@ const { ok, done } = tally("drill-say");
   ok(await page.$eval("#say-yours", (b) => b.disabled), "Yours waits for a take");
   // v173: Listen is the filled button in the row, and wider than Yours.
   ok(await page.$eval("#listen", (b) => b.classList.contains("btn-primary")), "Listen is filled");
-  ok(await page.evaluate(() => document.querySelector("#listen").getBoundingClientRect().width > document.querySelector("#say-yours").getBoundingClientRect().width),
-    "Listen is wider than Yours");
+  // v175: and Yours balances it — the same size, filled in your blue.
+  ok(await page.evaluate(() => {
+    const a = document.querySelector("#listen").getBoundingClientRect();
+    const b = document.querySelector("#say-yours").getBoundingClientRect();
+    return Math.abs(a.width - b.width) <= 1 && Math.abs(a.height - b.height) <= 1;
+  }), "Listen and Yours are the same size");
+  ok(await page.$eval("#say-yours", (b) => b.classList.contains("btn-you")), "Yours is filled blue");
   ok(!(await page.$(".record-wrap")), "no second record button in the page");
   ok((await page.$$("#record")).length === 1 && (await page.$$("#next")).length === 1, "one mic, one Next");
   ok(await page.$(".say-panel #slow") && (await page.$(".say-panel #history")), "Slow and History in the panel");
