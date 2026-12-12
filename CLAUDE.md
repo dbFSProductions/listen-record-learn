@@ -348,7 +348,7 @@ state below changed, update this one.
 
 ## State
 
-- **v179 / `xerra-v179`** — `js/version.js` first, `sw.js` second.
+- **v180 / `xerra-v180`** — `js/version.js` first, `sw.js` second.
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
   flame in the header, search, and the gear to Settings.
@@ -485,6 +485,8 @@ state below changed, update this one.
 - v179: a word Azure heard that is not in the phrase (an Insertion) is no
   longer a chip or a score — `words` is the phrase's, `extra` the rest,
   shown as *Also heard*. `notes/drill.md`.
+- v180: a wrong grammar-gate pick says *The answer: «It would»* and *You
+  picked «It will»*, in the buttons' own words. `notes/grammar.md`.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.

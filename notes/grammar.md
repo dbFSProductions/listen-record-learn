@@ -416,3 +416,16 @@ sentence shows.
   and the notes say so. Catalan-only, like Pronoms.
 - Ten (the seven of m'agrada and three de-rule cards) are in
   `SEED_REVIEW_FIRST`. Checked by `tools/checks/quant.js`.
+
+## v180 — the verdict names the button
+
+*"If I select the wrong option in any of the grammar ones it gives me a long
+explanation but never tells me which one I should have picked."* The verdict
+was *Not quite — it would, not it will*. It did name the answer, but in
+lower case, as part of a sentence, so it didn't read as the option tapped a
+moment earlier. Now the headline is *Not quite. The answer: «It would»
+(conditional)*, using the right button's label and term exactly as the gate
+showed them, and a line under it says *You picked «It will» (future).* The
+near verdicts keep their own openings: *One rung off. The answer: …* on the
+Quant scale, and *Subjunctive, yes — but the answer: …*. A right pick still
+reads *Yes — …*. The explanation underneath is unchanged.

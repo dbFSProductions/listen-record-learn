@@ -1145,18 +1145,28 @@ function aspectVerdict(shape, choice, asking) {
   const nearRung =
     !right && shape.group === "scale" && picked?.group === "scale" && Math.abs(shape.rank - picked.rank) === 1;
   const near = nearSub || nearRung;
+  /* v180: the answer named as its button is — *"it gives me a long
+     explanation but never tells me which one I should have picked"*. The old
+     line, *Not quite — it would, not it will*, did name it, but as a phrase in
+     a sentence, not as the option on the screen a moment ago. Now: the right
+     button's words in quotes, then a line saying which one you picked. */
+  const answer = `«${esc(shape.label)}»${shape.term ? ` <span class="aspect-answer-term">(${esc(shape.term)})</span>` : ""}`;
   const verdict = right
     ? `Yes — ${esc(theirs)}`
     : nearRung
-    ? `One rung off — ${esc(theirs)}, not ${esc(mine)}`
+    ? `One rung off. The answer: ${answer}`
     : near
-    ? `Subjunctive, yes — but ${esc(theirs)}, not ${esc(mine)}`
-    : `Not quite — ${esc(theirs)}, not ${esc(mine)}`;
+    ? `Subjunctive, yes — but the answer: ${answer}`
+    : `Not quite. The answer: ${answer}`;
+  const pickedLine = right
+    ? ""
+    : `<span class="aspect-picked">You picked «${esc(picked?.label ?? mine)}»${picked?.term ? ` (${esc(picked.term)})` : ""}.</span>`;
   return `
     <div class="card aspect-verdict hue-${shape.hue} ${right ? "right" : near ? "near" : "wrong"}">
       <span class="aspect-mark">${shape.mark}</span>
       <span class="aspect-verdict-body">
         <strong>${verdict}</strong>
+        ${pickedLine}
         <span class="aspect-term">${termLine(shape)}</span>
         ${asking ? "" : plainLine(shape) + standsLine(shape)}
         ${asking || !shape.note ? "" : `<span class="aspect-why">${esc(shape.note)}</span>`}
