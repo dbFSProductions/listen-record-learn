@@ -729,7 +729,7 @@ export function renderDrill() {
           ${
             asking
               ? `<button class="btn btn-ghost" id="show-me">Show me</button>`
-              : `<button class="btn btn-ghost${phoneVoice ? " btn-tagged" : ""}" id="listen">Listen${
+              : `<button class="btn btn-primary say-listen${phoneVoice ? " btn-tagged" : ""}" id="listen"><span class="say-listen-main">${PLAY_SVG}Listen</span>${
                   phoneVoice ? `<span class="phone-voice-tag">phone voice</span>` : ""
                 }</button>`
           }
@@ -737,7 +737,7 @@ export function renderDrill() {
             <span class="record-ring" id="ring"></span>
             <svg viewBox="0 0 24 24" id="record-icon"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a7 7 0 0 1-14 0" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 18v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
           </button>
-          <button class="btn btn-ghost" id="say-yours" ${attempt && state.attemptBlob ? "" : "disabled"}>Yours</button>
+          <button class="btn btn-ghost say-yours" id="say-yours" ${attempt && state.attemptBlob ? "" : "disabled"}>Yours</button>
         </div>
         <p class="tiny muted sb-say-note" id="record-label">${hint}</p>
         <div id="say-result">${sayResult(attempt)}</div>
@@ -765,6 +765,8 @@ export function renderDrill() {
     render();
   });
   document.getElementById("listen")?.addEventListener("click", () => playModel(1));
+  // v173: the model beside You inside Compare, to A/B without scrolling up.
+  document.getElementById("compare-listen")?.addEventListener("click", () => playModel(1));
   document.getElementById("slow")?.addEventListener("click", () => playModel(settings.slowRate));
   document.getElementById("record")?.addEventListener("click", toggleRecording);
   document.getElementById("say-yours")?.addEventListener("click", () => {

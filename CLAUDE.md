@@ -348,7 +348,7 @@ state below changed, update this one.
 
 ## State
 
-- **v172 / `xerra-v172`** — `js/version.js` first, `sw.js` second.
+- **v173 / `xerra-v173`** — `js/version.js` first, `sw.js` second.
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
   flame in the header, search, and the gear to Settings.
@@ -471,6 +471,8 @@ state below changed, update this one.
   for slow), as Build's do.
 - v172: the panel is never blank after a go — with no score it says why
   (no Azure key on the phone, or the engine's failure).
+- v173: the panel's Listen is filled green and wider than Yours; Compare
+  has Model and You side by side, to A/B without scrolling up.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.

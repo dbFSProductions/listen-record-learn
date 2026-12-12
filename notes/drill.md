@@ -1036,3 +1036,13 @@ the mic adds *Scoring needs the Azure key in Settings* when there is no key,
 and a go with no score shows a notice saying no key, or the engine's name and
 a pointer to Check the scorer. Not reproduced on the phone; the cause is
 inferred from the code.
+
+v173: *"The listen button needs to stand out more. It's the main thing the
+user needs to press."* The panel's Listen was a ghost button, plain text
+beside the green mic. It is now filled in the model's green (`btn-primary`),
+with a play mark, taller and wider than Yours; Yours keeps the blue ink of
+your own waveform. The colour rule is the one the app already had: each
+button wears the colour of the waveform it plays. And *"the compare section
+needs a listen button too … to a/b without having to scroll back up"*:
+Compare opens on Model (green, `#compare-listen`, the same `playModel(1)` as
+Listen) beside You (blue, `#play-you`), on one row.

@@ -44,6 +44,10 @@ const { ok, done } = tally("drill-say");
   ok(order, "sentence, then the panel, then Next, then Listen for");
   for (const sel of ["#listen", "#record", "#say-yours", "#next"]) ok(await inView(sel), `before a go: ${sel} is on screen`);
   ok(await page.$eval("#say-yours", (b) => b.disabled), "Yours waits for a take");
+  // v173: Listen is the filled button in the row, and wider than Yours.
+  ok(await page.$eval("#listen", (b) => b.classList.contains("btn-primary")), "Listen is filled");
+  ok(await page.evaluate(() => document.querySelector("#listen").getBoundingClientRect().width > document.querySelector("#say-yours").getBoundingClientRect().width),
+    "Listen is wider than Yours");
   ok(!(await page.$(".record-wrap")), "no second record button in the page");
   ok((await page.$$("#record")).length === 1 && (await page.$$("#next")).length === 1, "one mic, one Next");
   ok(await page.$(".say-panel #slow") && (await page.$(".say-panel #history")), "Slow and History in the panel");
@@ -61,6 +65,18 @@ const { ok, done } = tally("drill-say");
   ok((await page.$$(".say-chips .chip")).length > 0, "the words as chips with their scores");
   for (const sel of ["#listen", "#record", ".say-panel .dial-value"]) ok(await inView(sel), `after a go: ${sel} is on screen`);
   ok((await top(".say-panel")) < (await top("#compare-details")), "Compare is below the panel");
+  // v173: Compare has the model beside you, to A/B without scrolling up.
+  await page.click("#compare-details summary");
+  ok(await page.$("#compare-details #compare-listen") && (await page.$("#compare-details #play-you")), "Compare has Model and You side by side");
+  ok(await page.evaluate(() => {
+    const a = document.querySelector("#compare-listen").getBoundingClientRect();
+    const b = document.querySelector("#play-you").getBoundingClientRect();
+    return Math.abs(a.top - b.top) < 2;
+  }), "on one row");
+  await page.click("#compare-listen");
+  await page.waitForTimeout(300);
+  await shot("drill-say-compare");
+  await page.click("#compare-details summary");
   ok(await page.evaluate(() => !document.querySelector("#comparison .score-head")), "the score is not repeated below");
   // v171: a chip says its word as it opens — the word alone, punctuation off.
   await page.evaluate(() => {
