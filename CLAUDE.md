@@ -296,6 +296,7 @@ missing, `npx playwright@1.49.1 install chromium`.
 - `limits-and-decks.js`: the count under a long message and the refusal
   to send it; deleting a deck in one write, and nothing on a refused one.
 - `backup-tag.js`: a backup names its app; a sister app's is refused.
+- `take-order.js`: an older take finishing late leaves the newer on screen.
 - `lib.js` has the helpers: `open()` (a fresh phone-sized page, service worker
   blocked, settings seeded), `stubWorker()` (answer the card assistant),
   `fakeAzure` (a stand-in Speech SDK; `__sdk.once` steers scoring), `toneWav()`, `tally()`.
@@ -358,7 +359,7 @@ state below changed, update this one.
 
 ## State
 
-- **v184 / `xerra-v184`** — `js/version.js` first, `sw.js` second.
+- **v185 / `xerra-v185`** — `js/version.js` first, `sw.js` second.
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
   flame in the header, search, and the gear to Settings.
@@ -514,6 +515,9 @@ state below changed, update this one.
   one from a sister app is refused, and an untagged one is restored only
   after the sheet says it can't tell (Codex, on the forks' port).
   `notes/reviews/README.md`.
+- v185: a take that finishes after a newer take has started is filed and
+  scored but never replaces the newer one on screen (`takeSeq` in
+  `drill.js`). `notes/reviews/README.md`.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.
