@@ -535,3 +535,8 @@ side, but only in Real life, at the foot of the page, inside the folded
 - A moved card leaves Real life's *Asked for before*, which lists Quick.
   *Practise it* now drills the card in whatever deck it is in.
 - Checked by `tools/checks/quick-practice.js`.
+
+v177: the two boxes swapped: *"where are you should be the first box with
+what do you want to say underneath"*. The place is set first and often
+carries over (it lasts the visit, v157); the line is what changes. The order
+only: same ids, same request (`situation`, `ask`).

@@ -108,10 +108,12 @@ export function renderQuick() {
     ${
       settings.hasAssistant
         ? `<div class="card">
-             <label class="field"><span>What do you want to say?</span>
-               <textarea id="quick-ask" lang="en-GB" rows="2"></textarea></label>
+             ${/* v177: the place first, then what to say — you know where you
+                  are before you know the words. */ ""}
              <label class="field"><span>Where are you?</span>
                <input id="quick-where" type="text" lang="en-GB" autocomplete="off" value="${esc(state.quickWhere || "")}"></label>
+             <label class="field"><span>What do you want to say?</span>
+               <textarea id="quick-ask" lang="en-GB" rows="2"></textarea></label>
              <button class="btn btn-primary" id="quick-go" style="width:100%">Get the phrase</button>
              <div class="notice bad" id="quick-error" hidden></div>
            </div>`

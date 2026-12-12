@@ -348,7 +348,7 @@ state below changed, update this one.
 
 ## State
 
-- **v176 / `xerra-v176`** — `js/version.js` first, `sw.js` second.
+- **v177 / `xerra-v177`** — `js/version.js` first, `sw.js` second.
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
   flame in the header, search, and the gear to Settings.
@@ -478,6 +478,8 @@ state below changed, update this one.
 - v175: Yours matches Listen — same size, filled blue, faded until a take.
 - v176: one *Now say it* row for Build and the drill — `sayRow` in
   `core.js`, `.say-box` in `app.css`; each keeps its own ids.
+- v177: Real life asks *Where are you?* first, *What do you want to say?*
+  under it.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.
