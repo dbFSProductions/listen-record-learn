@@ -39,6 +39,26 @@ Not taken, and why:
 - The long tail (feed-parser edge cases, phoneme rules, PDF typesetting,
   Worker timeouts, chat/about/story races): real but minor. Read the review
   before next touching that feature.
-- Not verified and left open: late scoring results landing on the next card,
+- Not verified and left open at v181: late scoring results landing on the next card,
   Back not cancelling a book page that is still loading, the Worker cutting
   long input without saying.
+
+## December 2026 — Codex's follow-up, of v181
+
+A comment on PR #173, run against `bf4cf88`. It reproduced what v181's own
+checks had simulated too kindly. Fixed in v182, each pinned by
+`tools/checks/review-followup.js` (which fails seven of its fifteen on v181):
+
+| finding | fix |
+|---|---|
+| Rollback after a quota failure lost the library: it cleared only the keys the snapshot held, so a key the import created (attempts, on a profile with none) kept ~5 MB and the old phrases no longer fitted — while saying "nothing was changed" | every `xerra.*` key is cleared before the copy goes back, and each key is read back; the message says what could not be restored if any |
+| A take finished after Next was filed against the next card | `toggleRecording` reads the card (and its question state) before awaiting Stop; `handleRecording` files against that card and touches the screen only if it is still showing |
+| Delete removed audio even when the list write was refused | `savePhrases` / `saveAttempts` return whether they saved; audio goes only after both did |
+| Two EPUBs with the same title and first page became one book | matched on every page's hash only |
+| Back while a book page's gloss loaded was undone when it arrived, and moved the saved position | `openBookPage` acts only for the latest request, from where it was asked |
+| A numeric `deck` passed backup validation and broke deck sorting | the string fields of a phrase are checked when present (`notes` is a list and is not) |
+| The offline download counted a clip the cache refused | counted only when read back from the cache (`speech.isCached`) |
+| What a backup leaves out was said only on import | said under Export too |
+
+Still open: the Worker cutting long input without saying, deck deletion
+rewriting the library once per card.

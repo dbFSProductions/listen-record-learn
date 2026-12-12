@@ -1488,12 +1488,16 @@ async function toggleRecording() {
     state.levelTimer = null;
     button.classList.remove("recording");
     label.textContent = "Working on it…";
+    /* The card is read before the wait, not after it (v181, Codex's
+       follow-up): Next tapped while Stop finished used to file card A's take
+       against card B. The question's state is A's too. */
+    const take = { phrase: currentPhrase(), asked: state.recall, peeked: state.peeked };
     const result = await state.recorder.stop();
     if (!result) {
-      label.textContent = "Too short — try again";
+      if (currentPhrase() === take.phrase) label.textContent = "Too short — try again";
       return;
     }
-    await handleRecording(result);
+    await handleRecording(result, take);
     return;
   }
 
@@ -1521,15 +1525,16 @@ async function toggleRecording() {
   }, 60);
 }
 
-async function handleRecording({ blob, duration }) {
-  const phrase = currentPhrase();
+async function handleRecording({ blob, duration }, take) {
+  const { phrase, asked: wasAsked, peeked } = take;
   if (!phrase) return;
+  /* Still on this card? A take finished after Next, Back or leaving the drill
+     is filed and scored against its own card, but touches nothing on screen. */
+  const here = () => Boolean(state.deck) && currentPhrase() === phrase;
 
   // The question is over the moment it has been answered — the phrase, its
   // notes and Listen all come back now, to check yourself against the model.
-  const wasAsked = state.recall;
-  const peeked = state.peeked;
-  state.revealed = true;
+  if (here()) state.revealed = true;
 
   const attempt = {
     id: uid(),
@@ -1553,20 +1558,24 @@ async function handleRecording({ blob, duration }) {
 
   await audioStore.putRecording(attempt.id, blob);
   library.recordAttempt(attempt);
-  state.attempt = attempt;
-  state.attemptBlob = blob;
 
+  let analysis = null;
   try {
-    state.attemptAnalysis = await analyse(blob);
+    analysis = await analyse(blob);
   } catch {
-    state.attemptAnalysis = null;
+    analysis = null;
+  }
+  const shown = here();
+  if (shown) {
+    state.attempt = attempt;
+    state.attemptBlob = blob;
+    state.attemptAnalysis = analysis;
+    state.scoringNow = settings.hasAzure;
+    render();
   }
 
-  state.scoringNow = settings.hasAzure;
-  render();
-
   if (!settings.hasAzure) {
-    announceLevelUp(phrase);
+    if (shown) announceLevelUp(phrase);
     return;
   }
 
@@ -1582,7 +1591,7 @@ async function handleRecording({ blob, duration }) {
   // filed as an offline attempt always was — spoken, so it counts.
 
   library.updateAttempt(attempt);
-  if (state.attempt?.id !== attempt.id) return;
+  if (!here() || state.attempt?.id !== attempt.id) return;
   state.scoringNow = false;
   state.attempt = attempt;
   render();

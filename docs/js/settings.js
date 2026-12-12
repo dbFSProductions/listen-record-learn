@@ -310,7 +310,8 @@ export function renderSettings() {
       <p class="tiny muted" style="margin:10px 0 0">
         ${library.phrases.length} phrases · ${library.attempts.length} attempts.
         iOS can clear a web app's storage if it goes unused for a long time, so export
-        anything you'd be sorry to lose.
+        anything you'd be sorry to lose. The file holds your phrases, scores and
+        everything you've written; not your recordings, drawings or book text.
       </p>
     </div>
 

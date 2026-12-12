@@ -27,6 +27,8 @@ const { ok, done } = tally("review-fixes");
     const phrases = library.drillable(settings.language);
     const workerCount = phrases.filter((p) => voiceProvider(voiceFor(p, settings)) === "worker").length;
     const real = speech.modelAudio;
+    const realCached = speech.isCached;
+    speech.isCached = async () => true; // the cache itself: review-followup.js
     const asked = [];
     speech.modelAudio = async (phrase) => (asked.push(phrase), new Blob(["x"]));
     const result = await speech.prefetch(phrases, settings);
@@ -34,6 +36,7 @@ const { ok, done } = tally("review-fixes");
     speech.modelAudio = async () => (failing++, null);
     const failed = await speech.prefetch(phrases, settings);
     speech.modelAudio = real;
+    speech.isCached = realCached;
     return { result, asked: asked.length, workerCount, all: phrases.length, failing, failed };
   });
   ok(prefetch.workerCount > 0, `the mix deals some cards to ElevenLabs (${prefetch.workerCount})`);
