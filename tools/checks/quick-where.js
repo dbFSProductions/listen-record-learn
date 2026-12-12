@@ -17,8 +17,8 @@ const CARD = {
   await page.waitForSelector("#quick-where");
   ok(await page.evaluate(() => {
     const y = (id) => document.getElementById(id).getBoundingClientRect().top;
-    return y("quick-ask") < y("quick-where") && y("quick-where") < y("quick-go");
-  }), "what to say, then where, then Get the phrase");
+    return y("quick-where") < y("quick-ask") && y("quick-ask") < y("quick-go");
+  }), "where (v177), then what to say, then Get the phrase");
   ok(await page.$eval("#quick-ask", (e) => !e.placeholder) && await page.$eval("#quick-where", (e) => !e.placeholder), "no example text in the boxes");
 
   await page.fill("#quick-ask", "what is the quickest way to get this to the uk");
