@@ -1168,12 +1168,66 @@ function readJSON(key, fallback) {
   }
 }
 
+/* A write that fails (storage full, mostly) used to be a console warning and
+   nothing else: the screen showed the change, the phone never kept it, and an
+   import said "Imported." over a half-written library (reviews, December
+   2026). Now every failure is counted and handed to `storageHealth.onFailure`,
+   which the app points at a toast; `importJSON` reads the count to know
+   whether to roll back. Still no throw — a save sits inside nearly every tap,
+   and a throw there would trade a lost change for a broken screen. */
+export const storageHealth = {
+  failures: 0,
+  lastError: null,
+  onFailure: null,
+};
+
 function writeJSON(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch (error) {
     console.warn("Storage write failed", error);
+    storageHealth.failures += 1;
+    storageHealth.lastError = error;
+    try {
+      storageHealth.onFailure?.(key, error);
+    } catch {
+      // The reporter must never be the thing that breaks the save path.
+    }
+    return false;
   }
+}
+
+/* A backup is checked whole before any of it replaces anything. The outer
+   check alone let `{"phrases":[null]}` through, and the null stopped the app
+   at its next start (Codex review, #1). Returns the problem, or null. */
+/** A restore that was rolled back: what is on disk is the library as it was,
+    and the page should reload to read it. */
+export class RestoreFailed extends Error {}
+
+export function backupProblem(parsed) {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return "That isn't a backup file.";
+  if (!Array.isArray(parsed.phrases)) return "No phrases in that file.";
+  const ids = new Set();
+  for (const [i, phrase] of parsed.phrases.entries()) {
+    const ok =
+      phrase &&
+      typeof phrase === "object" &&
+      typeof phrase.id === "string" &&
+      phrase.id &&
+      typeof phrase.text === "string" &&
+      (phrase.language === undefined || typeof phrase.language === "string");
+    if (!ok) return `Phrase ${i + 1} in that file is damaged.`;
+    if (ids.has(phrase.id)) return `Two phrases in that file share an id (${phrase.id}).`;
+    ids.add(phrase.id);
+  }
+  if (parsed.attempts !== undefined && !Array.isArray(parsed.attempts)) return "The attempts in that file are damaged.";
+  for (const [i, attempt] of (parsed.attempts ?? []).entries()) {
+    if (!attempt || typeof attempt !== "object" || typeof attempt.id !== "string" || typeof attempt.phraseID !== "string") {
+      return `Attempt ${i + 1} in that file is damaged.`;
+    }
+  }
+  return null;
 }
 
 /* The one number the app shows and judges by: your weakest word.
@@ -1280,8 +1334,16 @@ export const library = {
   attempts: [],
 
   load() {
-    this.phrases = readJSON(KEYS.phrases, []);
-    this.attempts = readJSON(KEYS.attempts, []);
+    /* Anything not shaped like a record is dropped at the door: one null in
+       the stored list used to stop the app at start (Codex review, #1). */
+    const phrases = readJSON(KEYS.phrases, []);
+    const attempts = readJSON(KEYS.attempts, []);
+    this.phrases = (Array.isArray(phrases) ? phrases : []).filter(
+      (p) => p && typeof p === "object" && typeof p.id === "string" && typeof p.text === "string"
+    );
+    this.attempts = (Array.isArray(attempts) ? attempts : []).filter(
+      (a) => a && typeof a === "object" && typeof a.phraseID === "string"
+    );
     this.loadAside(readJSON(KEYS.reviewAside, {}));
     customDecks.load();
     this.loadFirst(readJSON(KEYS.reviewFirst, []));
@@ -1610,17 +1672,24 @@ export const library = {
     this.savePhrases();
   },
 
+  /* The list is saved first and the blobs cleared after, best effort (v181):
+     the other way round, a database error stopped the delete with the card
+     still listed, and a full phone left history pointing at audio already
+     gone. An orphan blob costs a little space; a dangling entry a broken row. */
   async remove(phraseID) {
-    for (const attempt of this.attemptsFor(phraseID)) {
-      await audioStore.deleteRecording(attempt.id);
-    }
-    // The drawing of its keyword picture goes with it, like the recordings do.
-    await audioStore.deletePicture(phraseID);
+    const doomed = this.attemptsFor(phraseID);
     this.attempts = this.attempts.filter((a) => a.phraseID !== phraseID);
     this.phrases = this.phrases.filter((p) => p.id !== phraseID);
     if (this.retired.delete(phraseID)) this.saveRetired();
+    if (this.first.includes(phraseID)) {
+      this.first = this.first.filter((id) => id !== phraseID);
+      this.saveFirst();
+    }
     this.savePhrases();
     this.saveAttempts();
+    for (const attempt of doomed) await audioStore.deleteRecording(attempt.id).catch(() => null);
+    // The drawing of its keyword picture goes with it, like the recordings do.
+    await audioStore.deletePicture(phraseID).catch(() => null);
   },
 
   attemptsFor(phraseID) {
@@ -1914,9 +1983,10 @@ export const library = {
   },
 
   async removeAttempt(attemptID) {
-    await audioStore.deleteRecording(attemptID);
+    // The list first, the audio after — see `remove`.
     this.attempts = this.attempts.filter((a) => a.id !== attemptID);
     this.saveAttempts();
+    await audioStore.deleteRecording(attemptID).catch(() => null);
   },
 
   /* The About me interview rides along with the phrases. It is not a phrase and
@@ -1958,11 +2028,58 @@ export const library = {
     );
   },
 
+  /** Read a backup without touching anything: the parsed file, or a thrown
+      reason. Settings shows its counts before `importJSON` commits it. */
+  parseBackup(text) {
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      throw new Error("That file isn't JSON.");
+    }
+    const problem = backupProblem(parsed);
+    if (problem) throw new Error(problem);
+    return parsed;
+  },
+
+  /* All or nothing (v181). Every `xerra.*` key is copied first; if any write
+     fails part way — a full phone, mostly — the copy goes back and the error
+     is thrown, and Settings reloads so memory matches what is on disk. Before,
+     a failure part way left the phrases replaced and everything after them
+     not (Codex review, #2). The glosses go first: they are added, never
+     replaced, so a failure after them costs nothing. */
   async importJSON(text) {
-    const parsed = JSON.parse(text);
-    if (!Array.isArray(parsed.phrases)) throw new Error("No phrases in that file.");
+    const parsed = typeof text === "string" ? this.parseBackup(text) : text;
+    const snapshot = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key?.startsWith("xerra.")) snapshot[key] = localStorage.getItem(key);
+    }
+    await bookStore.putGlosses(parsed.bookGlosses);
+    const failuresBefore = storageHealth.failures;
+    try {
+      this.applyBackup(parsed);
+    } catch (error) {
+      storageHealth.failures += 1;
+      storageHealth.lastError = error;
+    }
+    if (storageHealth.failures === failuresBefore) return;
+    for (const key of Object.keys(snapshot)) localStorage.removeItem(key);
+    for (const [key, value] of Object.entries(snapshot)) {
+      try {
+        localStorage.setItem(key, value);
+      } catch {
+        // Nothing better to do; it fitted before the import began.
+      }
+    }
+    throw new RestoreFailed("The phone ran out of room part way, so nothing was changed.");
+  },
+
+  applyBackup(parsed) {
+    const ids = new Set(parsed.phrases.map((phrase) => phrase.id));
     this.phrases = parsed.phrases;
-    this.attempts = Array.isArray(parsed.attempts) ? parsed.attempts : [];
+    // An attempt whose phrase is not in the file has nothing to hang off.
+    this.attempts = (parsed.attempts ?? []).filter((attempt) => ids.has(attempt.phraseID));
     this.savePhrases();
     this.saveAttempts();
     // Absent in a file exported before the interview existed, which is not an
@@ -1978,7 +2095,6 @@ export const library = {
        The glosses go back under their hashes, so re-importing the EPUB after
        an eviction finds them and calls the Worker for nothing. */
     books.replace(parsed.books);
-    await bookStore.putGlosses(parsed.bookGlosses);
     // Absent in a backup taken before the stories existed; not an error.
     stories.replace(parsed.stories);
     // Absent in a backup taken before the streak existed; not an error.
@@ -2519,7 +2635,14 @@ export const streak = {
   /** Seconds of study on a day (today by default). Old days are let go. */
   addStudy(seconds, day = localDay()) {
     this.study[day] = (this.study[day] ?? 0) + seconds;
-    const oldest = dayPlus(day, -STUDY_KEEP_DAYS);
+    /* Old days are let go — but never a day of the run still going, or a run
+       of more than four hundred days lost its own beginning and stopped at
+       401 (Codex review, #14). The day before a run is a gap, so cutting
+       there costs no count. */
+    const end = this.dayDone(day) ? day : dayPlus(day, -1);
+    const runStart = dayPlus(end, 1 - this.runEnding(end));
+    const cutoff = dayPlus(day, -STUDY_KEEP_DAYS);
+    const oldest = runStart < cutoff ? runStart : cutoff;
     for (const key of Object.keys(this.study)) if (key < oldest) delete this.study[key];
     if (this.dayDone(day)) this.best = Math.max(this.best, this.runEnding(day));
     this.save();

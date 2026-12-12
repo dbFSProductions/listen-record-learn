@@ -40,42 +40,21 @@ What that means in practice, every time:
 
 ---
 
-## There are two apps in this repo
+## There was a second app in this repo
 
-| | | |
-|---|---|---|
-| `Xerra/` | Native SwiftUI, iOS | Reference implementation. Buildable again — see below. |
-| `docs/` | Vanilla-JS PWA | **The one that actually runs.** Work here by default. |
+`Xerra/` was the original native SwiftUI app — the reference implementation,
+and for most of the project's life impossible to deploy (a 2015 Mac capped at
+Xcode 14.2, a phone on iOS 17+). The PWA in `docs/` was built to route around
+that and is the only app that has ever run on the phone.
 
-The native app came first and is the reference implementation. For most of this
-project's life it could not be deployed: the development Mac was a 2015 model
-capped at macOS Monterey → Xcode 14.2 → iOS 16, the phone ran iOS 17+, and
-Xcode cannot sign and install onto a device newer than it supports. The whole
-PWA exists to route around that.
-
-**That constraint is gone.** The machine is now an M1 Mac mini on macOS 26 with
-Xcode 26.6 and the iOS 26.5 SDK (verified 2026-09-05), and the project's
-deployment target is already iOS 17. Nothing about the old ceiling applies, and
-the earlier instruction here — *don't "fix" the deployment target, it's
-impossible* — is withdrawn.
-
-What that does **not** mean is that the Swift app works. It has not been built
-in a long time and has had no attention while every feature below was written
-into the web app, so assume it is behind on content plumbing and missing
-everything from level two onwards. Two known gates as of the last attempt:
-
-- **The iOS platform is not downloaded.** `xcodebuild` reports *"iOS 26.5 is not
-  installed"*; `xcodebuild -downloadPlatform iOS` fetches it, and it is several
-  gigabytes. `xcodebuild -runFirstLaunch` was needed first and does **not**
-  require sudo on this machine.
-- **Free provisioning still forces the weekly reinstall.** That part of the
-  story is unchanged, and it is why storage is plain JSON — see *Storage*.
-
-So the web app remains the one that ships, and the default place to work. The
-difference is that the native app is now a *choice* rather than an
-impossibility, and "make it an actual iOS app" is a live option rather than a
-dead end. The Swift source is still the source of truth for content (below) and
-the reference for the audio algorithms either way.
+By December 2026 the Swift app had not been built in months and lacked nearly
+every feature (level two, Review, Real life, Chat, the reader, Match, Build).
+It was removed in v181, at the owner's request, after two code reviews spent
+effort on its bugs. Everything is in git history before that commit if
+"make it an actual iOS app" ever comes back. What it still provided moved:
+its seed phrases are `content/SeedContent.swift` (still Swift syntax, which
+`tools/gen-content.py` parses), and the audio algorithms are in
+`docs/js/audio.js`, which was a direct port.
 
 ---
 
@@ -115,14 +94,7 @@ version pair in Settings.
 ## Layout
 
 ```
-Xerra/                Native SwiftUI app (reference; not deployable)
-  Models/             Phrase, Attempt, Library (JSON store), Language
-  Audio/              Recorder, Player, waveform + pitch analysis, WAV conversion
-  Speech/             TTSProvider protocol, Apple + Azure implementations
-  Scoring/            Azure Pronunciation Assessment, Apple on-device, fallback
-  Content/            SeedContent.swift  ← source of truth for all phrases
-  Views/              Drill, decks, phrase list, history, settings
-  Support/            AppSettings, Keychain
+content/              SeedContent.swift  ← source of truth for all phrases
 
 docs/                 The PWA. Served by GitHub Pages, no build step.
   index.html          Shell, ~50 lines. All UI is rendered from JS.

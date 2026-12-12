@@ -1,6 +1,5 @@
-// GENERATED from Xerra/Content/SeedContent.swift — do not edit by hand.
-// Regenerate with tools/gen-content.py so the Swift app and the web app
-// never drift apart.
+// GENERATED from content/SeedContent.swift — do not edit by hand.
+// Regenerate with tools/gen-content.py after editing it.
 
 export const SEED_PHRASES = [
   {

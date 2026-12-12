@@ -40,32 +40,9 @@ Two things to know:
 
 ### The native iOS app
 
-`Xerra.xcodeproj` is the original SwiftUI version and still the reference for
-the audio algorithms and the phrase content. Building it needs **Xcode 16 or
-newer**, and running it on a device needs an Xcode new enough to support that
-device's iOS version — which is why this repo's own development Mac can't
-deploy it, and why the web app exists.
-
-If you do have a suitable Mac:
-
-1. Open `Xerra.xcodeproj`.
-2. Select the **Xerra** target → **Signing & Capabilities**.
-3. Set **Team** to your Apple ID. Add one under Xcode → Settings → Accounts if
-   you haven't.
-4. Change the **Bundle Identifier** from `com.xerra.app` to something unique to
-   you, e.g. `com.yourname.xerra`. Free provisioning rejects identifiers that
-   are already claimed.
-5. Plug in your iPhone, pick it as the run destination, and press ⌘R.
-6. On the phone: **Settings → General → VPN & Device Management** → trust your
-   developer certificate. You only do this once.
-
-On a **free** Apple ID the provisioning profile expires after 7 days and the app
-stops launching. Plug in, press ⌘R, and you get another 7. Your phrases and
-recordings survive it — they live in the app's Documents directory, which
-reinstalls preserve. A paid account ($99/yr) extends the profile to a year;
-nothing in the code changes.
-
----
+There was one — the original SwiftUI version, `Xerra/`. It was never what ran
+on the phone and had fallen far behind, so it was removed in v181 (it is in
+git history before that). Its seed phrases live on in `content/SeedContent.swift`.
 
 ## Using it without an Azure key
 
@@ -327,14 +304,7 @@ create on the Add tab can join a family just by being named for it.
 ## How it's put together
 
 ```
-Xerra/           Native SwiftUI app
-  Models/        Phrase, Attempt, Library (JSON-backed store), Language
-  Audio/         Recorder, Player, waveform + pitch analysis, WAV conversion
-  Speech/        TTSProvider protocol, Apple and Azure implementations
-  Scoring/       Azure Pronunciation Assessment, Apple on-device, fallback logic
-  Content/       Seed decks — the source of truth for phrases in both apps
-  Views/         Drill, decks, phrase list, history, settings
-  Support/       AppSettings, Keychain
+content/         SeedContent.swift — the seed phrases, the source of docs/js/content.js
 
 docs/            The web app. No build step; served as static files.
   js/app.js      Views, routing, drill loop, canvas rendering
@@ -344,7 +314,7 @@ docs/            The web app. No build step; served as static files.
   sw.js          Service worker — offline once installed
 
 tools/           gen-content.py, which regenerates the web app's phrase list
-                 from the Swift seed content so the two can't drift
+                 from content/SeedContent.swift
 
 worker/          Cloudflare Worker that keeps the Gemini key private and powers
                  the AI-assisted Add page

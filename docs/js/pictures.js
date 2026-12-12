@@ -14,15 +14,18 @@ import { chatContext } from "./ask.js";
    a bridge with no scene hanging off it is a riddle with its answer torn off.
    Any card can carry the pair, not only a Paraules word — they are ordinary
    editable fields, so a picture can be hung on any word you keep losing. */
-export function pictureBlock(phrase, style = "") {
+/* `withhold`: the picture is being shown as a hint to a question that stands
+   (level two, quiet mode, by ear), so the gender line must not name the card —
+   it printed the very word being asked for (v181). */
+export function pictureBlock(phrase, style = "", { withhold = false } = {}) {
   if (!phrase?.picture?.trim()) return "";
   const sounds = phrase.sounds?.trim();
   return `
-    <div class="picture-note"${style ? ` style="${style}"` : ""}>
+    <div class="picture-note"${style ? ` style="${style}"` : ""}${withhold ? ` data-withhold="1"` : ""}>
       <strong>Picture it</strong>
       ${sounds ? `<span class="picture-sounds">Sounds like &ldquo;${esc(sounds)}&rdquo;</span>` : ""}
       <span class="picture-scene-text">${esc(phrase.picture)}</span>
-      ${genderCue(phrase)}
+      ${genderCue(phrase, withhold)}
       <div class="picture-art" data-art="${esc(phrase.id)}"></div>
       <div class="picture-scene" data-scene="${esc(phrase.id)}"></div>
     </div>`;
@@ -39,7 +42,7 @@ export function pictureBlock(phrase, style = "") {
 
    The card's own text is named because that is the half a `l'` word cannot tell
    you, and it is the half worth printing. */
-function genderCue(phrase) {
+function genderCue(phrase, withhold = false) {
   const gender = genderOf(phrase);
   if (!gender) return "";
   const { label, colour } = GENDERS[gender];
@@ -47,7 +50,7 @@ function genderCue(phrase) {
   return `<span class="picture-gender">
     <i class="gender-dot gender-${gender}"></i>
     Paint ${thing ? `<b>${esc(thing)}</b>` : "it"} ${colour} in the scene —
-    <b>${esc(phrase.text)}</b> is ${label}.</span>`;
+    ${withhold ? "the word" : `<b>${esc(phrase.text)}</b>`} is ${label}.</span>`;
 }
 
 /* The one place a gender is stated rather than read.
@@ -278,7 +281,9 @@ function wirePictureScene(root, phrase, options = {}) {
   const repaint = (changed) => {
     if (!note?.isConnected) return;
     const holder = document.createElement("div");
-    holder.innerHTML = pictureBlock(phrase, note.getAttribute("style") ?? "");
+    holder.innerHTML = pictureBlock(phrase, note.getAttribute("style") ?? "", {
+      withhold: note.dataset.withhold === "1",
+    });
     note.innerHTML = holder.querySelector(".picture-note").innerHTML;
     wirePicture(note, phrase, { ...options, changedFrom: changed });
   };

@@ -13,7 +13,7 @@ changes silently overwritten and will drift the two apps apart.
 
 To add or change phrases:
 
-1. Edit `Xerra/Content/SeedContent.swift`
+1. Edit `content/SeedContent.swift`
 2. Run `python3 tools/gen-content.py`
 3. Commit both files together
 
@@ -187,9 +187,7 @@ locale (`gender` is only a label here — the id is what is sent), and that it i
 on Azure's Pronunciation Assessment list, or scoring degrades to the no-key
 path while TTS carries on working.
 
-`Xerra/Models/Language.swift` is the Swift twin and carries the same three,
-plus a `flag` the web app has no use for. It can't be deployed, but it is the
-reference implementation — keep the list in step.
+(The Swift app's `Language.swift` twin went with the Swift app in v181.)
 
 ---
 

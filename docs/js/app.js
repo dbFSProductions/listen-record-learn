@@ -1,9 +1,9 @@
 // Xerra — the entry point: boot, the render dispatcher and the one delegated listener on the view.
 
 import {
-  library, settings, aboutMe, aiLog, progress, messages, chats, feeds, books, stories, streak, matchTally, sentenceTally,
+  library, settings, aboutMe, aiLog, progress, messages, chats, feeds, books, stories, streak, matchTally, sentenceTally, storageHealth,
 } from "./store.js";
-import { autosizeAll, state, stopEverything, toggleFold, view } from "./core.js";
+import { autosizeAll, state, stopEverything, toast, toggleFold, view } from "./core.js";
 import { renderAbout } from "./about.js";
 import { renderAdd, renderAddWord } from "./add.js";
 import { renderBook, renderImportedBook } from "./books.js";
@@ -138,6 +138,15 @@ export function render() {
 }
 
 // -------------------------------------------------------------------- boot
+
+/* A save the phone refused is said out loud, once a minute at most — it used
+   to be a console warning nobody would ever read (v181). */
+let lastSaveWarning = 0;
+storageHealth.onFailure = () => {
+  if (Date.now() - lastSaveWarning < 60_000) return;
+  lastSaveWarning = Date.now();
+  toast("Couldn't save — the phone's storage is full. Export a backup and clear some space.");
+};
 
 settings.load();
 library.load();

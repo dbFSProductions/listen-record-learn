@@ -558,7 +558,7 @@ export function toggleFold(head) {
 export function stopEverything() {
   player.stop();
   browserSpeech.stop();
-  if (state.recorder.isRecording) state.recorder.cancel();
+  if (state.recorder.isRecording || state.recorder.isStarting) state.recorder.cancel();
   clearInterval(state.levelTimer);
   state.levelTimer = null;
   clearInterval(state.matchTimer);

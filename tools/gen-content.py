@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""Generate docs/js/content.js from the Swift seed content.
+"""Generate docs/js/content.js from the seed content.
 
-The Swift app and the web app share one source of truth for phrases:
-Xerra/Content/SeedContent.swift. Run this after editing it so the two
-never drift apart.
+The seed phrases are written in content/SeedContent.swift — Swift syntax,
+because they began in the native app (removed in v181; it is in git
+history). Run this after editing it.
 
     python3 tools/gen-content.py
 """
 import re, json, sys, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SWIFT = ROOT / "Xerra/Content/SeedContent.swift"
+SWIFT = ROOT / "content/SeedContent.swift"
 OUT = ROOT / "docs/js/content.js"
 
 # Swift enum cases are written as `.spanish` / `.line`, so they need their own
 # reader — `field` only ever sees double-quoted strings.
 LANGUAGES = {"catalan": "ca-ES", "spanish": "es-ES", "italian": "it-IT"}
-# Keep in step with `Aspect` in Xerra/Models/Phrase.swift and `ASPECTS` in
+# Keep in step with `ASPECTS` in
 # docs/js/store.js — these strings are the key the drill looks the shape up by.
 ASPECTS = {
     "dot", "line", "both", "pastPerfect", "presentPerfect",  # the past
@@ -110,9 +110,8 @@ def main():
         sys.exit(f"only parsed {len(phrases)} phrases — the Swift format probably changed")
 
     OUT.write_text(
-        "// GENERATED from Xerra/Content/SeedContent.swift — do not edit by hand.\n"
-        "// Regenerate with tools/gen-content.py so the Swift app and the web app\n"
-        "// never drift apart.\n\n"
+        "// GENERATED from content/SeedContent.swift — do not edit by hand.\n"
+        "// Regenerate with tools/gen-content.py after editing it.\n\n"
         "export const SEED_PHRASES = "
         + json.dumps(phrases, ensure_ascii=False, indent=2) + ";\n",
         encoding="utf-8",

@@ -38,7 +38,7 @@ cost the owner something.
    them.
 4. **A new file under `docs/js/` must be added to `SHELL` in `docs/sw.js`**, or
    the app breaks offline.
-5. **`docs/js/content.js` is generated.** Edit `Xerra/Content/SeedContent.swift`,
+5. **`docs/js/content.js` is generated.** Edit `content/SeedContent.swift`,
    run `python3 tools/gen-content.py`, commit both. See `notes/content.md`
    before changing or withdrawing a seed card: a card already on the phone is
    not changed by changing the source.
@@ -73,8 +73,8 @@ docs/                 The PWA. GitHub Pages serves this folder from main.
   vendor/             Azure Speech SDK, jsPDF, fonts. Vendored on purpose.
 worker/               Cloudflare Worker (src/index.js): every AI call, feeds,
                       and the non-Azure voices. tools/ holds its tests.
-Xerra/                The original SwiftUI app. Not shipped; it is the source
-                      of truth for seed content (Content/SeedContent.swift).
+content/              SeedContent.swift: the seed phrases (Swift syntax — they
+                      began in the native app, removed in v181).
 tools/gen-content.py  SeedContent.swift → docs/js/content.js.
 tools/checks/         Headless checks (Playwright). run.sh runs them all.
 tools/split-app/      The script that split app.js, and how to reuse it in a fork.
@@ -287,6 +287,9 @@ missing, `npx playwright@1.49.1 install chromium`.
   Weak spots, retiring from Review, the Daily Review size.
 - `say-as.js`: what text reaches the synthesiser and the phone voice under a
   Say it as rule, the cache, the panel, the backup.
+- `review-fixes.js`: v181's fixes from the code reviews — offline download,
+  restore, failed saves, the PDF at boot, the mic, the picture hint, the
+  streak, Add a word.
 - `lib.js` has the helpers: `open()` (a fresh phone-sized page, service worker
   blocked, settings seeded), `stubWorker()` (answer the card assistant),
   `fakeAzure` (a stand-in Speech SDK; `__sdk.once` steers scoring), `toneWav()`, `tally()`.
@@ -339,6 +342,7 @@ as it was written at the time, newest additions at the end.
 | `notes/content.md` | Seed content generation, retiring and fixing seed cards, languages. |
 | `notes/checks-history.md` | What each feature was asserted on when it shipped. |
 | `notes/state-2026-09.md` | A snapshot of everything built up to v129. |
+| `notes/reviews/` | Outside code reviews, and what was fixed or declined from each. |
 
 **Keep this file short.** When you finish a piece of work, add the reasoning
 to the end of the right `notes/` file and, only if a rule, the map or the
@@ -348,7 +352,7 @@ state below changed, update this one.
 
 ## State
 
-- **v180 / `xerra-v180`** — `js/version.js` first, `sw.js` second.
+- **v181 / `xerra-v181`** — `js/version.js` first, `sw.js` second.
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
   flame in the header, search, and the gear to Settings.
@@ -487,6 +491,12 @@ state below changed, update this one.
   shown as *Also heard*. `notes/drill.md`.
 - v180: a wrong grammar-gate pick says *The answer: «It would»* and *You
   picked «It will»*, in the buttons' own words. `notes/grammar.md`.
+- v181: the native Swift app removed (seed phrases now `content/`), and the
+  fixes taken from two outside code reviews of v180 — offline download is
+  Azure-only, restore is checked and all-or-nothing with a counts sheet,
+  failed saves are toasted, `print-pdf.js` loads on the print page only, a
+  second tap on Record no longer leaks the mic, the level-two picture hint
+  withholds the word, the streak passes 400 days. `notes/reviews/README.md`.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.
