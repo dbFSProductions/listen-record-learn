@@ -53,6 +53,36 @@ const { ok, done } = tally("take-order");
   ok(after.filed === 2, `both takes are filed against the card (${after.filed})`);
   ok(after.shown === shownB, "the newer take stays on screen after the older one finishes");
 
+  // --- A retake that comes to nothing leaves the shown take's score coming
+  // (Codex, #178): A on screen, scoring held back; B started and cancelled.
+  await page.evaluate(async () => {
+    const { scoring } = await import("/js/speech.js");
+    const real = scoring.score.bind(scoring);
+    scoring.score = (...args) => new Promise((done) => setTimeout(() => done(real(...args)), 3000));
+  });
+  // Deb-o-lingo gives a prize for the first takes; its overlay covers Record.
+  await page.evaluate(() => document.getElementById("prize-overlay")?.remove());
+  await page.click("#record");
+  await page.waitForTimeout(900);
+  await page.click("#record");
+  const pending = await page.evaluate(async (before) => {
+    const { state } = await import("/js/core.js");
+    for (let i = 0; i < 60 && !(state.attempt && state.attempt.id !== before && state.scoringNow); i++) {
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    return { id: state.attempt?.id, scoring: state.scoringNow };
+  }, shownB);
+  ok(pending.id && pending.id !== shownB && pending.scoring, "take A is on screen, its score pending");
+  await page.click("#record"); // B is asked for...
+  await page.click("#record"); // ...and cancelled before the mic opens
+  await page.waitForTimeout(4000);
+  const settled = await page.evaluate(async () => {
+    const { state } = await import("/js/core.js");
+    return { id: state.attempt?.id, scoring: state.scoringNow, overall: state.attempt?.overall ?? null };
+  });
+  ok(settled.id === pending.id, "B never reached the screen");
+  ok(settled.id === pending.id && !settled.scoring && settled.overall != null, `A's score still reaches the screen (${JSON.stringify(settled)})`);
+
   await done(browser, errors);
 })().catch(async (error) => {
   console.log(`  FAIL ${error.stack}`);

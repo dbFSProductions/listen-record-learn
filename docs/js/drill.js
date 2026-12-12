@@ -1599,7 +1599,10 @@ async function handleRecording({ blob, duration }, take) {
   // filed as an offline attempt always was — spoken, so it counts.
 
   library.updateAttempt(attempt);
-  if (!latest() || state.attempt?.id !== attempt.id) return;
+  /* The score goes to the take on screen, whichever it is: the counter only
+     decides whether a *new* take may be put up (Codex, #178 — a retake that
+     failed or was too short left this one's score pending for good). */
+  if (!here() || state.attempt?.id !== attempt.id) return;
   state.scoringNow = false;
   state.attempt = attempt;
   render();
