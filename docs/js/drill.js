@@ -227,7 +227,7 @@ function dropFromQueue(phraseID) {
 export async function deletePhrase(phrase) {
   stopEverything();
   const drilling = state.tab === "practise" && Boolean(state.deck);
-  await library.remove(phrase.id);
+  if (!(await library.remove(phrase.id))) return; // refused and toasted: nothing changed
   const carryOn = dropFromQueue(phrase.id);
   closeSheet();
   toast("Phrase deleted.");

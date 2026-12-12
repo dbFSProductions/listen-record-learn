@@ -199,6 +199,35 @@ export const esc = (value) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])
   );
 
+/* A typed box the Worker reads only so much of (v183, the reviews): a
+   count appears under it from four-fifths of the way, red once over, and
+   `overLimit` refuses to send it. The Worker used to keep the start and
+   drop the rest without a word — with the question at the end, the answer
+   was to something you hadn't asked. */
+export function limitField(field, max) {
+  if (!field || field.dataset.limit) return;
+  field.dataset.limit = String(max);
+  const count = document.createElement("p");
+  count.className = "tiny char-count";
+  count.hidden = true;
+  (field.closest("label") ?? field).after(count);
+  const paint = () => {
+    const n = field.value.trim().length;
+    count.hidden = n < max * 0.8;
+    count.classList.toggle("over", n > max);
+    count.textContent = n > max ? `${n} / ${max} — too long; shorten it or split it` : `${n} / ${max}`;
+  };
+  field.addEventListener("input", paint);
+  paint();
+}
+
+/** True, and said, if `text` is longer than the Worker will read. */
+export function overLimit(text, max, what = "That") {
+  if (text.length <= max) return false;
+  toast(`${what} is ${text.length} characters — it takes ${max}. Shorten it or split it.`, 4200);
+  return true;
+}
+
 export function toast(message, ms = 2600) {
   toastEl.textContent = message;
   toastEl.hidden = false;

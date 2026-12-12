@@ -293,6 +293,8 @@ missing, `npx playwright@1.49.1 install chromium`.
 - `review-followup.js`: v182's — restore against Chromium's real storage
   quota, a take finished after Next, delete with a refused write, the
   download count.
+- `limits-and-decks.js`: the count under a long message and the refusal
+  to send it; deleting a deck in one write, and nothing on a refused one.
 - `lib.js` has the helpers: `open()` (a fresh phone-sized page, service worker
   blocked, settings seeded), `stubWorker()` (answer the card assistant),
   `fakeAzure` (a stand-in Speech SDK; `__sdk.once` steers scoring), `toneWav()`, `tally()`.
@@ -355,7 +357,7 @@ state below changed, update this one.
 
 ## State
 
-- **v182 / `xerra-v182`** — `js/version.js` first, `sw.js` second.
+- **v183 / `xerra-v183`** — `js/version.js` first, `sw.js` second.
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
   flame in the header, search, and the gear to Settings.
@@ -504,6 +506,9 @@ state below changed, update this one.
   quota, a take finished after Next stays with its card, delete keeps audio
   if the list wasn't saved, EPUBs match on every page, Back beats a loading
   book page. `notes/reviews/README.md`.
+- v183: a typed box the Worker reads only so much of shows a count and
+  refuses to send more (`limitField`, `WORKER_LIMITS`); a deck is deleted in
+  one write, all or nothing. `notes/reviews/README.md`.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.

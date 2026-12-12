@@ -320,6 +320,11 @@ function confirmDeleteDeck(deck, onDone) {
     button.disabled = true;
     button.innerHTML = `<span class="spinner"></span> Deleting…`;
     const gone = await library.deleteDeck(deck, settings.language);
+    if (gone.failed) {
+      // Nothing was deleted; writeJSON has already said the phone is full.
+      closeSheet();
+      return;
+    }
     /* The drill could be holding a queue of cards that have just stopped
        existing, and it survives a tab switch. Send it back to the deck list
        rather than let it render phrases that are gone. */

@@ -60,5 +60,28 @@ checks had simulated too kindly. Fixed in v182, each pinned by
 | The offline download counted a clip the cache refused | counted only when read back from the cache (`speech.isCached`) |
 | What a backup leaves out was said only on import | said under Export too |
 
-Still open: the Worker cutting long input without saying, deck deletion
-rewriting the library once per card.
+Left open at v182, closed in v183 (`tools/checks/limits-and-decks.js`):
+
+- **The Worker cut long input without saying.** Fixed on the client, not in
+  the shared Worker: `WORKER_LIMITS` in `card-assistant.js` mirrors its caps
+  (message 2,500, book page 4,000, reply 800, Real life's ask and place
+  1,000); `limitField` in `core.js` shows a count under the box from
+  four-fifths of the way, red once over, and `overLimit` refuses to send.
+  Feeds and Viquipèdia already cap their own text at a paragraph and are
+  left alone.
+- **Deck deletion rewrote the library once per card.** `library.removeMany`
+  does a deck in one pass and one write; a refused write leaves every card in
+  place, in memory and on disk, and the deck manager says nothing more
+  (writeJSON has toasted). `remove` is `removeMany` of one.
+
+Codex reviewed #176 (v183) and found two more, both fixed before it merged:
+
+- **High — a half-failed delete could still shorten the stored list.** The
+  rollback rewrote the *in-memory* lists, which can be larger than what is on
+  disk (a card whose own save was refused is in memory only); that write
+  could be refused too, leaving the shortened list stored. `removeMany` now
+  puts back the exact stored strings. Pinned in `limits-and-decks.js` with a
+  quota at exactly the current usage — it fails on the first version (0 of 3
+  cards left) and passes now.
+- **Low — Real life's count stayed after the ask box was cleared.** Clearing
+  `.value` fires no `input`; the success path now dispatches one.

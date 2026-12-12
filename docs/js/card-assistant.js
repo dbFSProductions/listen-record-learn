@@ -63,6 +63,12 @@ async function request(path, settings, options = {}) {
   return payload;
 }
 
+/* How much of each typed field the Worker reads (`MESSAGE_CHARS`,
+   `BOOK_CHARS`, `DRAFT_CHARS` and the 1000 of /quick-phrase in
+   worker/src/index.js). It cuts anything longer without saying, so the app
+   says it first (v183) — see `limitField` in core.js. Keep in step. */
+export const WORKER_LIMITS = { message: 2500, book: 4000, draft: 800, ask: 1000 };
+
 export const cardAssistant = {
   test(settings) {
     return request("/health", settings, { method: "GET" });

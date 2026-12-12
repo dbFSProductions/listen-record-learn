@@ -2698,3 +2698,8 @@ div.due-strip.done:active { transform: none; }
 /* The grammar verdict names the right button and the one you picked (v180). */
 .aspect-picked { display: block; margin-top: 4px; font-weight: 700; color: var(--text-2); }
 .aspect-answer-term { font-weight: 600; color: var(--text-2); }
+
+/* v183: the count under a box the Worker reads only so much of. */
+.char-count { margin: 4px 0 0; text-align: right; color: var(--text-2); }
+.char-count.over { color: var(--red-dark); font-weight: 700; }
+.char-count[hidden] { display: none; }
