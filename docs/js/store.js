@@ -1217,7 +1217,11 @@ export function backupProblem(parsed) {
       phrase.id &&
       typeof phrase.text === "string" &&
       (phrase.language === undefined || typeof phrase.language === "string");
-    if (!ok) return `Phrase ${i + 1} in that file is damaged.`;
+    /* The fields the app calls string methods on, when present. A numeric
+       deck passed and then broke deck sorting (Codex's follow-up). */
+    const strings = ["deck", "translation", "focusNote", "picture", "sounds", "situation", "voice", "gender"];
+    const wrong = strings.find((key) => phrase?.[key] != null && typeof phrase[key] !== "string");
+    if (!ok || wrong) return `Phrase ${i + 1} in that file is damaged${wrong ? ` (its ${wrong})` : ""}.`;
     if (ids.has(phrase.id)) return `Two phrases in that file share an id (${phrase.id}).`;
     ids.add(phrase.id);
   }
@@ -1467,10 +1471,10 @@ export const library = {
   },
 
   savePhrases() {
-    writeJSON(KEYS.phrases, this.phrases);
+    return writeJSON(KEYS.phrases, this.phrases);
   },
   saveAttempts() {
-    writeJSON(KEYS.attempts, this.attempts);
+    return writeJSON(KEYS.attempts, this.attempts);
   },
 
   forLanguage(language) {
@@ -1685,8 +1689,11 @@ export const library = {
       this.first = this.first.filter((id) => id !== phraseID);
       this.saveFirst();
     }
-    this.savePhrases();
-    this.saveAttempts();
+    const saved = this.savePhrases() & this.saveAttempts();
+    /* Only once the list is known to be on disk: if it was refused, the card
+       comes back at the next start and must come back with its audio
+       (Codex's follow-up). The failure itself is toasted by writeJSON. */
+    if (!saved) return;
     for (const attempt of doomed) await audioStore.deleteRecording(attempt.id).catch(() => null);
     // The drawing of its keyword picture goes with it, like the recordings do.
     await audioStore.deletePicture(phraseID).catch(() => null);
@@ -1985,7 +1992,7 @@ export const library = {
   async removeAttempt(attemptID) {
     // The list first, the audio after — see `remove`.
     this.attempts = this.attempts.filter((a) => a.id !== attemptID);
-    this.saveAttempts();
+    if (!this.saveAttempts()) return;
     await audioStore.deleteRecording(attemptID).catch(() => null);
   },
 
@@ -2064,13 +2071,30 @@ export const library = {
       storageHealth.lastError = error;
     }
     if (storageHealth.failures === failuresBefore) return;
-    for (const key of Object.keys(snapshot)) localStorage.removeItem(key);
+    /* Every `xerra.*` key goes, not only the ones the copy holds (Codex's
+       follow-up): a key the import created — attempts, on a phone with none
+       yet — kept its megabytes and left no room to put the phrases back.
+       With all of them gone the copy fits, since it fitted before; and it is
+       read back, so "nothing was changed" is only said when it is true. */
+    const current = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key?.startsWith("xerra.")) current.push(key);
+    }
+    for (const key of current) localStorage.removeItem(key);
+    const lost = [];
     for (const [key, value] of Object.entries(snapshot)) {
       try {
         localStorage.setItem(key, value);
       } catch {
-        // Nothing better to do; it fitted before the import began.
+        // Checked below.
       }
+      if (localStorage.getItem(key) !== value) lost.push(key);
+    }
+    if (lost.length) {
+      throw new RestoreFailed(
+        `The phone ran out of room part way, and ${lost.map((k) => k.replace("xerra.", "")).join(", ")} could not be put back.`
+      );
     }
     throw new RestoreFailed("The phone ran out of room part way, so nothing was changed.");
   },

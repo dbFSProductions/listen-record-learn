@@ -197,7 +197,10 @@ export const speech = {
     let made = 0;
     let failedInARow = 0;
     for (const phrase of drillable) {
-      if (await this.modelAudio(phrase, settings)) {
+      /* Counted only once the clip is read back from the cache: a clip made
+         and then refused by a full store plays now but not offline, and was
+         counted as downloaded (Codex's follow-up). */
+      if ((await this.modelAudio(phrase, settings)) && (await this.isCached(phrase, settings))) {
         made += 1;
         failedInARow = 0;
       } else if (++failedInARow >= 5) {
@@ -206,6 +209,16 @@ export const speech = {
       onProgress?.(++done, drillable.length);
     }
     return { made, total: drillable.length, skipped: phrases.length - drillable.length };
+  },
+
+  /** Is this phrase's model audio, in the voice it will be spoken in, kept? */
+  async isCached(phrase, settings) {
+    const voice = speakingVoice(phrase, settings);
+    try {
+      return Boolean(await audioStore.getModel(cacheKey(spokenFor(phrase, settings), voice, phrase.language)));
+    } catch {
+      return false;
+    }
   },
 
   /* Pre-warm the next card in the drill, only when Azure will speak it.

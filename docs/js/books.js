@@ -514,14 +514,12 @@ export async function importEpubFile(file) {
     /* The same file imported twice is the same book, not a second copy of it
        — and it is the ordinary way back after an eviction, so it must keep
        your place rather than start you at page one. Matched on every page's
-       hash under the deterministic split, or on the first page *and* the
-       title. The first page alone was too little (v181): two books opening on
-       the same boilerplate page were one book, and the second import wrote
-       its pages over the first's. */
+       hash under the deterministic split. The first page alone was too
+       little, and the first page with the title too (v181, both reviews): two
+       books opening on the same page were one book, and the second import
+       wrote its pages over the first's. */
     const sameAll = (b) => b.hashes?.length === hashes.length && b.hashes.every((h, i) => h === hashes[i]);
-    const already = books
-      .forLanguage(settings.language)
-      .find((b) => sameAll(b) || (b.hashes?.[0] === hashes[0] && b.title === title));
+    const already = books.forLanguage(settings.language).find(sameAll);
     const book =
       already ??
       books.add({
@@ -549,9 +547,23 @@ export async function importEpubFile(file) {
    here before — a re-read, or a re-import — and fetched otherwise. Saved
    before it is shown, so a page that arrives after you have left the reader
    is still paid for once and only once. */
+/* Only the latest open, from where it was asked, may move you (v181,
+   Codex's follow-up): Back while a gloss was loading used to be undone when
+   it arrived, and the saved position moved on. A late answer still leaves
+   its gloss cached — that part was paid for. */
+let openSeq = 0;
+
 export async function openBookPage(bookId, index) {
   const book = books.find(bookId);
   if (!book) return;
+  const seq = ++openSeq;
+  const from = { bookId: state.bookId, bookPage: state.bookPage, message: state.message };
+  const stillAsked = () =>
+    seq === openSeq &&
+    inReader() &&
+    state.bookId === from.bookId &&
+    state.bookPage === from.bookPage &&
+    state.message === from.message;
   const pages = await bookStore.getPages(bookId);
   if (!pages?.length) throw new Error("That book's text isn't on this device any more. Import the EPUB again.");
   const at = Math.max(0, Math.min(index, pages.length - 1));
@@ -573,8 +585,8 @@ export async function openBookPage(bookId, index) {
     });
     read = await bookStore.getGloss(hash);
   }
+  if (!stillAsked()) return;
   books.update(bookId, { position: at });
-  if (!inReader()) return;
   const saved = books.pageState(bookId, hash);
   /* Shaped as a `messages` entry, because the reading page is shared and a
      page of a book is read exactly the way an article is. */
