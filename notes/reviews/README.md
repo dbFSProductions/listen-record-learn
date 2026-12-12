@@ -65,7 +65,8 @@ rewriting the library once per card.
 
 ## Standing review on every pull request
 
-From December 2026 a Codex reviewer comments on each pull request opened
-against `main`. Its comments are read before merging, like any outside
+From December 2026 a Codex reviewer is set up to comment on new pull
+requests against `main`. Check that its review has actually arrived before
+merging rather than assuming it did. Its comments are read like any outside
 review: a finding is fixed on the branch or declined with a reason in the
 pull request, and anything kept is recorded here.
