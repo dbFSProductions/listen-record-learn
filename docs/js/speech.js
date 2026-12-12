@@ -184,12 +184,28 @@ export const speech = {
      for a library you will drill anyway. The way to have a Matxa voice offline
      is to drill with it; each phrase is fetched once and kept. */
   async prefetch(phrases, settings, onProgress) {
-    const drillable = phrases.filter((p) => p.text?.trim());
+    /* Azure's phrases only. With Mix voices on (the default) `voiceFor` deals
+       most cards to ElevenLabs voices even when the drill voice is Azure's,
+       and Settings' check reads only the drill voice — so the filter lives
+       here, on the voice each card will actually be spoken in (v181). Those
+       cards are skipped, not re-voiced: the drill would play the ElevenLabs
+       clip anyway, so an Azure copy of it would be a download for nothing. */
+    const drillable = phrases.filter(
+      (p) => p.text?.trim() && voiceProvider(speakingVoice(p, settings)) === "azure"
+    );
     let done = 0;
+    let made = 0;
+    let failedInARow = 0;
     for (const phrase of drillable) {
-      await this.modelAudio(phrase, settings);
+      if (await this.modelAudio(phrase, settings)) {
+        made += 1;
+        failedInARow = 0;
+      } else if (++failedInARow >= 5) {
+        break; // no signal, or a bad key: five in a row is not bad luck
+      }
       onProgress?.(++done, drillable.length);
     }
+    return { made, total: drillable.length, skipped: phrases.length - drillable.length };
   },
 
   /* Pre-warm the next card in the drill, only when Azure will speak it.

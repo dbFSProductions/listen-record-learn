@@ -629,9 +629,13 @@ export function renderAddWord() {
     if (!text && !translation) {
       return fail(`Put in the ${language.englishName} word or its English — either will do.`);
     }
-    const duplicate = library
-      .forLanguage(settings.language)
-      .some((phrase) => normaliseSentence(phrase.text) === normaliseSentence(text));
+    /* Only a word that was given is checked: two English-only captures both
+       have no text, and "" matched "" (v181). */
+    const duplicate =
+      Boolean(text) &&
+      library
+        .forLanguage(settings.language)
+        .some((phrase) => normaliseSentence(phrase.text) === normaliseSentence(text));
     if (duplicate) return fail("That word is already in the library.");
 
     const saved = library.add({

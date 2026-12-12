@@ -1,7 +1,15 @@
 // Settings → Decks (tick, fold, delete) and the print page.
 
 import { library, settings, customDecks, LANGUAGES, GENDERS, genderOf } from "./store.js";
-import { preloadPDF, buildPrintPDF, deliverPDF } from "./print-pdf.js";
+/* print-pdf.js (and the half-megabyte of fonts it imports) is loaded when the
+   print page opens, never at boot. A static import here pulled both into
+   every start, and print-pdf.js is not in the service worker's SHELL — so the
+   first offline start after an update could not load the app (v181). */
+let pdfModule = null;
+const loadPDF = () => (pdfModule ??= import("./print-pdf.js").catch((error) => {
+  pdfModule = null;
+  throw error;
+}));
 import {
   DECK_NAME_MAX, closeSheet, deckNameProblem, esc, openSheet, pageHead, state, toast, view,
 } from "./core.js";
@@ -423,13 +431,14 @@ export function renderPrint() {
      can't be it on the phone. The writer is fetched as the page opens so the
      press has nothing to wait for: on iOS the share sheet only opens inside
      the tap, and a script load in between would lose it. */
-  preloadPDF().catch(() => null);
+  loadPDF().then((pdf) => pdf.preloadPDF()).catch(() => null);
   document.getElementById("print-go").onclick = async (event) => {
     const button = event.currentTarget;
     const error = document.getElementById("print-error");
     button.disabled = true;
     error.hidden = true;
     try {
+      const { buildPrintPDF, deliverPDF } = await loadPDF();
       const blob = await buildPrintPDF(
         sections.map(({ deck, cards }) => ({
           name: deck,

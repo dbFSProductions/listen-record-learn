@@ -31,6 +31,11 @@ export class Recorder {
     return this.mediaRecorder?.state === "recording";
   }
 
+  /** Waiting on the microphone: `start()` called and not yet recording. */
+  get isStarting() {
+    return Boolean(this.starting);
+  }
+
   /**
    * iOS Safari records audio/mp4; other browsers prefer webm. Ask for what the
    * browser actually supports rather than assuming.
@@ -43,19 +48,47 @@ export class Recorder {
     return "";
   }
 
+  /* Cancellable while it waits (v181). `cancel()` during the wait for the
+     microphone — a second tap on Record, or leaving the page, both of which
+     go through `stopEverything` — used to find nothing recording and do
+     nothing, and the first start then opened the mic with no reference left
+     to close it. Now the late stream is closed at once and start() rejects
+     with an AbortError, which callers pass over in silence. Any failure after
+     the mic is open closes it too. */
   async start() {
-    this.stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        channelCount: 1,
-        echoCancellation: false,
-        noiseSuppression: false,
-        autoGainControl: false,
-      },
-    });
+    this.cancelled = false;
+    this.starting = true;
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
+      });
+    } finally {
+      this.starting = false;
+    }
+    if (this.cancelled) {
+      stream.getTracks().forEach((track) => track.stop());
+      throw new DOMException("Recording was cancelled before it started.", "AbortError");
+    }
+    this.stream = stream;
+    try {
+      this.begin();
+    } catch (error) {
+      this.teardown();
+      throw error;
+    }
+  }
 
+  begin() {
     // Live level metering, so the UI can show it's hearing you.
     const context = audioContext();
     const source = context.createMediaStreamSource(this.stream);
+    this.source = source;
     this.analyser = context.createAnalyser();
     this.analyser.fftSize = 1024;
     this.levelData = new Uint8Array(this.analyser.fftSize);
@@ -97,7 +130,7 @@ export class Recorder {
       }
       const duration = (performance.now() - this.startedAt) / 1000;
       this.mediaRecorder.onstop = () => {
-        const blob = new Blob(this.chunks, { type: this.mediaRecorder.mimeType || "audio/mp4" });
+        const blob = new Blob(this.chunks, { type: this.mediaRecorder?.mimeType || "audio/mp4" });
         this.teardown();
         // Anything under a fifth of a second is a mis-tap, not an attempt.
         resolve(duration > 0.2 && blob.size > 0 ? { blob, duration } : null);
@@ -107,11 +140,18 @@ export class Recorder {
   }
 
   cancel() {
+    this.cancelled = true;
     if (this.mediaRecorder?.state === "recording") this.mediaRecorder.stop();
     this.teardown();
   }
 
   teardown() {
+    try {
+      this.source?.disconnect();
+    } catch {
+      // Already disconnected.
+    }
+    this.source = null;
     this.stream?.getTracks().forEach((track) => track.stop());
     this.stream = null;
     this.mediaRecorder = null;

@@ -371,7 +371,7 @@ export function renderMessage() {
   view.innerHTML = `
     ${pageHead(section, heading[0], heading[1], `<button class="link" id="msg-back">‹ ${esc(back)}</button>`)}
     ${
-      item.source?.audio
+      /^https?:\/\//i.test(item.source?.audio ?? "")
         ? `<div class="card msg-audio">
              <audio controls preload="none" src="${esc(item.source.audio)}"></audio>
              <p class="tiny muted" style="margin:6px 0 0">${esc(item.source.duration ? `${item.source.duration} · ` : "")}Listen while you read the blurb, or on the walk.</p>
@@ -398,7 +398,7 @@ export function renderMessage() {
           : "Tap a word you are stuck on. Then say what it is telling you, in the box below."
       }</p>
       ${
-        item.source?.link
+        /^https?:\/\//i.test(item.source?.link ?? "")
           ? `<p class="small msg-source"><a class="link" href="${esc(item.source.link)}" target="_blank" rel="noopener">Open on ${esc(
               item.source.name || "the site"
             )} ›</a></p>`

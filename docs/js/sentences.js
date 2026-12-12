@@ -794,6 +794,8 @@ async function toggleSay() {
   try {
     await state.recorder.start();
   } catch (error) {
+    // Cancelled while waiting for the mic (a second tap, or leaving): not an error.
+    if (error?.name === "AbortError") return;
     toast(
       String(error?.name) === "NotAllowedError"
         ? "Microphone blocked. Allow it in Safari's site settings."

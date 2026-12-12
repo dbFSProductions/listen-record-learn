@@ -6,7 +6,7 @@
 
 // Bumped with VERSION in js/version.js — Settings shows the two side by side,
 // so forgetting one of them shows up as two different numbers on screen.
-const VERSION = "xerra-v180";
+const VERSION = "xerra-v181";
 // Lazy static vendor bundles (Speech SDK, jsPDF, PDF fonts) live outside the
 // versioned shell cache so routine app updates don't wipe hundreds of KB of
 // third-party assets. Served cache-first for good, so a changed file under
@@ -54,6 +54,7 @@ const SHELL = [
   "./vendor/fonts/nunito-latin.woff2",
   "./icons/crest-192.png",
   "./icons/crest-512.png",
+  "./icons/crest-512-maskable.png",
   "./icons/crest-touch-180.png",
   "./icons/crest.png",
 ];
@@ -92,7 +93,13 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key !== VERSION && key !== VENDOR_CACHE).map((key) => caches.delete(key)))
+        /* Only this app's own old caches. The origin is shared with other
+           GitHub Pages apps, whose caches are theirs to clear (v181). */
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith("xerra-") && key !== VERSION && key !== VENDOR_CACHE)
+            .map((key) => caches.delete(key))
+        )
       )
       .then(() => self.clients.claim())
   );

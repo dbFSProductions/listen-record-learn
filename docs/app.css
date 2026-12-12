@@ -2491,7 +2491,7 @@ div.due-strip.done:active { transform: none; }
   flex: 1 1 auto;
   text-align: center;
   font-size: 0.85rem;
-  color: var(--muted);
+  color: var(--text-2);
 }
 /* A label standing in for a file input's button, so importing looks like
    every other primary action rather than like a browser control. */

@@ -2,12 +2,12 @@
 
 import {
   library, settings, audioStore, aiLog, LANGUAGES, RECALL_AFTER, attemptScore, defaultVoice, voicesFor,
-  voiceProvider, DAY_DONE_SECONDS, spokenText,
+  voiceProvider, DAY_DONE_SECONDS, spokenText, RestoreFailed,
 } from "./store.js";
 import { speech, scoring } from "./speech.js";
 import { cardAssistant } from "./card-assistant.js";
 import { VERSION } from "./version.js";
-import { GOOD, esc, homeLink, pageHead, player, scoreColour, toast, view } from "./core.js";
+import { GOOD, esc, homeLink, pageHead, player, scoreColour, toast, view, openSheet, closeSheet } from "./core.js";
 import { render } from "./app.js";
 import { deckManagerPanel, wireDeckManager } from "./deck-manager.js";
 import { firstLine } from "./message.js";
@@ -308,7 +308,7 @@ export function renderSettings() {
         <input type="file" id="s-import" accept="application/json" hidden>
       </label>
       <p class="tiny muted" style="margin:10px 0 0">
-        ${library.phrases.length} phrases · ${library.attempts.length} recordings.
+        ${library.phrases.length} phrases · ${library.attempts.length} attempts.
         iOS can clear a web app's storage if it goes unused for a long time, so export
         anything you'd be sorry to lose.
       </p>
@@ -627,12 +627,26 @@ export function renderSettings() {
       status.textContent = "Needs an Azure key.";
       return;
     }
-    const phrases = library.drillable(settings.language);
-    await speech.prefetch(phrases, settings, (done, total) => {
-      status.textContent = `${done} / ${total}`;
-    });
-    status.textContent = "Done — those phrases now work offline.";
-    showUsage();
+    const button = document.getElementById("s-prefetch");
+    if (button.disabled) return;
+    button.disabled = true;
+    try {
+      const phrases = library.drillable(settings.language);
+      const { made, total, skipped } = await speech.prefetch(phrases, settings, (done, total) => {
+        if (status.isConnected) status.textContent = `${done} / ${total}`;
+      });
+      if (!status.isConnected) return;
+      const others = skipped
+        ? ` ${skipped} in ElevenLabs voices are left to come one at a time as you drill.`
+        : "";
+      status.textContent =
+        made === total
+          ? `Done — ${made} phrases now work offline.${others}`
+          : `${made} of ${total} downloaded — the rest failed (no signal?). Try again later.${others}`;
+      showUsage();
+    } finally {
+      button.disabled = false;
+    }
   };
 
   document.getElementById("s-clear").onclick = async () => {
@@ -653,16 +667,49 @@ export function renderSettings() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  /* A restore replaces everything, so it says what it will replace before it
+     does (v181): the file is read and checked first, the counts shown, and
+     nothing changes until Replace. A restore that fails part way is rolled
+     back by `importJSON`, and the page reloads to read the library as it was. */
   document.getElementById("s-import").onchange = async (event) => {
-    const file = event.target.files?.[0];
+    const input = event.target;
+    const file = input.files?.[0];
+    input.value = ""; // so the same file can be picked again
     if (!file) return;
+    let parsed;
     try {
-      await library.importJSON(await file.text());
-      toast("Imported.");
-      render();
+      parsed = library.parseBackup(await file.text());
     } catch (error) {
       toast(`Import failed: ${error.message}`);
+      return;
     }
+    const count = (list) => (Array.isArray(list) ? list.length : 0);
+    openSheet(
+      "Replace everything?",
+      `<p>This replaces what is on the phone with the file.</p>
+       <p class="small" id="import-counts">
+         Phrases: <b>${library.phrases.length}</b> now → <b>${parsed.phrases.length}</b><br>
+         Attempts: <b>${library.attempts.length}</b> now → <b>${count(parsed.attempts)}</b>
+       </p>
+       <p class="tiny muted">Recordings, drawings and book text are not in a backup, so they are not changed.</p>
+       <div class="btn-row">
+         <button class="btn" data-close-sheet>Cancel</button>
+         <button class="btn btn-danger" id="import-go">Replace</button>
+       </div>`
+    );
+    document.getElementById("import-go").onclick = async (go) => {
+      go.target.disabled = true;
+      try {
+        await library.importJSON(parsed);
+        closeSheet();
+        toast("Imported.");
+        render();
+      } catch (error) {
+        closeSheet();
+        toast(`Import failed: ${error.message}`);
+        if (error instanceof RestoreFailed) setTimeout(() => location.reload(), 2500);
+      }
+    };
   };
 
   showUsage();

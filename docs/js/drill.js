@@ -783,6 +783,10 @@ export function renderDrill() {
   document.getElementById("show-me")?.addEventListener("click", () => {
     state.revealed = true;
     state.peeked = true;
+    /* In quiet mode the typed question stands behind the level-two one, so
+       giving up has to end both — as quiet mode's own Show me does — or the
+       phrase stays hidden under a second Show me (v181). */
+    if (quietNow()) state.typed = { shown: true };
     render();
     playModel(1);
   });
@@ -1230,7 +1234,7 @@ function drillPicture(phrase, questioned) {
     return `<button class="btn btn-picture" id="picture-hint" style="width:100%;margin-bottom:12px">Show me the picture</button>`;
   }
   if (!questioned && !state.showTranslation && !state.pictured) return "";
-  return `<div class="card picture-card">${pictureBlock(phrase)}</div>`;
+  return `<div class="card picture-card">${pictureBlock(phrase, "", { withhold: questioned })}</div>`;
 }
 
 /* Answers you kept from a chat, printed back under the card you kept them on.
@@ -1498,6 +1502,8 @@ async function toggleRecording() {
   try {
     await state.recorder.start();
   } catch (error) {
+    // Cancelled while waiting for the mic (a second tap, or leaving): not an error.
+    if (error?.name === "AbortError") return;
     toast(
       String(error?.name) === "NotAllowedError"
         ? "Microphone blocked. Allow it in Safari's site settings."

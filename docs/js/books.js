@@ -510,16 +510,22 @@ export async function importEpubFile(file) {
     const pages = chunkChapters(parsed.chapters);
     if (!pages.length) throw new Error("No readable text came out of that EPUB.");
     const hashes = pages.map((page) => pageHash(page.text));
+    const title = parsed.title || file.name.replace(/\.epub$/i, "");
     /* The same file imported twice is the same book, not a second copy of it
        — and it is the ordinary way back after an eviction, so it must keep
-       your place rather than start you at page one. Matched on the hash of
-       the first page, which is the file's own fingerprint under a
-       deterministic split. */
-    const already = books.forLanguage(settings.language).find((b) => b.hashes?.[0] === hashes[0]);
+       your place rather than start you at page one. Matched on every page's
+       hash under the deterministic split, or on the first page *and* the
+       title. The first page alone was too little (v181): two books opening on
+       the same boilerplate page were one book, and the second import wrote
+       its pages over the first's. */
+    const sameAll = (b) => b.hashes?.length === hashes.length && b.hashes.every((h, i) => h === hashes[i]);
+    const already = books
+      .forLanguage(settings.language)
+      .find((b) => sameAll(b) || (b.hashes?.[0] === hashes[0] && b.title === title));
     const book =
       already ??
       books.add({
-        title: parsed.title || file.name.replace(/\.epub$/i, ""),
+        title,
         author: parsed.author || "",
         pageCount: pages.length,
         hashes,
