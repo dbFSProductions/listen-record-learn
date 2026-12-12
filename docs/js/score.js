@@ -72,8 +72,11 @@ ${compareBody(timing, melody)}
 function compareBody(timing, melody) {
   return `
       <summary><span class="fold-details-main">Compare<span class="fold-details-sub">Your recording, the waveforms, the intonation</span></span></summary>
+      ${/* v173: the model beside you, to A/B down here without scrolling up
+           to Listen — each in the colour of its waveform. */ ""}
       <div class="btn-row" style="margin-top:12px">
-        <button class="btn btn-you" id="play-you">Play what you said</button>
+        <button class="btn btn-primary" id="compare-listen">${PLAY_SVG}Model</button>
+        <button class="btn btn-you" id="play-you">${PLAY_SVG}You</button>
       </div>
       <div class="wave-label" style="color:var(--accent);margin-top:14px">Model</div>
       <canvas id="wave-model" height="56"></canvas>

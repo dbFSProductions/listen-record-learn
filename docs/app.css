@@ -2669,6 +2669,13 @@ div.due-strip.done:active { transform: none; }
   background: var(--surface-2);
 }
 .say-panel .xat-result { margin-top: 0; }
+/* v173: Listen is the thing to press — filled, the model's green, bigger
+   than Yours. Yours keeps the blue ink of your own waveform. */
+.say-panel .say-listen { flex: 1.3; min-height: 54px; font-size: 1rem; }
+.say-listen-main { display: inline-flex; align-items: center; gap: 7px; }
+.say-listen svg, #compare-details .btn svg { width: 14px; height: 14px; fill: currentColor; }
+.say-panel .say-yours { color: var(--you-ink); }
+.say-panel .say-yours[disabled] { color: var(--text-3); }
 .say-panel .record-ring { pointer-events: none; }
 .say-chips { margin-top: 2px; }
 .say-chips .chip b { margin-left: 4px; }
