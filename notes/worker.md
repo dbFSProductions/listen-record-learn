@@ -156,3 +156,28 @@ focusNote }` on the quality chain; its prompt says the phrase is fixed and
 carries `/complete-card`'s focusNote accuracy rule. Both are new endpoints,
 so `/complete-card` is byte-identical for the sister apps. Not streamed —
 see `notes/real-life.md`. Tests: `tools/quick-test.mjs`.
+
+### What a 429 says (December 2026)
+
+Mum-o-lingo's Sobre mí showed *"The free-tier allowance … is used up for
+today"* when the owner was sure it wasn't. It probably wasn't: the old
+message keyed off the metric name, and Google's free-tier metric
+(`generate_content_free_tier_requests`, `…_input_token_count`) is the same
+string for the per-minute and the per-day limit. A burst — the interview is
+several quick calls on one key shared by three apps — trips the per-minute
+token or request limit, and the phone was told to wait until midnight.
+
+`quotaInfo` now reads what Google says beside the metric: the QuotaFailure
+`quotaId` (`…PerMinute…` / `…PerDay…`) in `error.details`, and the
+RetryInfo `retryDelay` or "Please retry in Ns." in the message. A
+per-minute limit (or a retry of two minutes or less) says *per-minute … not
+the daily allowance. Try again in N seconds*; `PerDay` keeps *resets at
+midnight Pacific*; `limit: 0` keeps the billing message; a free-tier 429
+that says neither says it can't tell. Every model refused is named (*First
+tried: …*), since the chain tries two and only the last was reported.
+
+Only the `error` text changed: still 429, same JSON shape, so the three
+apps show it as before. The body shapes in `tools/quota-test.mjs` are
+written from Google's documented RESOURCE_EXHAUSTED layout; no key here has
+produced a real one. If the phone's text still looks wrong, it quotes
+Google's own words now — paste it.
