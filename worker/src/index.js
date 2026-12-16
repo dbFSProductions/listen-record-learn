@@ -1120,6 +1120,7 @@ async function callGemini(
   const deadline = Date.now() + budgetMs;
   const models = modelChain(env, chain);
   let lastTransient = null;
+  const failures = [];
   let tried = 0;
 
   for (const model of models) {
@@ -1140,10 +1141,16 @@ async function callGemini(
       // quota, and retired-model errors are worth walking the chain for.
       if (!(error instanceof TransientError)) throw error;
       lastTransient = error;
+      failures.push(error);
       if (timeLeft(deadline) < 5_000) break;
     }
   }
-  throw lastTransient.asPublicError();
+  /* The last model's reason is the message; any model refused before it is
+     named after it. Only the last used to be said, so "/interview failed on
+     gemini-3.6-flash" hid that the small model it leads with had been refused
+     first, and for what. */
+  const earlier = failures.slice(0, -1).map((f) => `${f.model} (${f.brief()})`);
+  throw lastTransient.asPublicError(earlier);
 }
 
 async function callModel(
@@ -1214,7 +1221,7 @@ async function callModel(
        /chat lead with the fast model, so a 429 naming GEMINI_MODEL on one of
        those means the small model was refused first and the chain had already
        walked on. */
-    if (response.status === 429) throw new TransientError(model, 429, detail);
+    if (response.status === 429) throw new TransientError(model, 429, detail, quotaInfo(payload, detail));
     /* A 4xx that is not a missing model or a quota is Gemini refusing *this
        request* — a malformed body, an unsupported part, a payload it will not
        take — and the fix is in here, not on the phone. The message used to be
@@ -1244,15 +1251,94 @@ function backoff(attempt, retryAfter, deadline) {
 // An upstream failure that a different model might not have. Carries enough
 // detail to tell "out of quota" apart from "servers are melting" — the app
 // showed one message for both, which made this impossible to diagnose.
+/* What a 429 says about itself. Google's body carries more than its message:
+   `details` holds a QuotaFailure, whose violations name the quota
+   (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`,
+   `GenerateContentInputTokensPerModelPerMinute-FreeTier`, …), and a RetryInfo
+   with `retryDelay` ("33s"). The message itself names only the metric —
+   `generate_content_free_tier_requests` or `…_input_token_count` — and ends
+   "Please retry in 33.6s.". The metric is the same for the per-minute and the
+   per-day limit, so the message alone cannot tell them apart; the quota id
+   and the retry delay can. Both shapes are read, because no key here has
+   seen a real one since the format was last checked (December 2026: a
+   per-minute limit was being reported on the phone as the day's allowance). */
+function quotaInfo(payload, detail = "") {
+  const details = Array.isArray(payload?.error?.details) ? payload.error.details : [];
+  const ids = [];
+  let retryS = null;
+  for (const d of details) {
+    for (const v of Array.isArray(d?.violations) ? d.violations : []) {
+      if (v?.quotaId) ids.push(String(v.quotaId));
+      if (v?.quotaMetric) ids.push(String(v.quotaMetric));
+    }
+    const delay = typeof d?.retryDelay === "string" ? parseFloat(d.retryDelay) : NaN;
+    if (Number.isFinite(delay)) retryS = delay;
+  }
+  const said = /retry in\s+([\d.]+)\s*s/i.exec(String(detail));
+  if (retryS == null && said) retryS = parseFloat(said[1]);
+  return { ids: ids.join(" "), retryS };
+}
+
 class TransientError extends Error {
-  constructor(model, status, detail) {
-    super(`${model}: ${status} ${detail}`);
+  constructor(model, status, detail, quota = null) {
+    super(`${model}: ${status} ${detail}${quota?.ids ? ` [${quota.ids}]` : ""}`);
     this.model = model;
     this.status = status;
+    this.quota = quota;
   }
 
-  asPublicError() {
+  /* Which limit a 429 hit: "zero" (not in the plan), "day", "minute", or
+     null when nothing says. Per-minute when the quota id says so, or when
+     Google asks for a retry inside two minutes and nothing says per-day. */
+  limitKind() {
+    if (/limit:\s*0\b/.test(this.message)) return "zero";
+    if (/per\s*day|PerDay/i.test(this.message)) return "day";
+    if (/per\s*minute|PerMinute/i.test(this.message)) return "minute";
+    const retry = this.quota?.retryS;
+    if (retry != null && retry <= 120) return "minute";
+    return null;
+  }
+
+  /** A few words for naming this failure after another model's. */
+  brief() {
     if (this.status === 429) {
+      const kind = this.limitKind();
+      const what = /token/i.test(this.message) ? "token" : "request";
+      return kind === "zero" ? "not in the plan" : kind === "day" ? "daily allowance used up" : kind === "minute" ? `per-minute ${what} limit` : "rate limited";
+    }
+    if (this.status === 404) return "no such model";
+    if (this.status === 504) return "too slow";
+    return "overloaded";
+  }
+
+  asPublicError(earlier = []) {
+    const error = this.publicError();
+    if (earlier.length) error.message += ` First tried: ${earlier.join("; ")}.`;
+    return error;
+  }
+
+  publicError() {
+    if (this.status === 429) {
+      const kind = this.limitKind();
+      const free = /free[_ -]?tier/i.test(this.message);
+      const tokens = /token/i.test(this.message);
+      const retry = this.quota?.retryS;
+      const wait = retry != null ? `${Math.max(1, Math.ceil(retry))} seconds` : "a minute";
+      /* A per-minute limit is not the day's allowance and must not be
+         reported as one: it clears by itself, and "used up for today" sends
+         you off to check billing for nothing. */
+      if (kind === "minute") {
+        return new PublicError(
+          `${this.model} hit Gemini's per-minute ${tokens ? "token" : "request"} limit${free ? " (free tier)" : ""} — not the daily allowance. Try again in ${wait}.`,
+          429
+        );
+      }
+      if (kind === "day") {
+        return new PublicError(
+          `The ${free ? "free-tier " : ""}daily allowance for ${this.model} is used up. It resets at midnight Pacific.`,
+          429
+        );
+      }
       /* Not every 429 is a rate limit, and telling someone to wait a few
          minutes for one that will never clear is worse than saying nothing.
          Google returns three of these and they want three different actions:
@@ -1266,11 +1352,13 @@ class TransientError extends Error {
          as likely to be a text model, so the message names the model rather
          than assuming what was being asked for.
 
-         A free-tier quota with a real number behind it is the daily allowance,
-         which resets at midnight Pacific rather than in a few minutes. Google
-         spells that two ways in the same body — `generate_content_free_tier_…`
-         in the metric and `…-FreeTier` in the quota id — so the separator has
-         to be optional, or the camel-cased half is the one that gets missed.
+         A free-tier quota is either the daily allowance (resets at midnight
+         Pacific) or a per-minute limit (clears in seconds) — `limitKind`
+         reads which, above. This used to call every free-tier 429 the day's
+         allowance, because the metric (`generate_content_free_tier_…`) is the
+         same for both; a per-minute token limit was then reported on the phone
+         as "used up for today" (December 2026). When nothing says which, the
+         message says both.
 
          Anything else is the ordinary per-minute limit the old message
          described, and for that one, waiting is exactly right. */
@@ -1280,9 +1368,9 @@ class TransientError extends Error {
           429
         );
       }
-      if (/free[_ -]?tier/i.test(this.message)) {
+      if (free) {
         return new PublicError(
-          `The free-tier allowance for ${this.model} is used up for today. It resets at midnight Pacific.`,
+          `${this.model} hit a free-tier limit, and Gemini didn't say which. If it's the per-minute one, a minute's wait clears it; if it keeps happening all day, the daily allowance is spent and resets at midnight Pacific.`,
           429
         );
       }
