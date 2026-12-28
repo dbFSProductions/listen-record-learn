@@ -88,6 +88,7 @@ view.addEventListener("click", (event) => {
 });
 
 export function render() {
+  applyFestiveTheme();
   window.scrollTo(0, 0);
   /* The page wears the colour of the tile you came through, so Grammar's
      banner is the gold square you tapped. Not while drilling: the drill has
