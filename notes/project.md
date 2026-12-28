@@ -318,6 +318,8 @@ histories. Three choices worth knowing:
 
 The recordings are deleted after, from a list on disk (`xerra.purgedAudio`), so
 closing the app part way leaves none behind.
+`prune` only lists them: a restore starts the deleting once all of it has
+fitted, or a rolled-back one would lose the audio of a go it put back.
 
 **Backups are format 2**: they carry `past` and `seeded`. An older app would
 drop `past` and the levels with it, so it must refuse the file. Format 1 and

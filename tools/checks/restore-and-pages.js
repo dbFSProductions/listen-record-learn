@@ -184,6 +184,40 @@ const { ok, done } = tally("restore-and-pages");
   });
   ok(!books.gone && books.listed && books.pages, `a book whose delete wasn't saved keeps its text (${JSON.stringify(books)})`);
 
+  // --- A restore that didn't fit leaves the recordings too: the backup has
+  // more goes than are kept, and clearing them must wait until it has worked
+  // (Claude review). One that fits does clear them.
+  const audio = await page.evaluate(async () => {
+    const { library, audioStore } = await import("/js/store.js");
+    const id = library.phrases[0].id;
+    const goes = Array.from({ length: 10 }, (_, i) => ({ id: `g${i + 1}`, phraseID: id, recordedAt: new Date(Date.now() - (20 - i) * 86400e3).toISOString(), overall: 90, words: [] }));
+    library.past = {};
+    library.attempts = goes.slice(4, 9); // 5 to 9: the tenth was deleted
+    library.saveAttempts();
+    library.savePast();
+    for (const go of library.attempts) await audioStore.putRecording(go.id, new Blob(["x"]));
+    const heard = async () => (await Promise.all([5, 6, 7, 8, 9].map((n) => audioStore.getRecording(`g${n}`)))).filter(Boolean).length;
+    const file = { phrases: library.phrases, attempts: goes };
+    const text = { role: "learner", text: "x".repeat(1000) };
+    let failed = false;
+    try {
+      await library.importJSON({ ...file, aboutMe: Array.from({ length: 6000 }, () => text) });
+    } catch { failed = true; }
+    await new Promise((r) => setTimeout(r, 300));
+    sessionStorage.setItem("file", JSON.stringify(file));
+    return { failed, left: await heard() };
+  });
+  ok(audio.failed && audio.left === 5, `a failed restore keeps every recording (${JSON.stringify(audio)})`);
+  await page.reload();
+  await page.waitForSelector(".tile");
+  const cleared = await page.evaluate(async () => {
+    const { library, audioStore } = await import("/js/store.js");
+    await library.importJSON(sessionStorage.getItem("file"));
+    await new Promise((r) => setTimeout(r, 300));
+    return { old: Boolean(await audioStore.getRecording("g5")), kept: Boolean(await audioStore.getRecording("g6")) };
+  });
+  ok(!cleared.old && cleared.kept, `and one that works clears only the go it let go (${JSON.stringify(cleared)})`);
+
   // --- After a restore that didn't fit, nothing in memory reaches the disk.
   const frozen = await page.evaluate(async () => {
     const { library, settings, storageHealth } = await import("/js/store.js");
