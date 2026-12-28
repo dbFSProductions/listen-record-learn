@@ -1296,6 +1296,15 @@ function mendPhrase(phrase) {
   return phrase;
 }
 
+const isRecord = (item) => Boolean(item) && typeof item === "object" && !Array.isArray(item);
+/* The older goes, folded (`library.past`), as this app writes them. Anything
+   else is refused: read past, it would quietly cost the levels they hold up. */
+const isPast = (p) =>
+  isRecord(p) &&
+  [p.n, p.good, p.streak, p.missRun].every(Number.isFinite) &&
+  [p.best, p.first, p.latest, p.last].every((value) => value == null || Number.isFinite(value)) &&
+  (p.day == null || typeof p.day === "string");
+
 export function backupProblem(parsed) {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return "That isn't a backup file.";
   /* A file with neither tag was written before them (legacy). One with
@@ -1337,6 +1346,10 @@ export function backupProblem(parsed) {
       return `Attempt ${i + 1} in that file is damaged.`;
     }
     if (attempt.words != null && !isListOfRecords(attempt.words)) return `Attempt ${i + 1} in that file is damaged (its words).`;
+  }
+  // Every backup in format 2 carries them; an earlier one never does.
+  if (parsed.past !== undefined || parsed.format >= 2) {
+    if (!isRecord(parsed.past) || !Object.values(parsed.past).every(isPast)) return "The older goes in that file are damaged.";
   }
   return null;
 }
@@ -2406,6 +2419,9 @@ export const library = {
   },
 
   applyBackup(parsed) {
+    /* The old history goes before anything is written: on a full phone nothing
+       fits beside it. `importJSON` has the copy that puts it back. */
+    localStorage.removeItem(KEYS.attempts);
     const ids = new Set(parsed.phrases.map((phrase) => phrase.id));
     const mine = new Set(this.phrases.map((phrase) => phrase.text));
     this.phrases = parsed.phrases.map(mendPhrase);
@@ -2414,9 +2430,7 @@ export const library = {
     // Absent in a backup taken before older goes were folded up: they are all there.
     this.past = Object.fromEntries(Object.entries(cleanPast(parsed.past)).filter(([id]) => ids.has(id)));
     this.savePhrases();
-    /* The old history goes before the new one is written, and a long one is
-       shortened before it is: a backup from a full phone must fit. */
-    localStorage.removeItem(KEYS.attempts);
+    // A long history is shortened before it is written: it must fit too.
     this.savePast();
     if (!this.prune()) this.saveAttempts();
     // Absent in a file exported before the interview existed, which is not an
