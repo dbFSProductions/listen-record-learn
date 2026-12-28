@@ -1653,7 +1653,7 @@ async function handleRecording({ blob, duration }, take) {
   state.scoringNow = false;
   state.attempt = attempt;
   render();
-  announceLevelUp(phrase);
+  if (!attempt.scoringFailed) announceLevelUp(phrase);
 }
 
 /* Say so the once, on the go that tips a phrase over. Silent if it was already

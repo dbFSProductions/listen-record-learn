@@ -1136,5 +1136,7 @@ Antigravity's.
 - **A go keeps its own answer.** "Azure heard nothing" was one flag shared by
   every go being scored, so a first go that lost its signal could be marked
   silent by the second. It is now kept by recording (`scoring.heardNothing`).
+- **A silent go never announces level two** (Agy, on #182). Straight after the
+  fourth good go the count is still four, so it used to say it again.
 
 Checked in `drill-fixes.js`.

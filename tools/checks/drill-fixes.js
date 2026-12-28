@@ -276,6 +276,25 @@ const { ok, done } = tally("drill-fixes");
   ok(order[0] === "second" && order.length > 1, `the second go is answered first (${order.join()})`);
   ok(pair.length === 2 && !pair[0].silent && pair[1].silent, `a go keeps its own answer (${JSON.stringify(pair.map((a) => a.silent))})`);
 
+  // --- The go that reaches level two says so; a silent one after it does not.
+  const levelToast = async (once) => {
+    await page.evaluate((once) => {
+      document.getElementById("toast").textContent = "";
+      window.__sdk.once = once;
+    }, once);
+    await take();
+    await page.waitForTimeout(300);
+    await until("scored");
+    await page.waitForTimeout(100);
+    return /Level 2/.test(await page.textContent("#toast"));
+  };
+  await page.evaluate(async (id) => {
+    const { library, RECALL_AFTER } = await import("/js/store.js");
+    library.attempts = Array.from({ length: RECALL_AFTER - 1 }, (_, i) => ({ id: `lv${i}`, phraseID: id, recordedAt: new Date(Date.now() - 9000 + i).toISOString(), mode: "listen", words: [{ word: "a", score: 95 }] }));
+  }, ids[1]);
+  ok(await levelToast("ok"), "the fourth good go announces level two");
+  ok(!(await levelToast("nomatch")), "a silent go straight after does not announce it again");
+
   // --- A phone that stops the write part way: an abort, with no error event.
   const aborted = await page.evaluate(async () => {
     const { audioStore } = await import("/js/store.js");
