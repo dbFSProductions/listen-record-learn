@@ -209,10 +209,12 @@ const { ok, done } = tally("ui-refresh");
       haloRing: rules.some((t) => t.includes(".xat-record.recording::before") && t.includes(".xat-practice-record.recording::before")),
       storyRight: rules.some((t) => t.startsWith(".story-opt.is-right") && t.includes("var(--practise-ink)")),
       storyWrong: rules.some((t) => t.startsWith(".story-opt.is-wrong") && t.includes("var(--red-ink)")),
+      danger: [".btn-danger {", ".link.btn-danger {"].every((sel) => rules.some((t) => t.startsWith(sel) && t.includes("var(--red-ink)"))),
       typedMiss: rules.some((t) => t.startsWith(".typed-word.miss") && t.includes("var(--red-ink)")),
     };
   });
   ok(cssCheck.storyRight && cssCheck.storyWrong && cssCheck.typedMiss, `story & quiet rules use readable inks (${JSON.stringify(cssCheck)})`);
+  ok(cssCheck.danger, "Delete and Forget lettering uses --red-ink");
   ok(cssCheck.practiceOrange && cssCheck.stopSquare && cssCheck.haloRing, `chat mic orange lip, stop square and halo (${JSON.stringify(cssCheck)})`);
 
   await done(browser, errors);
