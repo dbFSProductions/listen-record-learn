@@ -540,3 +540,8 @@ v177: the two boxes swapped: *"where are you should be the first box with
 what do you want to say underneath"*. The place is set first and often
 carries over (it lasts the visit, v157); the line is what changes. The order
 only: same ids, same request (`situation`, `ask`).
+
+v188: a message whose answer comes after you have left is saved, in the
+language it was asked in, and a toast says where it is. It used to be thrown
+away, and paid for twice. It opens by itself only if you are still at the box
+you asked from. Checked in `small-fixes.js`.

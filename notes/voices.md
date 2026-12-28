@@ -729,3 +729,12 @@ the card. The owner chose *ve doble*.
 
 Checked in `alphabet.js` (a practised *doble ve* on the phone becomes *ve
 doble* with its attempt, one copy, the new note, voice given `w`).
+
+v188: sound asked for on a page stays there. `soundTicket()` (`voices.js`) is
+taken before the wait for a clip and asked after it: false if anything was
+stopped or played since, or `placeKey()` (`core.js`) says you are somewhere
+else. `sayAloud`, the read-aloud row, the chat's autoplay and Settings' voice
+tests use it. It compares places and not elements, because the chat and the
+drill repaint their buttons in place while a clip is loading. Stopping the
+phone voice also cancels its *No sound came out* timer. Any new code that
+awaits audio and then plays it needs a ticket.

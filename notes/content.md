@@ -211,3 +211,11 @@ els Pastorets). An everyday deck, last in `catalanStarterDecks`.
   vowel is a z.
 - The ten conversation cards are also queued to open Review. See *Queued
   first* in `notes/drill.md`.
+
+v188: two seed cards may share a text if they are in different decks
+(*Estrenyeu!* and *Aguanteu!* are in Castells · Segon and Castells · Ordres).
+`xerra.seeded` holds plain texts, so the second copy never reached a phone
+that had the first. The second is now remembered as `deck|text`; always go
+through `seedKey(seed)`. An older phone is offered it only beside exactly one
+card with that text. That can bring back, once, a copy you had deleted: the
+phone cannot tell that from one that never came.

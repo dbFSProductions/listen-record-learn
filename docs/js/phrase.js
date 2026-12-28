@@ -403,7 +403,16 @@ export function editPhrase(phrase, onSaved = null) {
   /* Deleting from the editor is the drill's delete as well — it is what the
      Edit button in the drill topbar opens — so it goes through the shared one,
      which takes the card out of the queue on the way. */
-  document.getElementById("f-delete")?.addEventListener("click", () => deletePhrase(phrase));
+  document.getElementById("f-delete")?.addEventListener("click", (event) => {
+    const button = event.currentTarget;
+    // Two taps, as on the phrase sheet.
+    if (button.dataset.armed !== "1") {
+      button.dataset.armed = "1";
+      button.textContent = "Tap again to delete phrase and attempts";
+      return;
+    }
+    deletePhrase(phrase);
+  });
 }
 
 /* "Rebuild the rest with AI" — the same /complete-card call the Add tab makes,

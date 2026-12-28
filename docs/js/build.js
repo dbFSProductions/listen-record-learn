@@ -2,7 +2,7 @@
 
 import { settings, messages, bookStore, LANGUAGES } from "./store.js";
 import { cardAssistant } from "./card-assistant.js";
-import { esc, pageHead, state, stopEverything, view } from "./core.js";
+import { esc, pageHead, praise, state, stopEverything, view } from "./core.js";
 import { render } from "./app.js";
 import { shuffle } from "./practice.js";
 import { sayAloud } from "./voices.js";
@@ -200,7 +200,7 @@ function paintBuild() {
   const tile = (t, where, mark = "") =>
     `<button class="build-tile ${mark ? `mark-${mark}` : ""}" data-tile="${t.i}" data-where="${where}" lang="${esc(language)}">${esc(t.text)}</button>`;
   const placed = game.placed.map((i) => item.tiles[i]);
-  const verdict = game.shown ? "That's how it goes." : game.tries ? "Això és! Got there." : "Perfecte!";
+  const verdict = game.shown ? "That's how it goes." : praise(language, game.tries > 0);
   host.innerHTML = `
     <div class="card build-card ${game.solved ? "solved" : ""}">
       <p class="build-prompt">${esc(item.en)}</p>

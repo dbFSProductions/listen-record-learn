@@ -647,6 +647,12 @@ export function renderAddWord() {
       picture: picture || null,
     });
 
+    // English on its own can't be drilled yet: kept, and the form stays.
+    if (practise && !text) {
+      renderAddWord();
+      toast(`Added to ${deck}. Fill in the ${language.englishName} to practise it.`, 4000);
+      return;
+    }
     if (practise) {
       stopEverything();
       state.tab = "practise";

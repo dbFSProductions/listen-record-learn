@@ -342,7 +342,8 @@ export async function loadPhrase() {
      out (`recordAttempt`), so what stays aside is a card typed in quiet mode
      or passed with Next — which used to stay due and fill the next session
      with the same ten. See `library.aside`. */
-  if (phrase && state.deck === REVIEW_DECK) library.setAside([phrase.id]);
+  // Not on the way Back to one already tried today: that go decides its day.
+  if (phrase && state.deck === REVIEW_DECK && !library.triedInReviewToday(phrase.id)) library.setAside([phrase.id]);
   if (task === "echo") {
     state.task = "echo";
     state.recall = false;
@@ -384,7 +385,7 @@ export async function loadPhrase() {
   }
   if (seq !== loadSeq || currentPhrase()?.id !== phrase.id) return;
   if (state.tab === "practise" && state.deck) {
-    if (!state.recorder.isRecording && !state.attempt && !state.typed) {
+    if (!state.recorder.isRecording && !state.attempt && !state.typed && !answerStarted()) {
       render();
     } else {
       const status = document.getElementById("model-status");
@@ -392,6 +393,7 @@ export async function loadPhrase() {
         const hasModel = Boolean(state.modelBlob);
         const phoneVoice = !hasModel && browserSpeech.available(phrase.language);
         status.innerHTML = modelStatusHtml(phrase, { hasModel, phoneVoice, quiet: quietNow() });
+        tagPhoneVoice(phoneVoice);
       }
       if (state.attempt && state.modelAnalysis) drawCanvases();
     }
@@ -399,10 +401,32 @@ export async function loadPhrase() {
   }
 }
 
+/* Is an answer being written in quiet mode? A repaint would take the box, and
+   with it the keyboard, which iOS will not bring back without a tap. */
+function answerStarted() {
+  const box = document.getElementById("quiet-input");
+  return Boolean(box && (box.value || document.activeElement === box));
+}
+
+/* Listen's "phone voice" mark, put on without repainting the card. */
+function tagPhoneVoice(on) {
+  const listen = document.getElementById("listen");
+  if (!listen) return;
+  listen.classList.toggle("btn-tagged", on);
+  const tag = listen.querySelector(".phone-voice-tag");
+  if (on && !tag) listen.insertAdjacentHTML("beforeend", `<span class="phone-voice-tag">phone voice</span>`);
+  if (!on) tag?.remove();
+}
+
 export function renderDrill() {
   const phrase = currentPhrase();
   if (!phrase) {
-    view.innerHTML = `<div class="empty"><p>Nothing to drill.</p></div>`;
+    // Never without a way out: the installed app has no browser Back.
+    view.innerHTML = `
+      <div class="topbar"><button class="link" id="back">‹ ${esc(TILE_BY_KEY[state.section]?.title ?? "Home")}</button></div>
+      <div class="empty"><p>Nothing to drill.</p></div>`;
+    view.classList.remove("road");
+    document.getElementById("back").onclick = leaveDrill;
     return;
   }
 
@@ -413,6 +437,9 @@ export function renderDrill() {
      rather than leaving it to a notice under it that is easy not to read. */
   const phoneVoice = !hasModel && !state.loadingModel && browserSpeech.available(phrase.language);
   const attempt = state.attempt;
+  /* A repaint can land mid-take (the last go's score, the model audio, Show
+     meaning), and the button has to go on saying it is recording. */
+  const recording = state.recorder.isRecording;
   const language = LANGUAGES[phrase.language]?.englishName ?? "the language";
   /* Road mode: the same drill with everything you cannot use without looking
      taken off it. What is left is the four things you can — Listen, the record
@@ -666,7 +693,7 @@ export function renderDrill() {
         : docked
         ? ""
         : `<div class="record-wrap">
-      <button class="record" id="record" aria-label="Record">
+      <button class="record${recording ? " recording" : ""}" id="record" aria-label="${recording ? "Stop recording" : "Record"}">
         <span class="record-ring" id="ring"></span>
         <svg viewBox="0 0 24 24" id="record-icon"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a7 7 0 0 1-14 0" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 18v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
       </button>
@@ -731,7 +758,7 @@ export function renderDrill() {
       <div class="say-box say-panel">
         <span class="say-label">Now say it</span>
         ${sayRow({
-          listenId: "listen", recordId: "record", yoursId: "say-yours", phoneVoice,
+          listenId: "listen", recordId: "record", yoursId: "say-yours", phoneVoice, recording,
           left: asking ? `<button class="btn say-listen" id="show-me">Show me</button>` : null,
           yoursEnabled: Boolean(attempt && state.attemptBlob),
         })}
@@ -749,16 +776,17 @@ export function renderDrill() {
       </div>`;
   }
 
+  /* What is half-written in the quiet box outlives a repaint of the same card
+     (the picture hint, a star, a mode's button). */
+  const writing = document.getElementById("quiet-input");
+  const draft = writing?.dataset.phrase === phrase.id ? writing.value : "";
+
   view.innerHTML = topbar + body;
   view.classList.toggle("road", road);
+  // Quiet mode and the shape gate have no Record button, so nothing to stop a take with.
+  if ((recording || state.recorder.isStarting) && !document.getElementById("record")) stopEverything();
 
-  document.getElementById("back").onclick = () => {
-    stopEverything();
-    // Leaving a lesson early leaves it unticked; the node is where you left it.
-    state.lesson = null;
-    state.deck = null;
-    render();
-  };
+  document.getElementById("back").onclick = leaveDrill;
   document.getElementById("reveal")?.addEventListener("click", () => {
     state.showTranslation = true;
     render();
@@ -840,6 +868,7 @@ export function renderDrill() {
     render();
   };
   if (typeField) {
+    typeField.value = draft;
     autosize(typeField);
     typeField.addEventListener("input", () => autosize(typeField));
     /* One phrase, one line: Enter is Check. Shift+Enter still breaks a line,
@@ -1031,6 +1060,14 @@ export function renderDrill() {
 
   if (attempt) wireComparison();
   drawCanvases();
+}
+
+function leaveDrill() {
+  stopEverything();
+  // Leaving a lesson early leaves it unticked; the node is where you left it.
+  state.lesson = null;
+  state.deck = null;
+  render();
 }
 
 /* Dot or line, asked before the sentence is on the screen. The card gives you
@@ -1391,7 +1428,7 @@ function typeBox(phrase, asking) {
     <div class="quiet-answer">
       <label class="field">
         <span>Your answer</span>
-        <textarea id="quiet-input" rows="1" lang="${esc(phrase.language)}"
+        <textarea id="quiet-input" data-phrase="${esc(phrase.id)}" rows="1" lang="${esc(phrase.language)}"
                   autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></textarea>
       </label>
       <button class="btn btn-primary" id="quiet-check" style="width:100%">Check</button>
@@ -1484,22 +1521,26 @@ function playModel(rate) {
    scored under its own card, but never put on screen over the newer one. */
 let takeSeq = 0;
 
-async function toggleRecording() {
-  const button = document.getElementById("record");
+/* The button and its line are looked up each time they are written to, never
+   held: any repaint during the waits below replaces both. */
+function paintRecord(recording, text = null) {
+  document.getElementById("record")?.classList.toggle("recording", recording);
   const label = document.getElementById("record-label");
+  if (label && text != null) label.textContent = text;
+}
 
+async function toggleRecording() {
   if (state.recorder.isRecording) {
     clearInterval(state.levelTimer);
     state.levelTimer = null;
-    button.classList.remove("recording");
-    label.textContent = "Working on it…";
+    paintRecord(false, "Working on it…");
     /* The card is read before the wait, not after it (v181, Codex's
        follow-up): Next tapped while Stop finished used to file card A's take
        against card B. The question's state is A's too. */
-    const take = { phrase: currentPhrase(), asked: state.recall, peeked: state.peeked, seq: takeSeq };
+    const take = { phrase: currentPhrase(), asked: state.recall, peeked: state.peeked, seq: takeSeq, review: state.deck === REVIEW_DECK };
     const result = await state.recorder.stop();
     if (!result) {
-      if (currentPhrase() === take.phrase) label.textContent = "Too short — try again";
+      if (state.deck && currentPhrase() === take.phrase && !state.recorder.isRecording) paintRecord(false, "Too short — try again");
       return;
     }
     await handleRecording(result, take);
@@ -1522,12 +1563,12 @@ async function toggleRecording() {
     return;
   }
 
-  button.classList.add("recording");
-  const ring = document.getElementById("ring");
+  paintRecord(true);
   state.levelTimer = setInterval(() => {
     const level = state.recorder.level();
+    const ring = document.getElementById("ring");
     if (ring) ring.style.transform = `scale(${1 + level * 0.35})`;
-    if (label) label.textContent = `Recording… ${state.recorder.elapsed().toFixed(1)}s`;
+    paintRecord(true, `Recording… ${state.recorder.elapsed().toFixed(1)}s`);
   }, 60);
 }
 
@@ -1554,7 +1595,7 @@ async function handleRecording({ blob, duration }, take) {
     mode: !wasAsked ? "listen" : peeked ? "recall-shown" : "recall",
     // Said in a Review session: what counts toward the day's ten
     // (`library.reviewedToday`). Absent everywhere else, and on older attempts.
-    ...(state.deck === REVIEW_DECK ? { review: true } : {}),
+    ...(take.review ? { review: true } : {}),
     overall: null,
     accuracy: null,
     fluency: null,
@@ -1564,7 +1605,13 @@ async function handleRecording({ blob, duration }, take) {
     engine: "Not scored",
   };
 
-  await audioStore.putRecording(attempt.id, blob);
+  /* The go counts even if its audio can't be kept: it is still in hand to be
+     shown and scored. This used to throw, leaving "Working on it…" for good. */
+  try {
+    await audioStore.putRecording(attempt.id, blob);
+  } catch {
+    toast("The phone couldn't keep that recording, so you can't replay it later. The go still counts.", 4500);
+  }
   library.recordAttempt(attempt);
 
   let analysis = null;

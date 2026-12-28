@@ -705,7 +705,19 @@ export function renderImportedBook() {
     drop: (key) => dropWordFromImported(book, key),
     label: book.title,
   });
-  document.getElementById("ibook-forget").onclick = async () => {
+  // Two taps, like the pasted book's own button.
+  const forget = document.getElementById("ibook-forget");
+  let armed = false;
+  forget.onclick = async () => {
+    if (!armed) {
+      armed = true;
+      forget.textContent = "Tap again to forget this book";
+      setTimeout(() => {
+        armed = false;
+        forget.textContent = "Forget this book";
+      }, 4000);
+      return;
+    }
     const title = book.title;
     await books.remove(book.id);
     state.bookId = null;

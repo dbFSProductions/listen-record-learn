@@ -268,6 +268,20 @@ const SEED_NOTE_FIXES = new Map([
   ["Estic segur que anirà bé.", "əs-TIK sə-GUR: estic ends on a hard k, segur keeps its r. ə-ni-RÀ BÉ."],
 ]);
 
+/* What `xerra.seeded` remembers a seed card by: its text, except that the
+   second card with the same words (Estrenyeu! and Aguanteu! are each in two
+   Castells decks) is remembered with its deck. Known by the text alone, the
+   second never reached a phone that already had the first. */
+const SEED_KEYS = new Map();
+{
+  const seen = new Set();
+  for (const seed of SEED_PHRASES) {
+    SEED_KEYS.set(seed, seen.has(seed.text) ? `${seed.deck}|${seed.text}` : seed.text);
+    seen.add(seed.text);
+  }
+}
+export const seedKey = (seed) => SEED_KEYS.get(seed) ?? seed.text;
+
 // The deck anything you write yourself lands in. It sorts ahead of the seed
 // decks everywhere rather than alphabetically, because it's the one you came
 // to look at.
@@ -1448,10 +1462,19 @@ export const library = {
       }
     }
 
-    const existing = new Set(this.phrases.map((p) => p.text));
-    const newcomers = SEED_PHRASES.filter(
-      (p) => !existing.has(p.text) && !seeded.has(p.text)
-    ).map((p) => ({
+    const existing = new Map(); // text -> the decks holding a card with it
+    for (const p of this.phrases) existing.set(p.text, [...(existing.get(p.text) ?? []), p.deck]);
+    const isNew = (seed) => {
+      if (seeded.has(seedKey(seed))) return false;
+      const decks = existing.get(seed.text) ?? [];
+      if (seedKey(seed) === seed.text) return !decks.length;
+      /* A second copy, on a phone from before copies were told apart: offered
+         only beside the one card it has. Two means both are there, wherever
+         they were moved to; none means you deleted it. */
+      return seeded.has(seed.text) ? decks.length === 1 && decks[0] !== seed.deck : !decks.includes(seed.deck);
+    };
+    const unmarked = SEED_PHRASES.some((p) => !seeded.has(seedKey(p)));
+    const newcomers = SEED_PHRASES.filter(isNew).map((p) => ({
       id: uid(),
       text: p.text,
       translation: p.translation,
@@ -1481,7 +1504,7 @@ export const library = {
       createdAt: new Date().toISOString(),
     }));
 
-    if (!newcomers.length && !replacedPhrase && !retired && !backfilled) return;
+    if (!newcomers.length && !replacedPhrase && !retired && !backfilled && !unmarked) return;
     if (newcomers.length) {
       this.phrases.push(...newcomers);
       /* Only on a phone that already had seed content: on a first install
@@ -1493,8 +1516,8 @@ export const library = {
         this.first.push(...queued);
         this.saveFirst();
       }
-      writeJSON(KEYS.seeded, [...new Set([...seeded, ...SEED_PHRASES.map((p) => p.text)])]);
     }
+    if (unmarked) writeJSON(KEYS.seeded, [...new Set([...seeded, ...SEED_PHRASES.map(seedKey)])]);
     this.savePhrases();
   },
 
@@ -1982,6 +2005,15 @@ export const library = {
     this.saveAside();
   },
 
+  /** Has this card had a go in Review today? One that has is not put aside
+      when Back shows it again: its own result already says when it is due. */
+  triedInReviewToday(phraseID, now = Date.now()) {
+    const today = localDay(new Date(now));
+    return this.attempts.some(
+      (a) => a.phraseID === phraseID && a.review && localDay(new Date(a.recordedAt)) === today
+    );
+  },
+
   /* The cards done in Review today: said in a Review session (the attempt
      carries `review: true`), or shown there and passed — which is what a
      card put aside today is. "Done" is these reaching REVIEW_CAP, so the
@@ -1995,7 +2027,8 @@ export const library = {
     const ids = new Set(this.drillable(language).map((p) => p.id));
     const done = new Set();
     for (const a of this.attempts) {
-      if (a.review && ids.has(a.phraseID) && localDay(new Date(a.recordedAt)) === today) done.add(a.phraseID);
+      // A go Azure heard nothing in was not said, so it is not one of the ten.
+      if (a.review && !attemptScoringFailed(a) && ids.has(a.phraseID) && localDay(new Date(a.recordedAt)) === today) done.add(a.phraseID);
     }
     for (const [id, day] of Object.entries(this.aside)) {
       if (day === asideToday && ids.has(id)) done.add(id);
@@ -2033,6 +2066,7 @@ export const library = {
       this.saveAside();
     }
     if (this.first.includes(attempt.phraseID)) {
+      this.leftFirst.set(attempt.id, this.first.indexOf(attempt.phraseID));
       this.first = this.first.filter((id) => id !== attempt.phraseID);
       this.saveFirst();
     }
@@ -2045,6 +2079,27 @@ export const library = {
     if (index === -1) return;
     this.attempts[index] = attempt;
     this.saveAttempts();
+    if (attemptScoringFailed(attempt)) this.backToFirst(attempt);
+  },
+
+  /* A queued-first card leaves the queue when it is said, which is before
+     Azure has answered. If Azure then heard nothing, it goes back where it
+     was — unless a later go at it was heard. */
+  leftFirst: new Map(),
+
+  backToFirst(attempt) {
+    const at = this.leftFirst.get(attempt.id);
+    if (at === undefined || this.first.includes(attempt.phraseID)) return;
+    const saidSince = this.attempts.some(
+      (a) =>
+        a.phraseID === attempt.phraseID &&
+        !attemptScoringFailed(a) &&
+        a.id !== attempt.id &&
+        new Date(a.recordedAt) >= new Date(attempt.recordedAt)
+    );
+    if (saidSince) return;
+    this.first.splice(at, 0, attempt.phraseID);
+    this.saveFirst();
   },
 
   async removeAttempt(attemptID) {

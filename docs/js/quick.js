@@ -5,7 +5,7 @@ import { Recorder } from "./audio.js";
 import { speech, transcription, LISTEN_MAX_SECONDS } from "./speech.js";
 import { cardAssistant, WORKER_LIMITS } from "./card-assistant.js";
 import {
-  TILE_BY_KEY, autosize, esc, foldCard, limitField, overLimit, pageHead, state, stopEverything, toast, view,
+  TILE_BY_KEY, autosize, esc, foldCard, limitField, overLimit, pageHead, placeKey, state, stopEverything, toast, view,
 } from "./core.js";
 import { render } from "./app.js";
 import { firstLine, isMessage, keepNoteAudio } from "./message.js";
@@ -354,15 +354,22 @@ export function renderQuick() {
     errorBox.hidden = true;
     button.disabled = true;
     button.innerHTML = `<span class="spinner"></span> Reading…`;
+    /* Read off before the wait: the answer is saved wherever you have gone by
+       the time it comes (it has been paid for), in the language it was asked
+       in, and opened only if you are still at the box you asked from. */
+    const code = settings.language;
+    const clips = heardClips;
+    const place = placeKey();
+    const stillHere = () => button.isConnected && placeKey() === place;
     try {
       const read = await cardAssistant.readMessage(
-        { message: text, languageCode: settings.language, languageName: language.englishName },
+        { message: text, languageCode: code, languageName: language.englishName },
         settings
       );
-      if (state.section !== "quick") return;
       if (!read.translation?.trim()) throw new Error("Nothing came back. Try again.");
       const item = messages.add({
         text,
+        language: code,
         read: {
           translation: read.translation,
           register: read.register || "",
@@ -370,15 +377,22 @@ export function renderQuick() {
           keep: Array.isArray(read.keep) ? read.keep : [],
         },
       });
-      if (heardClips) messages.update(item.id, { clips: await keepNoteAudio(item.id, heardClips) });
+      if (clips) messages.update(item.id, { clips: await keepNoteAudio(item.id, clips) });
+      if (!stillHere()) {
+        toast(`Your message is ready, under ${TILE_BY_KEY.quick.title}.`, 4000);
+        return;
+      }
       state.message = item.id;
       render();
     } catch (error) {
-      if (state.section !== "quick") return;
+      if (!stillHere()) {
+        toast(`Your message wasn't read. ${error.message}`, 5000);
+        return;
+      }
       errorBox.textContent = error.message;
       errorBox.hidden = false;
     } finally {
-      if (state.section === "quick" && document.getElementById("msg-go")) {
+      if (button.isConnected) {
         button.disabled = false;
         button.textContent = "Read it";
       }

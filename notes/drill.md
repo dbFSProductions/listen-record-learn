@@ -1109,3 +1109,26 @@ That is Azure's model, which the app cannot change. The two options offered
 were to show short clitics without counting them toward the dial, or to
 hide them. The answer was to leave them scored like any word. See
 `notes/audio.md`, *And then the card said `Em` on a hundred*.
+
+v188: four drill bugs from the December 2026 review of v185, and one from
+Antigravity's.
+
+- **The Record button is painted from the recorder**, not from whichever tap
+  lit it. A repaint can land mid-take (the last go's score, the model audio
+  arriving while the mic opens, *Show meaning*) and used to put an idle
+  button over a live recording. `renderDrill` reads `state.recorder`, and
+  `paintRecord` looks the button up each time. If the repainted card has no
+  Record button at all (quiet mode, the shape gate) the take is cancelled.
+- **Typing in quiet mode survives the model audio landing.** The card is not
+  repainted while the box has words or the focus (iOS drops the keyboard with
+  the element and will not reopen it without a tap); Listen's *phone voice*
+  mark is put on in place. A repaint you ask for, such as the picture hint,
+  carries the draft across.
+- **Back to a card already tried in Review today does not put it aside.** Its
+  own result says when it is due; the three days were for cards passed over.
+- **A take whose audio can't be stored is still filed and scored**, with a
+  toast. It used to throw and leave *Working on it…* up for good.
+- **A silent go (NoMatch) is not one of the day's ten**, and a card queued to
+  open Review goes back to its place (`backToFirst`).
+
+Checked in `drill-fixes.js`.
