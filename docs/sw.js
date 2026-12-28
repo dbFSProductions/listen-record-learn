@@ -6,13 +6,13 @@
 
 // Bumped with VERSION in js/version.js — Settings shows the two side by side,
 // so forgetting one of them shows up as two different numbers on screen.
-const VERSION = "xerra-v185";
+const VERSION = "xerra-v186";
 // Lazy static vendor bundles (Speech SDK, jsPDF, PDF fonts) live outside the
 // versioned shell cache so routine app updates don't wipe hundreds of KB of
 // third-party assets. Served cache-first for good, so a changed file under
 // docs/vendor/ never reaches the phone unless this name is bumped too
 // (xerra-vendor-v2, …) — CLAUDE.md rule 2.
-const VENDOR_CACHE = "xerra-vendor-v1";
+const VENDOR_CACHE = "xerra-vendor-v2";
 const SHELL = [
   "./",
   "./index.html",
@@ -51,7 +51,8 @@ const SHELL = [
   "./js/streak.js",
   "./js/version.js",
   "./js/voices.js",
-  "./vendor/fonts/nunito-latin.woff2",
+  "./vendor/fonts/plus-jakarta-sans-latin.woff2",
+  "./vendor/fonts/fraunces-latin.woff2",
   "./icons/crest-192.png",
   "./icons/crest-512.png",
   "./icons/crest-512-maskable.png",

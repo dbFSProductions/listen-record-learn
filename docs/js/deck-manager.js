@@ -384,7 +384,7 @@ function confirmDeleteDeck(deck, onDone) {
    cell has no padding. */
 /* The deck colours as ink on paper — the light-theme `-ink` values, since
    the PDF has no theme. Keyed by what `deckColour` answers. */
-const DECK_INK = { green: "#3d8b02", blue: "#0d7db4", purple: "#8e4ec6", orange: "#a35f00", gold: "#cd9d00" };
+const DECK_INK = { green: "#127450", blue: "#195EB5", purple: "#623EA3", orange: "#B84B17", gold: "#9E6D08" };
 
 export function renderPrint() {
   const language = LANGUAGES[settings.language];

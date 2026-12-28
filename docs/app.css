@@ -1,125 +1,118 @@
-/* Xerra — mobile-first, and wearing Deb-o-lingo's colours. Dark and light
-   both first-class.
+/* Xerra (fin·o·lingo) — mobile-first, Warm Mediterranean & Tactile design
+   system. Dark and light both first-class.
 
-   The palette below is the sister app's, ported wholesale: bright primaries,
-   chunky 3D buttons with a darker underside, one rounded typeface. Keep the
-   two in step — a colour changed here should change there too. */
+   Shared across fin·o·lingo, deb-o-lingo and mum-o-lingo: warm paper/charcoal
+   canvas, sunlit curated accents (emerald, cobalt, terracotta, saffron, plum,
+   sea-glass), tactile press lip, Plus Jakarta Sans UI + Fraunces editorial
+   serif for phrases. */
 
 @font-face {
-  font-family: "Nunito";
+  font-family: "Plus Jakarta Sans";
   font-style: normal;
-  font-weight: 400 900;
+  font-weight: 400 800;
   font-display: swap;
-  src: url("vendor/fonts/nunito-latin.woff2") format("woff2");
+  src: url("vendor/fonts/plus-jakarta-sans-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url("vendor/fonts/fraunces-latin.woff2") format("woff2");
 }
 
 :root {
-  /* Every strong colour has a `-dark` twin. That twin is the *underside* of a
-     chunky button, not a shade to set text in — it's what makes the buttons,
-     tabs and the record circle look pressable. */
-  --green: #58cc02;
-  --green-dark: #46a302;
-  --blue: #1cb0f6;
-  --blue-dark: #1899d6;
-  --gold: #ffc800;
-  --gold-dark: #e5b400;
-  --red: #ff4b4b;
-  --red-dark: #d33131;
-  --orange: #ff9600;
-  --orange-dark: #e08600;
-  --purple: #b56bf2;
-  --purple-dark: #9147cc;
-  /* Purple as lettering rather than as a fill — the same trick as --amber
-     below. --purple is a background colour and disappears as small text on
-     white; this is the keyword picture's ink. */
-  --purple-ink: #8e4ec6;
-  --amber: #cd9d00;
-  /* Quiet mode's colour, and the only thing it is used for. Teal because every
-     other strong colour in this palette is already saying something in the
-     drill — see the mode-toggle block below. Deb-o-lingo has no quiet mode, so
-     this is the one variable in the palette the two forks don't share. */
-  --teal: #00c2b2;
-  --teal-dark: #00a294;
-  --teal-ink: #008577;
-  /* The feminine half of the keyword pictures' gender cue — blue is the
-     masculine half and is --blue, already in the palette. It is never lettering
-     and never a fill behind text: it is one swatch dot beside a line of
-     ordinary body copy, which is what keeps a colour this light legible. Xerra
-     is the only fork with it so far, but unlike --teal it is not meant to stay
-     that way — Deb-o-lingo's Palabras cards have exactly the same problem. */
-  --pink: #ff70b8;
-  --pink-dark: #e0489a;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-serif: "Fraunces", ui-serif, Georgia, serif;
+
+  /* Every strong colour has a `-dark` twin for the tactile underside of
+     pressable controls — not a shade to set body text in. */
+  --green: #1d9a6c;
+  --green-dark: #147551;
+  --blue: #2474d6;
+  --blue-dark: #1958a8;
+  --gold: #f2b632;
+  --gold-dark: #c98e14;
+  --red: #dc4848;
+  --red-dark: #b02e2e;
+  --orange: #e46b2e;
+  --orange-dark: #b94e1a;
+  --purple: #7e57c2;
+  --purple-dark: #5e3a9e;
+  --purple-ink: #623ea3;
+  --amber: #9e6d08;
+  /* Sea-glass teal: quiet mode and the daily Review strip. */
+  --teal: #0f9690;
+  --teal-dark: #0a6f6a;
+  --teal-ink: #0b7570;
+  /* Feminine half of the keyword pictures' gender cue (blue is masculine). */
+  --pink: #e05a94;
+  --pink-dark: #b53d72;
 
   --accent: var(--green);     /* the action colour, and the model waveform */
   --accent-on: #ffffff;
-  --accent-soft: color-mix(in srgb, var(--green) 12%, transparent);
+  --accent-soft: color-mix(in srgb, var(--green) 11%, transparent);
   --you: var(--blue);         /* the "you" waveform, and the You playback button */
   --you-ink: var(--blue-dark);
 
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --surface-2: #f0f2f4;
-  --text: #4b4b4b;
-  --text-2: #777777;
-  --text-3: #afafaf;
-  --line: #e5e5e5;
+  --bg: #f6f2eb;
+  --surface: #fffefb;
+  --surface-2: #efe9df;
+  --text: #1f2428;
+  --text-2: #5c636a;
+  --text-3: #8d949b;
+  --line: #e3dcd1;
 
-  --radius: 16px;
+  --radius: 18px;
+  --shadow-sm: 0 1px 2px rgba(38, 30, 18, 0.05), 0 4px 12px rgba(38, 30, 18, 0.04);
+  --shadow-md: 0 2px 6px rgba(38, 30, 18, 0.06), 0 12px 28px rgba(38, 30, 18, 0.06);
 
-  /* Section accents, one per tab, same four as Deb-o-lingo's tab bar.
-     `-accent` is the full-strength colour a page or tab is filled with,
-     `-dark` is its pressed underside, `-on` is what text on top is set in,
-     `-ink` is the accent as text on the page background, `-soft` is the tint
-     for badges.
-
-     Note on contrast: white on these fills is a bright, deliberately playful
-     look, and it does NOT clear 4.5:1 — it is the sister app's scheme and was
-     chosen with that trade-off understood. The `-ink` variants are the dark
-     ones, and they are what body text on the page background uses. */
+  /* Section accents: `-accent` fill, `-dark` lip, `-on` text on fill,
+     `-ink` text on page ground, `-soft` badge tint. */
   --practise-accent: var(--green);
   --practise-dark: var(--green-dark);
   --practise-on: #ffffff;
-  --practise-ink: #3d8b02;
-  --practise-soft: color-mix(in srgb, var(--green) 16%, transparent);
-  /* The Phrases tab is gone, but its blue stayed on as the colour of every
-     link and every "Listen for" note. */
+  --practise-ink: #127450;
+  --practise-soft: color-mix(in srgb, var(--green) 14%, transparent);
   --phrases-accent: var(--blue);
   --phrases-dark: var(--blue-dark);
   --phrases-on: #ffffff;
-  --phrases-ink: #0d7db4;
-  --phrases-soft: color-mix(in srgb, var(--blue) 16%, transparent);
+  --phrases-ink: #195eb5;
+  --phrases-soft: color-mix(in srgb, var(--blue) 14%, transparent);
   --add-accent: var(--orange);
   --add-dark: var(--orange-dark);
   --add-on: #ffffff;
-  --add-ink: #a35f00;
-  --add-soft: color-mix(in srgb, var(--orange) 18%, transparent);
+  --add-ink: #b84b17;
+  --add-soft: color-mix(in srgb, var(--orange) 15%, transparent);
   --settings-accent: var(--purple);
   --settings-dark: var(--purple-dark);
   --settings-on: #ffffff;
-  --settings-ink: #7b34b8;
-  --settings-soft: color-mix(in srgb, var(--purple) 18%, transparent);
+  --settings-ink: #623ea3;
+  --settings-soft: color-mix(in srgb, var(--purple) 15%, transparent);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #131f24;
-    --surface: #202f36;
-    --surface-2: #2b3d47;
-    --text: #f1f7fb;
-    --text-2: #9fb1bb;
-    --text-3: #6d8391;
-    --line: #37464f;
-    --amber: #e9b83f;
+    --bg: #131619;
+    --surface: #1c2126;
+    --surface-2: #252c33;
+    --text: #f4efe6;
+    --text-2: #a8b0b8;
+    --text-3: #747e87;
+    --line: #2e3740;
+    --amber: #f5c754;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.2);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3), 0 14px 32px rgba(0, 0, 0, 0.25);
 
-    /* The fills stay bright against the dark ground; only the `-ink` text
-       colours lighten, since dark ink on a dark page reads as nothing. */
-    --practise-ink: #7ee01e;
-    --phrases-ink: #5ccbff;
-    --add-ink: #ffb14d;
-    --settings-ink: #d8a6ff;
-    --purple-ink: #d8a6ff;
-    --teal-ink: #4fe0d0;
-    --you-ink: var(--blue);
+    /* Lighten `-ink` variants for contrast against the dark canvas. */
+    --practise-ink: #4cd4a0;
+    --phrases-ink: #6cb0ff;
+    --add-ink: #ff9663;
+    --settings-ink: #b898f2;
+    --purple-ink: #b898f2;
+    --teal-ink: #4ad4cc;
+    --you-ink: #6cb0ff;
   }
 }
 
@@ -132,7 +125,7 @@ html, body {
   padding: 0;
   background: var(--bg);
   color: var(--text);
-  font: 16px/1.45 "Nunito", ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif;
+  font: 16px/1.45 var(--font-sans);
   -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: contain;
 }
@@ -145,7 +138,7 @@ body {
 }
 
 .view {
-  padding: max(env(safe-area-inset-top), 12px) 16px 24px;
+  padding: max(env(safe-area-inset-top), 14px) 16px 28px;
   max-width: 640px;
   margin: 0 auto;
 }
@@ -155,28 +148,21 @@ body {
 .sec-practise { --sec: var(--practise-accent); --sec-dark: var(--practise-dark); --sec-on: var(--practise-on); --sec-ink: var(--practise-ink); --sec-soft: var(--practise-soft); }
 .sec-add      { --sec: var(--add-accent);      --sec-dark: var(--add-dark);      --sec-on: var(--add-on);      --sec-ink: var(--add-ink);      --sec-soft: var(--add-soft); }
 .sec-settings { --sec: var(--settings-accent); --sec-dark: var(--settings-dark); --sec-on: var(--settings-on); --sec-ink: var(--settings-ink); --sec-soft: var(--settings-soft); }
-/* The four tiles' pages wear the colour of the tile you tapped, so the banner
-   at the top of Grammar is the gold square you came from. Inside the view
-   `--sec` paints the page head and nothing else (the tab bar carries its own
-   `sec-` class, and the primary buttons are on `--accent`), so this is a
-   header colour rather than a theme. Gold takes dark ink: white on it is
-   illegible, which no other accent here is. */
-.sec-decks   { --sec: var(--blue);   --sec-dark: var(--blue-dark);   --sec-on: #ffffff; --sec-ink: var(--phrases-ink);  --sec-soft: color-mix(in srgb, var(--blue) 16%, transparent); }
-.sec-grammar { --sec: var(--gold);   --sec-dark: var(--gold-dark);   --sec-on: #4b4b4b; --sec-ink: var(--amber);        --sec-soft: color-mix(in srgb, var(--gold) 20%, transparent); }
-.sec-vocab   { --sec: var(--purple); --sec-dark: var(--purple-dark); --sec-on: #ffffff; --sec-ink: var(--purple-ink);   --sec-soft: color-mix(in srgb, var(--purple) 16%, transparent); }
-.sec-quick   { --sec: var(--orange); --sec-dark: var(--orange-dark); --sec-on: #ffffff; --sec-ink: var(--add-ink);      --sec-soft: color-mix(in srgb, var(--orange) 16%, transparent); }
+/* Each tile's page wears the colour of the tile you tapped. Gold takes dark
+   ink (#2c2106) for crisp readability. */
+.sec-decks   { --sec: var(--blue);   --sec-dark: var(--blue-dark);   --sec-on: #ffffff; --sec-ink: var(--phrases-ink);  --sec-soft: color-mix(in srgb, var(--blue) 14%, transparent); }
+.sec-grammar { --sec: var(--gold);   --sec-dark: var(--gold-dark);   --sec-on: #2c2106; --sec-ink: var(--amber);        --sec-soft: color-mix(in srgb, var(--gold) 20%, transparent); }
+.sec-vocab   { --sec: var(--purple); --sec-dark: var(--purple-dark); --sec-on: #ffffff; --sec-ink: var(--purple-ink);   --sec-soft: color-mix(in srgb, var(--purple) 14%, transparent); }
+.sec-quick   { --sec: var(--orange); --sec-dark: var(--orange-dark); --sec-on: #ffffff; --sec-ink: var(--add-ink);      --sec-soft: color-mix(in srgb, var(--orange) 14%, transparent); }
 .sec-phrases { --sec: var(--phrases-accent); --sec-dark: var(--phrases-dark); --sec-on: var(--phrases-on); --sec-ink: var(--phrases-ink); --sec-soft: var(--phrases-soft); }
-/* The two squares that grew out of Real life: Listen & read wears the purple
-   its row wore there (memory's colour, and the input that feeds it), Xerrada
-   the green of the speaking half of the app. */
-.sec-reader  { --sec: var(--purple); --sec-dark: var(--purple-dark); --sec-on: #ffffff; --sec-ink: var(--purple-ink);   --sec-soft: color-mix(in srgb, var(--purple) 16%, transparent); }
-.sec-match   { --sec: var(--gold);   --sec-dark: var(--gold-dark);   --sec-on: #4b4b4b; --sec-ink: var(--amber);        --sec-soft: color-mix(in srgb, var(--gold) 20%, transparent); }
-.sec-sentences { --sec: var(--orange); --sec-dark: var(--orange-dark); --sec-on: #ffffff; --sec-ink: var(--add-ink); --sec-soft: color-mix(in srgb, var(--orange) 16%, transparent); }
-.sec-streak  { --sec: var(--orange); --sec-dark: var(--orange-dark); --sec-on: #ffffff; --sec-ink: var(--add-ink);      --sec-soft: color-mix(in srgb, var(--orange) 16%, transparent); }
-.sec-xerrada { --sec: var(--green);  --sec-dark: var(--green-dark);  --sec-on: #ffffff; --sec-ink: var(--practise-ink); --sec-soft: color-mix(in srgb, var(--green) 16%, transparent); }
+.sec-reader  { --sec: var(--purple); --sec-dark: var(--purple-dark); --sec-on: #ffffff; --sec-ink: var(--purple-ink);   --sec-soft: color-mix(in srgb, var(--purple) 14%, transparent); }
+.sec-match   { --sec: var(--gold);   --sec-dark: var(--gold-dark);   --sec-on: #2c2106; --sec-ink: var(--amber);        --sec-soft: color-mix(in srgb, var(--gold) 20%, transparent); }
+.sec-sentences { --sec: var(--orange); --sec-dark: var(--orange-dark); --sec-on: #ffffff; --sec-ink: var(--add-ink); --sec-soft: color-mix(in srgb, var(--orange) 14%, transparent); }
+.sec-streak  { --sec: var(--orange); --sec-dark: var(--orange-dark); --sec-on: #ffffff; --sec-ink: var(--add-ink);      --sec-soft: color-mix(in srgb, var(--orange) 14%, transparent); }
+.sec-xerrada { --sec: var(--green);  --sec-dark: var(--green-dark);  --sec-on: #ffffff; --sec-ink: var(--practise-ink); --sec-soft: color-mix(in srgb, var(--green) 14%, transparent); }
 
-h1 { font-size: 1.6rem; font-weight: 800; margin: 6px 0 16px; letter-spacing: -0.02em; }
-h2 { font-size: 1.05rem; font-weight: 800; margin: 0; }
+h1 { font-size: 1.55rem; font-weight: 800; margin: 6px 0 16px; letter-spacing: -0.025em; }
+h2 { font-size: 1.05rem; font-weight: 800; margin: 0; letter-spacing: -0.015em; }
 p { margin: 0 0 10px; }
 
 .muted { color: var(--text-2); }
@@ -189,123 +175,163 @@ p { margin: 0 0 10px; }
 .card {
   background: var(--surface);
   border-radius: var(--radius);
-  padding: 14px;
+  padding: 16px;
   margin-bottom: 12px;
-  border: 2px solid var(--line);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
 }
 
-/* The four ways in. A 2×2 grid of chunky tiles wearing the same solid-slab
-   press as every other button here — the underside is the colour's `-dark`
-   twin, and the tile loses it and drops 3px on :active, so it presses like the
-   record button and the tabs do.
-
-   Square-ish rather than square: `aspect-ratio: 1` at 390px makes each tile
-   180px tall and pushes the search box under the fold, and the box is the
-   other way in. A minimum height gets the same feel and leaves the page
-   whole.
-
-   Text is white on the fill and does not clear 4.5:1, which is the accepted
-   trade-off of this palette — the same one the buttons and the tab pills make.
-   The blurb and the count are held at 0.95 and 0.85 opacity rather than in a
-   lighter colour, so they stay as legible as the title relative to the ground
-   they sit on. */
+/* The ways in: a 2-column grid of tactile sunlit tiles with subtle tonal
+   depth, rounded icon badges, and a solid press lip. */
 .tiles {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 18px;
+  gap: 11px;
+  margin-bottom: 16px;
 }
 .tile {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  min-height: 132px;
-  padding: 14px 14px 12px;
+  gap: 3px;
+  min-height: 112px;
+  padding: 13px 13px 11px;
   border: 0;
   border-radius: var(--radius);
   color: #fff;
   text-align: left;
   font: inherit;
   cursor: pointer;
-  transition: transform 0.06s, box-shadow 0.06s;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--tile) 86%, #ffffff) 0%,
+    var(--tile) 55%,
+    color-mix(in srgb, var(--tile) 86%, var(--tile-dark)) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 4px 0 var(--tile-dark),
+    0 8px 16px color-mix(in srgb, var(--tile-dark) 20%, transparent);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
-.tile:active { transform: translateY(3px); box-shadow: none !important; }
-.tile-mark { display: block; margin-bottom: auto; }
+.tile::after {
+  content: "";
+  position: absolute;
+  top: -28px;
+  right: -28px;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0) 70%);
+  pointer-events: none;
+}
+.tile:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 1px 0 var(--tile-dark),
+    0 3px 6px color-mix(in srgb, var(--tile-dark) 18%, transparent);
+}
+.tile-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 8px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
 .tile-mark svg {
-  width: 26px;
-  height: 26px;
+  width: 19px;
+  height: 19px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 2.1;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.9;
+  opacity: 1;
 }
-.tile-title { font-size: 1.15rem; font-weight: 900; letter-spacing: -0.01em; }
-.tile-blurb { font-size: 0.78rem; font-weight: 700; opacity: 0.95; line-height: 1.25; }
-.tile-count { font-size: 0.72rem; font-weight: 800; opacity: 0.85; margin-top: 4px; }
-.tile-blue { background: var(--blue); box-shadow: 0 4px 0 var(--blue-dark); }
-.tile-gold { background: var(--gold); box-shadow: 0 4px 0 var(--gold-dark); color: #4b4b4b; }
-.tile-purple { background: var(--purple); box-shadow: 0 4px 0 var(--purple-dark); }
-.tile-orange { background: var(--orange); box-shadow: 0 4px 0 var(--orange-dark); }
-.tile-green { background: var(--green); box-shadow: 0 4px 0 var(--green-dark); }
+.tile-title { font-size: 1.08rem; font-weight: 800; letter-spacing: -0.015em; line-height: 1.2; }
+.tile-blurb { font-size: 0.76rem; font-weight: 600; opacity: 0.92; line-height: 1.28; }
+.tile-count { font-size: 0.7rem; font-weight: 800; opacity: 0.85; margin-top: auto; padding-top: 6px; letter-spacing: 0.01em; }
+.tile-blue   { --tile: var(--blue);   --tile-dark: var(--blue-dark); }
+.tile-gold   { --tile: var(--gold);   --tile-dark: var(--gold-dark); color: #2c2106; }
+.tile-gold .tile-mark { background: rgba(44, 33, 6, 0.1); border-color: rgba(44, 33, 6, 0.14); }
+.tile-gold::after { background: radial-gradient(circle, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 70%); }
+.tile-purple { --tile: var(--purple); --tile-dark: var(--purple-dark); }
+.tile-orange { --tile: var(--orange); --tile-dark: var(--orange-dark); }
+.tile-green  { --tile: var(--green);  --tile-dark: var(--green-dark); }
 
-/* The home header: the colla's crest, the wordmark and the gear, on the page
-   ground rather than on a banner — the same header the sister apps wear, with
-   their parrot swapped for the crest. The language line sits under it because
-   this is the one app of the three with more than one language to be in. */
+/* The home header: the colla's crest, the editorial wordmark, flame and gear. */
 .home-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
-.brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
-/* The crest outranks the cog. At 34px beside a 44px gear disc the gear was
-   the biggest thing on the header and read as the point of it; the logo is
-   46px now and the gear disc 34, so the eye lands where the brand is. */
-.crest { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%; display: block; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.crest {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: block;
+  border: 2px solid var(--surface);
+  box-shadow: 0 2px 8px rgba(38, 30, 18, 0.14);
+}
 .wordmark {
-  font-size: 1.5rem;
-  font-weight: 900;
-  color: var(--green);
-  letter-spacing: -0.02em;
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: -0.025em;
+  line-height: 1;
 }
-.section-intro { margin: -4px 0 14px; }
-/* The gear on the page ground, where a translucent white disc would vanish. */
-.home-head .head-gear { margin: 0; width: 34px; height: 34px; background: var(--line); color: var(--text-2); }
+.section-intro { margin: -2px 0 14px; }
+/* Elevated controls on the warm page ground. */
+.home-head .head-gear {
+  margin: 0;
+  width: 36px;
+  height: 36px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text-2);
+  box-shadow: var(--shadow-sm);
+}
 .home-head .head-gear svg { width: 19px; height: 19px; }
 
-/* The flame beside the gear: the run in days on a tinted pill, the same
-   height as the gear's disc. Orange and lit while the run is alive, grey on
-   the page ground once it has gone out, so the header says "alive or not"
-   at a glance and leaves "is today done" to the strip. */
 .head-tools { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 .head-flame {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  height: 34px;
-  padding: 0 10px 0 7px;
-  border: 0;
-  border-radius: 17px;
-  background: var(--line);
+  gap: 4px;
+  height: 36px;
+  padding: 0 11px 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
   color: var(--text-2);
   font: inherit;
-  font-weight: 900;
-  font-size: 0.95rem;
+  font-weight: 800;
+  font-size: 0.92rem;
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
+  transition: transform 0.08s ease;
 }
-.head-flame svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.head-flame.lit { background: color-mix(in srgb, var(--orange) 18%, var(--surface)); color: var(--add-ink); }
+.head-flame svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.head-flame.lit {
+  background: color-mix(in srgb, var(--orange) 15%, var(--surface));
+  border-color: color-mix(in srgb, var(--orange) 38%, var(--line));
+  color: var(--add-ink);
+}
 .head-flame.lit svg { fill: var(--orange); stroke: var(--orange); }
 .head-flame:active { transform: translateY(2px); }
 
 /* The streak strip on the home page: the week's dots, today's minutes and
-   the run, on a white card with the flame's orange down its side — the Review
-   strip under it is the filled one, and two filled slabs over eight filled
-   squares would be a lot of slab. Opens the Streak page. */
+   the run, on an elevated card with the flame's orange down its side. */
 .streak-strip {
   display: flex;
   align-items: center;
@@ -313,20 +339,21 @@ p { margin: 0 0 10px; }
   width: 100%;
   margin: -2px 0 12px;
   padding: 10px 14px 10px 12px;
-  border: 2px solid var(--line);
-  border-left: 6px solid var(--orange);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--orange);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
   font: inherit;
   text-align: left;
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
 }
 .streak-strip:active { background: var(--surface-2); }
 .streak-main { flex: 1; min-width: 0; display: grid; }
-.streak-title { font-weight: 900; font-size: 1rem; }
-.streak-sub { font-size: 0.8rem; font-weight: 700; color: var(--text-2); }
-.streak-go { font-weight: 900; font-size: 0.85rem; white-space: nowrap; color: var(--add-ink); }
+.streak-title { font-weight: 800; font-size: 1rem; }
+.streak-sub { font-size: 0.8rem; font-weight: 600; color: var(--text-2); }
+.streak-go { font-weight: 800; font-size: 0.85rem; white-space: nowrap; color: var(--add-ink); }
 
 /* Seven dots, Monday first. Done is a filled orange disc; today an orange
    ring; a day still to come a faint ring; a day missed a grey dot. With
@@ -369,13 +396,14 @@ p { margin: 0 0 10px; }
    the only thing you came for, and Listen is full width under it — this is a
    screen read at arm's length on the way through a door. */
 .quick-phrase {
-  margin: 0 0 4px;
-  font-size: 1.6rem;
-  font-weight: 900;
-  line-height: 1.2;
+  font-family: var(--font-serif);
+  margin: 0 0 6px;
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1.22;
   letter-spacing: -0.02em;
 }
-.quick-english { margin: 0 0 14px; color: var(--text-2); font-weight: 700; }
+.quick-english { margin: 0 0 14px; color: var(--text-2); font-weight: 600; }
 .quick-listen { width: 100%; }
 .quick-listen .spinner { width: 13px; height: 13px; margin-left: 6px; vertical-align: -2px; }
 .quick-notes-wait { margin: 10px 0 0; }
@@ -453,7 +481,13 @@ p { margin: 0 0 10px; }
 .msg-note { margin: 0 0 12px; font-size: 0.9rem; font-weight: 600; color: var(--text-2); line-height: 1.45; }
 #msg-reply .reply-keep { margin-top: 10px; }
 
-.rows { background: var(--surface); border-radius: var(--radius); border: 2px solid var(--line); overflow: hidden; }
+.rows {
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
 .row {
   display: flex;
   align-items: center;
@@ -462,7 +496,7 @@ p { margin: 0 0 10px; }
   padding: 13px 14px;
   background: none;
   border: 0;
-  border-bottom: 2px solid var(--line);
+  border-bottom: 1px solid var(--line);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -473,56 +507,88 @@ p { margin: 0 0 10px; }
 
 /* Variant: each row is its own card with a gap, instead of one fused list.
    Used for the deck list and for the phrase rows a search turns it into. */
-.rows-spaced { background: none; border: 0; border-radius: 0; overflow: visible; display: grid; gap: 12px; }
-.rows-spaced .row { background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); }
+.rows-spaced { background: none; border: 0; border-radius: 0; overflow: visible; display: grid; gap: 11px; box-shadow: none; }
+.rows-spaced .row {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
 .row-main { flex: 1; min-width: 0; }
 
 /* ------------------------------------------------------------- deck colour */
 
-/* Every deck wears a colour — the path's four in rotation, decided once by
-   `deckColour` in app.js — and these classes are how a row, a card or a
-   heading says which. `--hue` is the fill, `--hue-dark` its pressed underside,
-   `--hue-ink` the same colour as lettering on the page ground, `--hue-on`
-   what sits on the fill. Gold is ★ Favourites' and takes dark ink, as the
-   Grammar tile does; white on the other four is the palette's accepted
-   trade-off, the same one the tiles make. */
 .hue-green  { --hue: var(--green);  --hue-dark: var(--green-dark);  --hue-ink: var(--practise-ink); --hue-on: #ffffff; }
 .hue-blue   { --hue: var(--blue);   --hue-dark: var(--blue-dark);   --hue-ink: var(--phrases-ink);  --hue-on: #ffffff; }
 .hue-purple { --hue: var(--purple); --hue-dark: var(--purple-dark); --hue-ink: var(--purple-ink);   --hue-on: #ffffff; }
 .hue-orange { --hue: var(--orange); --hue-dark: var(--orange-dark); --hue-ink: var(--add-ink);      --hue-on: #ffffff; }
 /* Red is the stories' — the one strong colour no tile and no reader row wore. */
 .hue-red    { --hue: var(--red);    --hue-dark: var(--red-dark);    --hue-ink: var(--red-dark);     --hue-on: #ffffff; }
-.hue-gold   { --hue: var(--gold);   --hue-dark: var(--gold-dark);   --hue-ink: var(--amber);        --hue-on: #4b4b4b; }
-/* Teal is quiet mode's, and now two grammar shapes' as well — the pluperfect
-   and "not yet", the two that stand off the main line. As a hue it never
-   fills a deck row; `deckColour` doesn't hand it out. */
+.hue-gold   { --hue: var(--gold);   --hue-dark: var(--gold-dark);   --hue-ink: var(--amber);        --hue-on: #2c2106; }
+/* Teal is quiet mode's and two grammar shapes'. */
 .hue-teal   { --hue: var(--teal);   --hue-dark: var(--teal-dark);   --hue-ink: var(--teal-ink);     --hue-on: #ffffff; }
 
-/* A deck row is a banner now — the path's unit banner, one row tall: the
-   fill, white lettering, the solid slab underneath and the drop on press.
-   Family rows and the Shuffle row wear it too, so a section's list is a
-   stack of colour rather than a stack of white cards. Not the journey: the
-   rows still open to their cards and drill from the top, exactly as before. */
+/* Top-level deck/family rows wear the sunlit tonal banner. */
 .row.filled {
-  background: var(--hue);
-  border-color: var(--hue);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--hue) 88%, #ffffff) 0%,
+    var(--hue) 58%,
+    color-mix(in srgb, var(--hue) 88%, var(--hue-dark)) 100%
+  );
+  border: 0;
   color: var(--hue-on);
-  box-shadow: 0 4px 0 var(--hue-dark);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 3px 0 var(--hue-dark),
+    0 6px 14px color-mix(in srgb, var(--hue-dark) 18%, transparent);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
-.row.filled:active { background: var(--hue); transform: translateY(3px); box-shadow: 0 1px 0 var(--hue-dark); }
-.row.filled .row-title { font-weight: 900; }
-.row.filled .row-sub { color: var(--hue-on); opacity: 0.9; font-weight: 700; }
+.row.filled:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--hue-dark); }
+.row.filled .row-title { font-weight: 800; letter-spacing: -0.01em; }
+.row.filled .row-sub { color: var(--hue-on); opacity: 0.9; font-weight: 600; }
 .row.filled .chev, .row.filled .fold { color: var(--hue-on); }
 .row.filled .fold:active { background: color-mix(in srgb, var(--hue-on) 18%, transparent); }
 
-/* The cards inside a deck, and the phrase rows a search, Quick or About me
-   prints: white, with the deck's colour down the left edge and a wash of it
-   behind — enough to say whose they are without shouting over the banner. */
-.row.striped, .card.striped {
-  border-left: 6px solid var(--hue);
-  background: color-mix(in srgb, var(--hue) 7%, var(--surface));
+/* Nested child decks step down to calm elevated sub-cards so parent
+   families and child decks never fight for visual volume. */
+.rows-spaced .row.filled.nested {
+  position: relative;
+  overflow: hidden;
+  padding-left: 17px;
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--hue) 6%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--hue) 22%, var(--line));
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
 }
-.row.striped:active { background: color-mix(in srgb, var(--hue) 14%, var(--surface)); }
+.rows-spaced .row.filled.nested::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--hue);
+}
+.rows-spaced .row.filled.nested:active {
+  transform: translateY(1px);
+  background: color-mix(in srgb, var(--hue) 13%, var(--surface));
+  box-shadow: var(--shadow-sm);
+}
+.rows-spaced .row.filled.nested .row-title { font-weight: 800; color: var(--hue-ink); }
+.rows-spaced .row.filled.nested .row-sub { color: var(--text-2); opacity: 1; font-weight: 600; }
+.rows-spaced .row.filled.nested .chev,
+.rows-spaced .row.filled.nested .fold { color: var(--text-3); }
+.rows-spaced .row.filled.nested .fold:active { background: var(--surface-2); }
+
+/* Cards inside a deck, and phrase rows in search, Quick or About me. */
+.row.striped, .card.striped {
+  border-left: 4px solid var(--hue);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.row.striped:active { background: color-mix(in srgb, var(--hue) 8%, var(--surface)); }
 /* A section label lettered in a deck's colour — the deck headings a search
    groups its results under. */
 .section-label.inked { color: var(--hue-ink); }
@@ -646,13 +712,13 @@ button { font: inherit; }
 
 .btn {
   appearance: none;
-  border: 2px solid var(--line);
+  border: 1.5px solid var(--line);
   border-radius: 14px;
-  padding: 12px 16px;
+  padding: 11px 16px;
   font-weight: 800;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   background: var(--surface);
   color: var(--text-2);
   cursor: pointer;
@@ -660,26 +726,26 @@ button { font: inherit; }
   align-items: center;
   justify-content: center;
   gap: 7px;
-  box-shadow: 0 4px 0 var(--line);
+  box-shadow: 0 3px 0 var(--line);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
 }
-.btn:active { transform: translateY(4px); box-shadow: none; }
+.btn:active { transform: translateY(3px); box-shadow: none; }
 .btn[disabled] { opacity: 0.4; cursor: default; }
 
 .btn-primary {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-on);
-  box-shadow: 0 4px 0 var(--green-dark);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 3px 0 var(--green-dark);
 }
 .btn-primary:active { box-shadow: none; }
 
-/* Playing your own recording back is blue, the way the primary is green —
-   each button wears the colour of the waveform it plays. */
+/* Playing your own recording back is cobalt, matching the "you" waveform. */
 .btn-you {
   background: var(--you);
   border-color: var(--you);
   color: #fff;
-  box-shadow: 0 4px 0 var(--blue-dark);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 3px 0 var(--blue-dark);
 }
 .btn-you:active { box-shadow: none; }
 
@@ -698,31 +764,21 @@ button { font: inherit; }
 .phone-voice-tag { display: block; margin-top: 2px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; opacity: 0.85; }
 .btn-danger { color: var(--red); }
 
-/* The one button that actually destroys something on the next tap wears the
-   colour instead of just lettering it — a red word on a white button reads as
-   a link, and this is the last thing between you and a deleted deck. Same
-   slab-and-press shape as the primary. */
+/* The one button that actually destroys something on the next tap wears red. */
 .btn-danger-solid {
   background: var(--red);
   border-color: var(--red);
   color: #fff;
-  box-shadow: 0 4px 0 var(--red-dark);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 3px 0 var(--red-dark);
 }
 .btn-danger-solid:active { box-shadow: none; }
 
-/* A button filled in a section's colour: `.btn-hue` beside a `.hue-*` class,
-   the way a deck row or a unit banner wears one. Same slab-and-press shape as
-   the primary, on `--hue` rather than on the accent, so a page can have a
-   coloured control that is not the green "the way on" button — Upload a
-   screenshot on Real life and Import an EPUB in the reader are both orange,
-   their section's colour, where they were plain white beside a green Read it
-   and read as afterthoughts. Gold's `--hue-on` is dark ink, so it works there
-   too. */
+/* A button filled in a section's colour: `.btn-hue` beside a `.hue-*` class. */
 .btn-hue {
   background: var(--hue);
   border-color: var(--hue);
   color: var(--hue-on);
-  box-shadow: 0 4px 0 var(--hue-dark);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 3px 0 var(--hue-dark);
 }
 .btn-hue:active { box-shadow: none; }
 
@@ -810,21 +866,24 @@ button { font: inherit; }
 /* ------------------------------------------------------------------ drill */
 
 .drill-text {
-  font-family: ui-serif, Georgia, "Times New Roman", serif;
-  font-size: 1.55rem;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-  margin: 0 0 10px;
+  font-family: var(--font-serif);
+  font-size: 1.58rem;
+  font-weight: 600;
+  line-height: 1.26;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  margin: 0 0 8px;
 }
-.drill-translation { color: var(--text-2); font-weight: 600; margin-bottom: 12px; }
+.drill-translation { color: var(--text-2); font-weight: 500; font-size: 0.96rem; margin-bottom: 10px; }
 
 /* Blue, not the green action colour: the tip is something to read, not
    something to press. */
 .focus-note {
-  background: color-mix(in srgb, var(--blue) 10%, transparent);
-  border-radius: 12px;
-  padding: 10px 12px 11px;
-  font-size: 0.88rem;
+  background: color-mix(in srgb, var(--blue) 7%, var(--surface));
+  border-left: 3.5px solid var(--blue);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.86rem;
   font-weight: 600;
   color: var(--text-2);
 }
@@ -832,7 +891,7 @@ button { font: inherit; }
   display: block;
   color: var(--phrases-ink);
   font-size: 0.68rem;
-  font-weight: 900;
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   margin-bottom: 3px;
@@ -844,12 +903,12 @@ button { font: inherit; }
   gap: 9px;
   margin: 10px 0;
   padding-top: 10px;
-  border-top: 2px solid var(--line);
+  border-top: 1px solid var(--line);
   color: var(--text-2);
   font-size: 0.86rem;
   font-weight: 600;
 }
-.phrase-context strong { color: var(--text); font-size: 0.72rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; }
+.phrase-context strong { color: var(--text); font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
 
 /* Situation and how-it's-used, in their own card below the drill. The first
    block loses the divider it wears inside the phrase sheet — the card edge is
@@ -860,8 +919,12 @@ button { font: inherit; }
 
 .progress-pill {
   font-variant-numeric: tabular-nums;
-  color: var(--text-3);
-  font-size: 0.82rem;
+  color: var(--text-2);
+  background: var(--surface-2);
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.74rem;
 }
 
 /* The drill's header carries six things now — back, the progress pill, the
@@ -872,9 +935,10 @@ button { font: inherit; }
    there. Wrapping is the fix, because the failure has to be "it moves to the
    next line", never "you can't reach it". The back link is kept off the wrap
    itself — left to itself it broke between the chevron and the word. */
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 6px 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.topbar .link { padding: 4px 2px; font-size: 0.92rem; }
 .topbar > .link { white-space: nowrap; flex: none; }
-.topbar-end { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.topbar-end { display: flex; align-items: center; justify-content: flex-end; gap: 4px; flex-wrap: wrap; margin-left: auto; }
 
 /* ---------------------------------------------------- the keyword picture */
 
@@ -1005,31 +1069,32 @@ button { font: inherit; }
    White does not sit on either fill, so the lettering is dark on both. */
 .mode-toggle {
   appearance: none;
-  border: 2px solid var(--line);
+  border: 1.5px solid var(--line);
   border-radius: 999px;
-  padding: 5px 11px;
+  padding: 4px 8px;
   background: var(--surface);
-  color: var(--text-3);
+  color: var(--text-2);
   font: inherit;
-  font-size: 0.7rem;
-  font-weight: 900;
+  font-size: 0.66rem;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.06em;
   cursor: pointer;
-  box-shadow: 0 3px 0 var(--line);
+  box-shadow: 0 2px 0 var(--line);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
-.mode-toggle:active { transform: translateY(3px); box-shadow: none; }
+.mode-toggle:active { transform: translateY(2px); box-shadow: none; }
 .road-toggle[aria-pressed="true"] {
   background: var(--gold);
   border-color: var(--gold);
-  color: #4b3a00;
-  box-shadow: 0 3px 0 var(--gold-dark);
+  color: #2c2106;
+  box-shadow: 0 2px 0 var(--gold-dark);
 }
 .quiet-toggle[aria-pressed="true"] {
   background: var(--teal);
   border-color: var(--teal);
-  color: #00332e;
-  box-shadow: 0 3px 0 var(--teal-dark);
+  color: #ffffff;
+  box-shadow: 0 2px 0 var(--teal-dark);
 }
 
 /* What is left has to be hittable without looking straight at it, so the
@@ -1105,25 +1170,35 @@ button { font: inherit; }
   font: inherit;
   text-align: left;
   cursor: pointer;
-  background: var(--unit);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--unit) 88%, #ffffff) 0%,
+    var(--unit) 58%,
+    color-mix(in srgb, var(--unit) 88%, var(--unit-dark)) 100%
+  );
   border-radius: var(--radius);
   padding: 14px 16px;
   color: #fff;
-  box-shadow: 0 4px 0 var(--unit-dark);
-  margin-bottom: 22px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 3px 0 var(--unit-dark),
+    0 6px 14px color-mix(in srgb, var(--unit-dark) 18%, transparent);
+  margin-bottom: 12px;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 .unit-banner[aria-expanded="false"] { margin-bottom: 12px; }
 .unit-banner:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--unit-dark); }
 .unit-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .unit-banner .tri { flex: none; font-size: 0.8rem; opacity: 0.9; }
-.unit-name { font-weight: 900; font-size: 1.1rem; letter-spacing: 0.01em; }
-.unit-sub { font-size: 0.84rem; opacity: 0.9; font-weight: 700; }
+.unit-name { font-weight: 800; font-size: 1.08rem; letter-spacing: -0.01em; }
+.unit-sub { font-size: 0.82rem; opacity: 0.9; font-weight: 600; }
+/* Top padding clears the bobbing START callout so it never touches the unit banner. */
 .path {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 20px;
-  padding-bottom: 22px;
+  gap: 22px;
+  padding: 36px 0 22px;
 }
 .node-slot {
   display: flex;
@@ -1133,45 +1208,68 @@ button { font: inherit; }
   position: relative;
 }
 .node {
-  width: 66px;
-  height: 66px;
+  width: 68px;
+  height: 68px;
   border-radius: 50%;
   border: 0;
   cursor: pointer;
   display: grid;
   place-items: center;
   color: #fff;
-  background: var(--node);
-  box-shadow: 0 7px 0 var(--node-dark);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--node) 86%, #ffffff) 0%,
+    var(--node) 62%,
+    color-mix(in srgb, var(--node) 88%, var(--node-dark)) 100%
+  );
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    0 6px 0 var(--node-dark),
+    0 10px 18px color-mix(in srgb, var(--node-dark) 24%, transparent);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
+.node.done { color: #2c2106; }
 .node:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--node-dark); }
 .node svg { width: 30px; height: 30px; fill: currentColor; }
 .node.current { animation: node-pulse 1.8s ease-in-out infinite; }
 @keyframes node-pulse {
-  0%, 100% { box-shadow: 0 7px 0 var(--node-dark), 0 0 0 0 color-mix(in srgb, var(--node) 45%, transparent); }
-  50% { box-shadow: 0 7px 0 var(--node-dark), 0 0 0 12px transparent; }
+  0%, 100% { box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28), 0 6px 0 var(--node-dark), 0 0 0 0 color-mix(in srgb, var(--node) 42%, transparent); }
+  50% { box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28), 0 6px 0 var(--node-dark), 0 0 0 12px transparent; }
 }
 .node-callout {
   position: absolute;
-  top: -34px;
+  top: -36px;
   background: var(--surface);
-  border: 2px solid var(--line);
+  border: 1.5px solid var(--line);
   border-radius: 10px;
   padding: 4px 10px;
-  font-size: 0.72rem;
-  font-weight: 900;
+  font-size: 0.7rem;
+  font-weight: 800;
   letter-spacing: 0.08em;
-  color: var(--green);
+  color: var(--practise-ink);
+  box-shadow: var(--shadow-sm);
   animation: bob 1.2s ease-in-out infinite;
   z-index: 2;
   white-space: nowrap;
 }
+.node-callout::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  background: var(--surface);
+  border-right: 1.5px solid var(--line);
+  border-bottom: 1.5px solid var(--line);
+  transform: translateX(-50%) rotate(45deg);
+}
 @keyframes bob {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
+  50% { transform: translateY(-4px); }
 }
 .node-title {
-  margin-top: 8px;
+  margin-top: 9px;
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--text-2);
@@ -1194,31 +1292,35 @@ button { font: inherit; }
   50% { transform: translateY(-10px) rotate(2deg); }
 }
 .complete-title {
-  color: var(--gold-dark);
-  font-size: 1.7rem;
-  font-weight: 900;
+  font-family: var(--font-serif);
+  color: var(--amber);
+  font-size: 1.85rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   margin: 14px 0 20px;
 }
 .stat-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
 .stat {
-  border: 2px solid var(--stat);
+  border: 1.5px solid var(--stat);
   border-radius: 14px;
   overflow: hidden;
   min-width: 92px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 .stat-label {
   background: var(--stat);
   color: #fff;
   font-size: 0.68rem;
-  font-weight: 900;
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  padding: 3px 8px;
+  padding: 4px 8px;
 }
 .stat-value {
   padding: 8px;
   font-size: 1.25rem;
-  font-weight: 900;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
   display: flex;
   align-items: center;
@@ -1248,9 +1350,17 @@ button { font: inherit; }
   margin: 2px 0 16px;
   padding: 13px 14px;
   border-radius: var(--radius);
-  background: var(--sec);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--sec) 88%, #ffffff) 0%,
+    var(--sec) 58%,
+    color-mix(in srgb, var(--sec) 88%, var(--sec-dark)) 100%
+  );
   color: var(--sec-on);
-  box-shadow: 0 4px 0 var(--sec-dark);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 3px 0 var(--sec-dark),
+    0 8px 18px color-mix(in srgb, var(--sec-dark) 20%, transparent);
 }
 .page-mark {
   flex: none;
@@ -1259,27 +1369,34 @@ button { font: inherit; }
   border-radius: 11px;
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--sec-on) 16%, transparent);
-  border: 1px solid color-mix(in srgb, var(--sec-on) 34%, transparent);
+  background: color-mix(in srgb, var(--sec-on) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sec-on) 24%, transparent);
   color: var(--sec-on);
 }
-.page-mark svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.page-mark svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .page-head-main { flex: 1; min-width: 0; }
 .page-head h1 {
   margin: 0;
-  font-size: 1.35rem;
-  font-weight: 900;
+  font-size: 1.32rem;
+  font-weight: 800;
   color: var(--sec-on);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
-/* Heavy rather than faded — it reads as secondary by size, not by dimming,
-   which on these bright fills would leave it barely there. */
-.page-sub { margin: 1px 0 0; font-size: 0.8rem; font-weight: 700; color: var(--sec-on); opacity: 0.92; }
-.page-head .link { flex: none; color: var(--sec-on); font-weight: 900; }
+.page-sub { margin: 1px 0 0; font-size: 0.78rem; font-weight: 600; color: var(--sec-on); opacity: 0.9; }
+.page-head .link {
+  flex: none;
+  color: var(--sec-on);
+  font-weight: 800;
+  font-size: 0.86rem;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sec-on) 18%, transparent);
+}
+.page-head .link:active { background: color-mix(in srgb, var(--sec-on) 26%, transparent); }
 .page-head h1 { overflow-wrap: anywhere; }
 /* A long title: no mark, smaller type, and a back link that yields a little. */
 .page-head.long h1 { font-size: 1.05rem; line-height: 1.25; }
-.page-head.long .link { font-size: 0.9rem; padding-left: 0; padding-right: 0; }
+.page-head.long .link { font-size: 0.84rem; padding: 5px 10px; }
 /* The book-title box is a text input with a datalist, which iOS draws as a
    white combo with its own chevron whatever the input rule above says.
    `appearance: none` gives it back the field styling; the suggestions still
@@ -1314,17 +1431,19 @@ input[list]::-webkit-calendar-picker-indicator { display: none !important; }
 .aspect-gate-card { padding-top: 12px; }
 .aspect-question {
   margin: 0 0 6px;
-  font-size: 0.74rem;
-  font-weight: 900;
-  letter-spacing: 0.06em;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--hue-ink);
 }
 .aspect-sentence {
+  font-family: var(--font-serif);
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 900;
-  line-height: 1.25;
+  font-size: 1.52rem;
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
   color: var(--text);
 }
 
@@ -1491,15 +1610,35 @@ input[list]::-webkit-calendar-picker-indicator { display: none !important; }
   width: 84px; height: 84px;
   border-radius: 50%;
   border: 0;
-  background: var(--green);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--orange) 86%, #ffffff) 0%,
+    var(--orange) 60%,
+    var(--orange-dark) 100%
+  );
   color: #fff;
   display: grid;
   place-items: center;
   cursor: pointer;
-  box-shadow: 0 6px 0 var(--green-dark);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.26),
+    0 6px 0 var(--orange-dark),
+    0 10px 18px color-mix(in srgb, var(--orange-dark) 26%, transparent);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
-.record:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--green-dark); }
-.record.recording { background: var(--red); box-shadow: 0 6px 0 var(--red-dark); }
+.record:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--orange-dark); }
+.record.recording {
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--red) 86%, #ffffff) 0%,
+    var(--red) 60%,
+    var(--red-dark) 100%
+  );
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.26),
+    0 6px 0 var(--red-dark),
+    0 10px 18px color-mix(in srgb, var(--red-dark) 26%, transparent);
+}
 .record.recording:active { box-shadow: 0 2px 0 var(--red-dark); }
 .record svg { width: 32px; height: 32px; fill: currentColor; }
 .record-ring {
@@ -1625,19 +1764,19 @@ canvas { width: 100%; display: block; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
-  border: 0;
+  border: 1px solid var(--line);
   border-radius: 999px;
   padding: 5px 11px;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 700;
-  background: var(--surface-2);
+  background: var(--surface);
   color: var(--text);
   cursor: pointer;
 }
-.chip.good { background: color-mix(in srgb, var(--green) 22%, transparent); }
-.chip.ok { background: color-mix(in srgb, var(--gold) 30%, transparent); }
-.chip.bad { background: color-mix(in srgb, var(--red) 24%, transparent); }
-.phoneme-box { background: var(--surface-2); border-radius: 10px; padding: 10px; margin-top: 9px; }
+.chip.good { background: color-mix(in srgb, var(--green) 16%, var(--surface)); border-color: color-mix(in srgb, var(--green) 36%, var(--line)); }
+.chip.ok { background: color-mix(in srgb, var(--gold) 22%, var(--surface)); border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); }
+.chip.bad { background: color-mix(in srgb, var(--red) 16%, var(--surface)); border-color: color-mix(in srgb, var(--red) 36%, var(--line)); }
+.phoneme-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-top: 9px; }
 
 /* Hear one word: a pill with a play glyph, beside the weakest word on the
    score card and under a chip's sounds. Busy goes green like the chat's
@@ -1684,12 +1823,26 @@ label.field, .field { display: block; margin-bottom: 12px; }
 label.field > span { display: block; font-size: 0.78rem; font-weight: 700; color: var(--text-2); margin-bottom: 5px; }
 input[type="text"], input[type="password"], input[type="search"], textarea, select {
   width: 100%;
-  padding: 11px 12px;
-  border-radius: 12px;
-  border: 2px solid var(--line);
+  padding: 11px 13px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
   background: var(--surface);
   color: var(--text);
   font: inherit;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+input[type="text"]:focus, input[type="password"]:focus, input[type="search"]:focus, textarea:focus, select:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 18%, transparent);
+  outline: none;
+}
+input[type="search"] {
+  padding-left: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238d949b' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 12px center;
+  background-size: 16px;
 }
 /* Selects are drawn by us, not by the platform.
 
@@ -1818,17 +1971,38 @@ input[type="checkbox"] { accent-color: var(--accent); }
 /* `display: flex` beats the `hidden` attribute's default `display: none`, which
    would leave an invisible full-screen backdrop swallowing every tap. */
 .sheet[hidden], .toast[hidden] { display: none; }
-.sheet-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.4); }
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(19, 22, 25, 0.45);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
 .sheet-panel {
   position: relative;
   width: 100%;
   max-height: 88dvh;
   overflow-y: auto;
   background: var(--bg);
-  border-radius: 20px 20px 0 0;
-  padding: 14px 16px calc(24px + env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0;
+  padding: 10px 16px calc(24px + env(safe-area-inset-bottom));
   max-width: 640px;
   margin: 0 auto;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.14);
+  animation: sheet-up 0.2s ease-out;
+}
+.sheet-panel::before {
+  content: "";
+  display: block;
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+  margin: 0 auto 10px;
+}
+@keyframes sheet-up {
+  from { transform: translateY(20px); opacity: 0.7; }
+  to { transform: translateY(0); opacity: 1; }
 }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 
@@ -1847,19 +2021,30 @@ input[type="checkbox"] { accent-color: var(--accent); }
   transform: translateX(-50%);
   background: var(--text);
   color: var(--bg);
-  padding: 10px 16px;
+  padding: 10px 18px;
   border-radius: 999px;
   font-size: 0.86rem;
   font-weight: 700;
   z-index: 80;
   max-width: 90vw;
   text-align: center;
+  box-shadow: var(--shadow-md);
 }
 
 .empty { text-align: center; color: var(--text-2); padding: 48px 20px; }
 .empty svg { width: 44px; height: 44px; stroke: currentColor; fill: none; stroke-width: 1.5; opacity: 0.5; margin-bottom: 10px; }
 
-.notice { padding: 9px 12px; background: var(--surface); border: 2px solid var(--line); border-left: 4px solid var(--gold); border-radius: 12px; font-size: 0.85rem; font-weight: 600; color: var(--text-2); }
+.notice {
+  padding: 11px 13px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--gold);
+  border-radius: 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-2);
+  box-shadow: var(--shadow-sm);
+}
 .notice.bad { border-left-color: var(--red); }
 .notice.good { border-left-color: var(--green); }
 
@@ -2003,18 +2188,19 @@ input[type="checkbox"] { accent-color: var(--accent); }
    dark-mode phone previews — and prints — the same colours a light one does.
    The dark-theme inks are built to sit on a dark ground and vanish on white. */
 .print-sheet {
-  --practise-ink: #3d8b02;
-  --phrases-ink: #0d7db4;
-  --add-ink: #a35f00;
-  --purple-ink: #8e4ec6;
-  --amber: #cd9d00;
-  --line: #e5e5e5;
-  --text-2: #777777;
+  --practise-ink: #127450;
+  --phrases-ink: #195eb5;
+  --add-ink: #b84b17;
+  --purple-ink: #623ea3;
+  --amber: #9e6d08;
+  --line: #e3dcd1;
+  --text-2: #5c636a;
   background: #ffffff;
-  border: 2px solid var(--line);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 14px 16px;
   color: #222;
+  box-shadow: var(--shadow-sm);
 }
 /* No header line on the sheet. It said fin·o·lingo, the language and the
    counts above the first deck, and was asked off: the page-head above the
@@ -2072,7 +2258,8 @@ input[type="checkbox"] { accent-color: var(--accent); }
     border-radius: 0;
     padding: 0;
     color: #000;
-    font-family: "Nunito", system-ui, sans-serif;
+    font-family: var(--font-sans);
+    box-shadow: none;
     column-count: 2;
     column-gap: 7mm;
     /* Balanced, and it has to be, now that the sheet is inside a table.
@@ -2211,39 +2398,74 @@ input[type="checkbox"] { accent-color: var(--accent); }
   align-items: center;
   gap: 12px;
   width: 100%;
-  margin: -4px 0 14px;
-  padding: 10px 14px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
   border: 0;
   border-radius: var(--radius);
-  /* Teal, not purple: this strip sits above the eight squares and two of
-     them are purple, so it read as a tile that had wandered up the page.
-     Teal is the one strong colour no tile wears. */
-  background: var(--teal);
+  /* Sea-glass teal sits distinctly above the five tile hues. */
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--teal) 88%, #ffffff) 0%,
+    var(--teal) 58%,
+    color-mix(in srgb, var(--teal) 88%, var(--teal-dark)) 100%
+  );
   color: #fff;
-  box-shadow: 0 4px 0 var(--teal-dark);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 4px 0 var(--teal-dark),
+    0 8px 18px color-mix(in srgb, var(--teal-dark) 22%, transparent);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
-.due-strip:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--teal-dark); }
-.due-mark svg { width: 26px; height: 26px; display: block; }
-.due-main { flex: 1; min-width: 0; display: grid; }
-.due-title { font-weight: 900; font-size: 1.02rem; }
-.due-sub { font-size: 0.8rem; font-weight: 700; opacity: 0.92; }
-.due-go { font-weight: 900; font-size: 0.85rem; white-space: nowrap; }
-/* The day's ten are done: white with a teal stripe, the streak strip's
-   quiet shape, so the filled slab is kept for something still owed. */
+.due-strip:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 1px 0 var(--teal-dark);
+}
+.due-mark {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+.due-mark svg { width: 22px; height: 22px; display: block; }
+.due-main { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.due-title { font-weight: 800; font-size: 1.02rem; letter-spacing: -0.01em; }
+.due-sub { font-size: 0.78rem; font-weight: 600; opacity: 0.92; }
+.due-go {
+  font-weight: 800;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+/* The day's ten are done: calm elevated card with a sea-glass stripe. */
 .due-strip.done {
   padding-left: 12px;
-  border: 2px solid var(--line);
-  border-left: 6px solid var(--teal);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--teal);
   background: var(--surface);
   color: var(--text);
-  box-shadow: none;
+  box-shadow: var(--shadow-sm);
 }
-.due-strip.done:active { box-shadow: none; }
-.due-strip.done .due-mark,
-.due-strip.done .due-go { color: var(--teal-dark); }
+.due-strip.done:active { box-shadow: var(--shadow-sm); }
+.due-strip.done .due-mark {
+  background: color-mix(in srgb, var(--teal) 12%, transparent);
+  border-color: color-mix(in srgb, var(--teal) 20%, transparent);
+  color: var(--teal-ink);
+}
+.due-strip.done .due-go {
+  background: color-mix(in srgb, var(--teal) 12%, transparent);
+  color: var(--teal-ink);
+}
 div.due-strip.done { cursor: default; }
 div.due-strip.done:active { transform: none; }
 .node svg { width: 28px; height: 28px; }
@@ -2258,32 +2480,34 @@ div.due-strip.done:active { transform: none; }
   color: var(--text-2);
   margin: 0 2px 12px;
 }
-.match-clock { font-variant-numeric: tabular-nums; font-weight: 900; color: var(--amber); }
+.match-clock { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--amber); }
 .match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .match-col { display: grid; gap: 10px; align-content: start; }
 .match-card {
   min-height: 64px;
-  padding: 10px 10px;
-  border: 2px solid var(--line);
-  border-bottom-width: 4px;
+  padding: 11px 10px;
+  border: 1.5px solid var(--line);
+  border-bottom-width: 3.5px;
   border-radius: 14px;
   background: var(--surface);
   color: var(--text);
   font: inherit;
   font-weight: 700;
   font-size: 0.92rem;
-  line-height: 1.25;
+  line-height: 1.28;
   text-align: center;
   overflow-wrap: anywhere;
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
-  transition: transform 0.06s, background 0.15s, border-color 0.15s;
+  transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
 }
-.match-card:active { transform: translateY(2px); border-bottom-width: 2px; }
+.match-card:active { transform: translateY(2px); border-bottom-width: 1.5px; }
 .match-card.picked { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 18%, var(--surface)); }
 .match-card.matched {
   border-color: var(--green);
-  background: color-mix(in srgb, var(--green) 16%, var(--surface));
+  background: color-mix(in srgb, var(--green) 14%, var(--surface));
   color: var(--text-3);
+  box-shadow: none;
   cursor: default;
 }
 /* The English half of a pair is done; the half in the language stays a Listen
@@ -2298,33 +2522,44 @@ div.due-strip.done:active { transform: none; }
   25% { transform: translateX(-6px); }
   75% { transform: translateX(6px); }
 }
-/* Read or Listen: a small segmented pill; the pressed one is filled. Its
-   own appearance, so it never leans on Safari's default button. */
-.match-options { display: flex; margin: 0 2px 10px; }
-.match-choice { display: inline-flex; border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
+/* Read or Listen: a warm pill track with a sunlit active thumb. */
+.match-options { display: flex; margin: 0 2px 12px; }
+.match-choice {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+}
 .match-option {
   -webkit-appearance: none;
   appearance: none;
-  border-radius: 0;
+  border-radius: 999px;
   margin: 0;
   border: 0;
-  background: var(--surface);
+  background: transparent;
   color: var(--text-2);
   font: inherit;
   font-weight: 800;
-  font-size: 0.85rem;
-  padding: 7px 14px;
+  font-size: 0.84rem;
+  padding: 6px 15px;
   min-width: 44px;
   cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
 }
-.match-option + .match-option { border-left: 2px solid var(--line); }
-.match-option[aria-pressed="true"] { background: var(--gold); color: #4b4b4b; }
+.match-option + .match-option { border-left: 0; }
+.match-option[aria-pressed="true"] {
+  background: var(--gold);
+  color: #2c2106;
+  box-shadow: var(--shadow-sm);
+}
 .match-option:disabled { opacity: 0.45; cursor: default; }
 /* A card in Listen is a speaker until it is matched. */
 .match-card.match-listen { font-size: 1.5rem; }
 .match-card.match-listen.busy { border-color: var(--gold-dark); }
 .match-result { margin-top: 16px; }
-.match-result h2 { color: var(--green-dark); }
+.match-result h2 { color: var(--practise-ink); }
 
 /* Match was a strip on the home page until v166; it is a square now, beside Build. */
 
@@ -2580,25 +2815,27 @@ div.due-strip.done:active { transform: none; }
   border-bottom: 2px solid var(--line);
 }
 .build-empty { color: var(--text-3); font-weight: 700; }
-.build-said { font-size: 1.3rem; font-weight: 900; color: var(--green-dark); }
+.build-said { font-family: var(--font-serif); font-size: 1.35rem; font-weight: 700; color: var(--practise-ink); }
 .build-card.solved .build-line { border-bottom-color: var(--green); }
-.build-verdict { margin: 0; font-weight: 800; color: var(--green-dark); }
+.build-verdict { margin: 0; font-weight: 800; color: var(--practise-ink); }
 .build-tray { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .build-tile {
   padding: 9px 13px;
-  border: 2px solid var(--line);
-  border-bottom-width: 4px;
+  border: 1.5px solid var(--line);
+  border-bottom-width: 3.5px;
   border-radius: 12px;
   background: var(--surface);
   color: var(--text);
   font: inherit;
   font-weight: 800;
-  font-size: 1rem;
+  font-size: 0.96rem;
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
-.build-tile:active { transform: translateY(2px); border-bottom-width: 2px; }
+.build-tile:active { transform: translateY(2px); border-bottom-width: 1.5px; }
 .build-line .build-tile { border-color: var(--purple); } /* not pink: pink is a feminine noun here */
 .build-tile.build-gap { visibility: hidden; }
 .build-tile.miss { animation: match-shake 0.4s; }
@@ -2608,7 +2845,7 @@ div.due-strip.done:active { transform: none; }
    couldn't see it — and each with a glyph, so colour is never the only
    signal. */
 .build-line .build-tile.mark-ok { background: var(--green); border-color: var(--green-dark); color: #fff; }
-.build-line .build-tile.mark-place { background: var(--gold); border-color: var(--gold-dark); color: #4b4b4b; }
+.build-line .build-tile.mark-place { background: var(--gold); border-color: var(--gold-dark); color: #2c2106; }
 .build-line .build-tile.mark-out { background: var(--red); border-color: var(--red-dark); color: #fff; text-decoration: line-through; }
 .build-tile.mark-ok::after { content: " ✓"; }
 .build-tile.mark-place::after { content: " ↔"; }
@@ -2617,8 +2854,8 @@ div.due-strip.done:active { transform: none; }
   margin: 0;
   padding: 10px 12px;
   border-radius: 12px;
-  border-left: 5px solid var(--orange);
-  background: color-mix(in srgb, var(--orange) 12%, var(--surface));
+  border-left: 4px solid var(--orange);
+  background: color-mix(in srgb, var(--orange) 11%, var(--surface));
   font-weight: 700;
   line-height: 1.35;
 }
@@ -2629,30 +2866,40 @@ div.due-strip.done:active { transform: none; }
 /* ------------------------------------------------------------ Now say it */
 
 /* One panel, two places (v176): under a built line in Build (v167) and in
-   the drill's card under the sentence (v169, which replaced the dock at the
-   foot, v148–v150). `sayRow` in core.js writes the row for both.
-   Listen is the thing to press: filled, the model's green (v173). Yours
-   matches it in size, filled in your blue, faded until there is a take
-   (v175) — the colour of the waveform each one plays. */
+   the drill's card under the sentence (v169). `sayRow` in core.js writes the
+   row for both: emerald Listen, terracotta hero mic, cobalt Yours. */
 .say-box {
   display: grid;
   gap: 8px;
   padding: 12px;
-  border: 2px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-radius: 16px;
   background: var(--surface-2);
 }
-.say-panel { margin-top: 14px; }
-.say-label { font-size: 0.75rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-2); }
-.say-row { display: flex; align-items: center; justify-content: center; gap: 12px; }
-.say-row .say-listen, .say-row .say-yours { flex: 1; min-height: 54px; font-size: 1rem; padding-left: 8px; padding-right: 8px; }
+.say-panel { margin-top: 12px; }
+.say-label { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-2); }
+.say-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.say-row .say-listen, .say-row .say-yours { flex: 1; min-height: 52px; font-size: 0.94rem; padding-left: 8px; padding-right: 8px; }
 .say-btn-main { display: inline-flex; align-items: center; gap: 7px; }
 .say-row .btn svg, #compare-details .btn svg { width: 14px; height: 14px; fill: currentColor; }
 .say-row .say-yours[disabled] { opacity: 0.35; }
-.say-record { width: 60px; height: 60px; flex: none; box-shadow: 0 4px 0 var(--green-dark); }
-.say-record:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--green-dark); }
-.say-record.recording { box-shadow: 0 4px 0 var(--red-dark); }
-.say-record svg { width: 26px; height: 26px; }
+.say-record {
+  width: 58px;
+  height: 58px;
+  flex: none;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.26),
+    0 4px 0 var(--orange-dark),
+    0 8px 14px color-mix(in srgb, var(--orange-dark) 24%, transparent);
+}
+.say-record:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--orange-dark); }
+.say-record.recording {
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.26),
+    0 4px 0 var(--red-dark),
+    0 8px 14px color-mix(in srgb, var(--red-dark) 26%, transparent);
+}
+.say-record svg { width: 25px; height: 25px; }
 .say-record:disabled { opacity: 0.45; cursor: default; }
 .say-record .record-ring { pointer-events: none; }
 .say-note { margin: 0; text-align: center; }
@@ -2678,12 +2925,19 @@ div.due-strip.done:active { transform: none; }
 .say-panel .word-say { margin: 0; }
 .say-more { display: flex; justify-content: center; gap: 22px; }
 .say-scoring { margin: 0; text-align: center; }
-/* Next under the panel; Back (v178) beside it from the second card, a
-   plain button and narrower, so Next is still the one to press. */
-.say-next-row { display: flex; gap: 10px; margin-top: 14px; }
-.say-next-row .say-next { flex: 1; }
+/* Next under the panel wears deep ink so it stays distinct from emerald
+   Listen and terracotta Record; Back sits beside it from the second card. */
+.say-next-row { display: flex; gap: 10px; margin-top: 12px; }
+.say-next-row .say-next {
+  flex: 1;
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--text) 60%, #000);
+}
+.say-next-row .say-next:active { box-shadow: none; }
 .say-next-row .drill-back { flex: none; padding-left: 14px; padding-right: 14px; }
-.say-next-row ~ .focus-note { margin-top: 18px; }
+.say-next-row ~ .focus-note { margin-top: 14px; }
 
 /* Settings → Say it as (v160) */
 .sayas-list { list-style: none; margin: 0 0 10px; padding: 0; }

@@ -297,6 +297,9 @@ missing, `npx playwright@1.49.1 install chromium`.
   to send it; deleting a deck in one write, and nothing on a refused one.
 - `backup-tag.js`: a backup names its app; a sister app's is refused.
 - `take-order.js`: an older take finishing late leaves the newer on screen.
+- `ui-refresh.js`: v186 Warm Mediterranean & Tactile refresh — vendored fonts
+  loaded, distinct light/dark surfaces, no horizontal overflow, `START`
+  callout clears the unit banner, nested decks step down visually.
 - `lib.js` has the helpers: `open()` (a fresh phone-sized page, service worker
   blocked, settings seeded), `stubWorker()` (answer the card assistant),
   `fakeAzure` (a stand-in Speech SDK; `__sdk.once` steers scoring), `toneWav()`, `tally()`.
@@ -359,7 +362,8 @@ state below changed, update this one.
 
 ## State
 
-- **v185 / `xerra-v185`** — `js/version.js` first, `sw.js` second.
+- **v186 / `xerra-v186`** — `js/version.js` first, `sw.js` second.
+  (`VENDOR_CACHE`: `xerra-vendor-v2`.)
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
   flame in the header, search, and the gear to Settings.
@@ -518,6 +522,11 @@ state below changed, update this one.
 - v185: a take that finishes after a newer take has started is filed and
   scored but never replaces the newer one on screen (`takeSeq` in
   `drill.js`). `notes/reviews/README.md`.
+- v186: Warm Mediterranean & Tactile UI refresh — warm paper/charcoal
+  canvas, sunlit palette, Plus Jakarta Sans + Fraunces vendored fonts,
+  distinct Listen/Record/Yours/Next drill studio, elevated nested child
+  decks, cleared `START` callout, single-row drill topbar, and porting notes
+  for `deb-o-lingo` and `mum-o-lingo`. `notes/project.md`.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.

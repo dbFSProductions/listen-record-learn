@@ -36,10 +36,10 @@ const TYPE = {
 const INK = {
   translation: "#111111",
   note: "#222222",
-  label: "#0d7db4", // Listen for — the link blue it wears in the app
+  label: "#195EB5", // Listen for — the link blue it wears in the app
   count: "#444444",
   rule: "#cccccc",
-  gender: { m: "#1cb0f6", f: "#ff70b8" },
+  gender: { m: "#2474D6", f: "#E05A94" },
 };
 const DECK_GAP = 3; // between decks, mm
 const HEADING_PAD = 1; // under the heading, above its rule
