@@ -20,7 +20,7 @@ const { ok, done } = tally("restore-and-pages");
     const file = JSON.parse(await library.exportJSON());
     const tagged = structuredClone(file);
     // A backup from before the alphabet and Quant, and before `seeded` and `past`.
-    const before = { ...structuredClone(file), app: undefined, format: undefined, seeded: undefined, past: undefined };
+    const before = { ...structuredClone(file), exportedAt: "2026-11-26T12:00:00.000Z", app: undefined, format: undefined, seeded: undefined, past: undefined };
     before.phrases = before.phrases.filter((p) => !isNew(p));
     await library.importJSON(library.parseBackup(JSON.stringify(before)));
     const restored = { total: library.phrases.length, alphabet: library.phrases.filter(isNew).length, deleted: has(deleted.text) };
@@ -35,6 +35,45 @@ const { ok, done } = tally("restore-and-pages");
   ok(old.restored.total === old.total, `and nothing else is added or lost (${old.restored.total} of ${old.total})`);
   ok(!old.restored.deleted, "a card deleted before the backup stays deleted");
   ok(old.second.total === old.total && old.second.later && !old.second.deleted, `a backup with its own list restores exactly (${JSON.stringify(old.second)})`);
+
+  // --- The same onto a new phone, which has every built-in card: the deleted
+  // ones and the original of a reworded one don't come back (Claude review of
+  // #181), and a deck deleted whole doesn't either.
+  const fresh = await page.evaluate(async () => {
+    const { library } = await import("/js/store.js");
+    const file = JSON.parse(await library.exportJSON());
+    const isNew = (p) => /alfabet|^Quant/.test(p.deck);
+    const deck = file.phrases.find((p) => /^Nadal/.test(p.deck)).deck;
+    const gone = file.phrases.filter((p) => !isNew(p)).filter((p, i) => i < 40 || p.deck === deck).map((p) => p.text);
+    const phrases = file.phrases.filter((p) => !isNew(p) && !gone.includes(p.text));
+    const reworded = phrases[0].text;
+    phrases[0].text = "Dit a la meva manera.";
+    localStorage.clear();
+    sessionStorage.setItem("restore", JSON.stringify({ exportedAt: "2026-11-26T12:00:00.000Z", phrases, attempts: file.attempts }));
+    return { gone, reworded, kept: phrases.length };
+  });
+  await page.reload();
+  await page.waitForSelector(".tile");
+  const anew = await page.evaluate(async ({ gone, reworded }) => {
+    const { library } = await import("/js/store.js");
+    const all = library.phrases.length;
+    const file = sessionStorage.getItem("restore");
+    const read = () => ({
+      total: library.phrases.length,
+      back: library.phrases.filter((p) => gone.includes(p.text)).length,
+      original: library.phrases.some((p) => p.text === reworded),
+      newer: library.phrases.filter((p) => /alfabet|^Quant/.test(p.deck)).length,
+    });
+    await library.importJSON(file);
+    const dated = read();
+    const undatedFile = JSON.parse(file);
+    delete undatedFile.exportedAt;
+    await library.importJSON(JSON.stringify(undatedFile));
+    return { all, dated, undated: read() };
+  }, fresh);
+  ok(anew.all > 590 && anew.dated.back === 0 && !anew.dated.original, `an old backup on a new phone doesn't bring back ${fresh.gone.length} deleted cards, or the original of a reworded one (${JSON.stringify(anew)})`);
+  ok(anew.dated.newer > 30 && anew.dated.total === fresh.kept + anew.dated.newer, "and does keep the decks newer than it");
+  ok(anew.undated.total === fresh.kept, "one with no date restores exactly what it holds");
 
   // --- Older goes ride in the backup.
   const past = await page.evaluate(async () => {

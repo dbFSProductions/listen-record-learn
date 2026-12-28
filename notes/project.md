@@ -322,9 +322,13 @@ closing the app part way leaves none behind.
 **Backups are format 2**: they carry `past` and `seeded`. An older app would
 drop `past` and the levels with it, so it must refuse the file. Format 1 and
 untagged files are still read. `seeded` is what lets a restore bring back the
-decks that shipped after the backup; for a backup without it, a card on the
-phone now and not in the file is taken to be newer, and one on neither to have
-been deleted.
+decks that shipped after the backup; for a backup without it, its date
+is held against when each deck shipped (`DECK_ARRIVED` in `store.js`): a card
+from a later deck is newer, any other card missing from the file was deleted.
+The first version asked the phone instead (on it now and not in the file means
+newer), which on a new phone, holding every built-in card, brought back all the
+deleted ones (Claude review of #181). One gap: a deck that had shipped but not
+yet reached the phone when it was backed up counts as deleted.
 
 **Pages of a pasted book are not counted in the sixty messages.** Past the
 newest thirty, a page's reading moves to the gloss store under `page:<id>` at

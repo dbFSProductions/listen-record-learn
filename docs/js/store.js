@@ -174,6 +174,38 @@ const SEED_RETIRED = new Set([
   "Hoy he visto a tu hermano.",
 ]);
 
+/* When each deck (or family of them) reached the phone, for restoring a backup
+   from before v187, which doesn't say what it had been offered. A deck that
+   came after the backup was made is missing from it because it is newer;
+   anything else missing was deleted. Finished: later backups carry the list
+   themselves (`seeded`), so a deck added after v187 does not go here, and one
+   not here is newer than any backup that needs this. */
+const DECK_ARRIVED = Object.fromEntries(
+  Object.entries({
+    "2026-08-13T19:43:53Z": ["Sounds", "Cafès i sortir", "Feina", "Castells"],
+    "2026-08-22T08:23:50Z": ["Salutacions", "Tapes", "El mercat"],
+    "2026-08-31T19:27:12Z": ["Pasado"],
+    "2026-09-01T06:31:52Z": ["Passat"],
+    "2026-09-04T21:45:43Z": [
+      "Paraules · A taula", "Paraules · Al carrer", "Paraules · Cada dia", "Paraules · Preguntes", "Paraules · El rellotge",
+      "Paraules · Fora de casa",
+    ],
+    "2026-09-07T06:12:14Z": ["Futur", "Condicional", "Subjuntiu", "Futuro", "Subjuntivo"],
+    "2026-09-07T20:29:35Z": ["Pronoms", "Intercanvi"],
+    "2026-11-21T10:41:44Z": ["Nadal"],
+    "2026-11-26T07:22:06Z": [
+      "Paraules · Els dies", "Paraules · Els mesos", "Paraules · Números 1–10", "Paraules · Números 11–20",
+      "Paraules · Números 30–1000",
+    ],
+    "2026-11-27T08:12:46Z": ["Quant"],
+    "2026-12-08T14:38:42Z": ["Paraules · L'alfabet"],
+  }).flatMap(([date, decks]) => decks.map((deck) => [deck, new Date(date).getTime()]))
+);
+
+/** Whether a seed card came after a backup made at `when` (NaN: can't tell, so no). */
+const arrivedAfter = (seed, when) =>
+  !Number.isNaN(when) && (DECK_ARRIVED[seed.deck] ?? DECK_ARRIVED[seed.deck.split(" · ")[0]] ?? Infinity) > when;
+
 /* A focusNote that was wrong, and the note it was.
 
    Reported from the phone as "some of the listen for bits are wrong", with a
@@ -2419,12 +2451,14 @@ export const library = {
     /* The decks that came with the app after the backup was made. The phone
        has them down as already offered, so a restore used to take them away
        for good (v187). The backup's own list says what it had been offered. A
-       backup from before it carried the list can't tell a card that is newer
-       from one deleted, so the phone decides: a card on it now and not in the
-       file is offered again; one on neither was deleted, and stays so. */
+       backup from before it carried the list is judged by its date: a card on
+       the phone now, whose deck came after the backup was made, is newer. Any
+       other card not in the file was deleted, and stays so, on a new phone as
+       on the old one. */
+    const made = new Date(parsed.exportedAt ?? NaN).getTime();
     const offered = Array.isArray(parsed.seeded)
       ? parsed.seeded.filter((text) => typeof text === "string")
-      : readJSON(KEYS.seeded, []).filter((text) => !mine.has(text));
+      : SEED_PHRASES.filter((seed) => !(mine.has(seed.text) && arrivedAfter(seed, made))).map((seed) => seed.text);
     writeJSON(KEYS.seeded, [...new Set([...offered, ...this.phrases.map((phrase) => phrase.text)])]);
     this.installNewSeedContent();
   },
