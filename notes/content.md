@@ -212,7 +212,7 @@ els Pastorets). An everyday deck, last in `catalanStarterDecks`.
 - The ten conversation cards are also queued to open Review. See *Queued
   first* in `notes/drill.md`.
 
-v188: two seed cards may share a text if they are in different decks
+v189: two seed cards may share a text if they are in different decks
 (*Estrenyeu!* and *Aguanteu!* are in Castells · Segon and Castells · Ordres).
 `xerra.seeded` holds plain texts, so the second copy never reached a phone
 that had the first. The second is now remembered as `deck|text`; always go

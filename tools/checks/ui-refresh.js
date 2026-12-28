@@ -93,5 +93,127 @@ const { ok, done } = tally("ui-refresh");
   await page.waitForSelector("#s-voice");
   await noOverflow("settings");
 
+  // Festive seasonal overlay: pin browser clock so checks never fail after Jan 11.
+  const baseUrl = page.url().split("#")[0].split("?")[0];
+  await page.clock.install({ time: new Date("2026-12-28T12:00:00") });
+  await page.goto(baseUrl);
+  await page.waitForSelector(".tile");
+  const festiveState = await page.evaluate(() => ({
+    active: document.documentElement.classList.contains("festive"),
+    ribbon: Boolean(document.querySelector(".festive-ribbon")),
+    title: document.querySelector(".festive-title")?.textContent?.trim(),
+    wordmark: document.querySelector(".wordmark")?.textContent?.trim(),
+  }));
+  ok(festiveState.wordmark === "fin·o·lingo", `wordmark intact (${festiveState.wordmark})`);
+  ok(festiveState.active && festiveState.ribbon && festiveState.title === "Bones Festes!", `festive active on Dec 28 (${festiveState.title})`);
+  await noOverflow("festive home");
+
+  // Confirm festive :active press-lip rules override the 4px resting lip down to 1px.
+  const pressRules = await page.evaluate(() => {
+    const cssText = [...document.styleSheets]
+      .flatMap((s) => { try { return [...s.cssRules]; } catch { return []; } })
+      .map((r) => r.cssText || "");
+    const hasOnePxLip = (sel) =>
+      cssText.some((t) => t.startsWith(sel) && /\b0(?:px)?\s+1px\s+0(?:px)?\b/.test(t));
+    return {
+      tileActive: hasOnePxLip("html.festive .tile:active"),
+      dueActive: hasOnePxLip("html.festive .due-strip:not(.done):active"),
+    };
+  });
+  ok(pressRules.tileActive && pressRules.dueActive, `festive :active press lip shrinks to 1px (${JSON.stringify(pressRules)})`);
+
+  // Dec 14 -> Dec 15 midnight and Jan 11 -> Jan 12 midnight with the app left open.
+  await page.clock.setFixedTime(new Date("2027-01-11T23:55:00"));
+  await page.goto(baseUrl);
+  await page.waitForSelector(".festive-ribbon");
+  const jan11 = await page.evaluate(() => ({
+    active: document.documentElement.classList.contains("festive"),
+    title: document.querySelector(".festive-title")?.textContent?.trim(),
+  }));
+  ok(jan11.active && jan11.title === "Bon Any Nou!", `festive active on Jan 11 (${jan11.title})`);
+
+  // Leave the app open past midnight to Jan 12, then navigate home without reloading.
+  await page.click("#open-settings");
+  await page.waitForSelector("#s-voice");
+  await page.clock.setFixedTime(new Date("2027-01-12T00:05:00"));
+  await page.click("[data-go-home]");
+  await page.waitForSelector(".tile");
+  const jan12SameSession = await page.evaluate(() => ({
+    active: document.documentElement.classList.contains("festive"),
+    ribbon: Boolean(document.querySelector(".festive-ribbon")),
+  }));
+  ok(!jan12SameSession.active && !jan12SameSession.ribbon, "app left open past midnight Jan 11 -> Jan 12 drops both theme and ribbon");
+
+  // Fresh load on Jan 12 stays cleanly on Warm Mediterranean base.
+  await page.goto(baseUrl);
+  await page.waitForSelector(".tile");
+  const jan12Fresh = await page.evaluate(() => ({
+    active: document.documentElement.classList.contains("festive"),
+    ribbon: Boolean(document.querySelector(".festive-ribbon")),
+  }));
+  ok(!jan12Fresh.active && !jan12Fresh.ribbon, "fresh load on Jan 12 reverts cleanly to Warm Mediterranean base");
+
+  // Query overrides still work in either direction.
+  await page.clock.setFixedTime(new Date("2026-12-28T12:00:00"));
+  await page.goto(`${baseUrl}?festive=kings`);
+  await page.waitForSelector(".festive-ribbon");
+  const kingsTitle = await page.$eval(".festive-title", (el) => el.textContent.trim());
+  ok(kingsTitle === "Bons Reis!", `kings override shows Bons Reis! (${kingsTitle})`);
+  await noOverflow("festive kings home");
+
+  await page.goto(`${baseUrl}?festive=0`);
+  await page.waitForSelector(".tile");
+  const offState = await page.evaluate(() => ({
+    active: document.documentElement.classList.contains("festive"),
+    ribbon: Boolean(document.querySelector(".festive-ribbon")),
+  }));
+  ok(!offState.active && !offState.ribbon, "festive=0 reverts cleanly to Warm Mediterranean base");
+
+  // Dark mode readability for story quiz, quiet-mode misses, and red ink tokens.
+  await page.emulateMedia({ colorScheme: "dark" });
+  const ink = await page.evaluate(() => {
+    const s = getComputedStyle(document.documentElement);
+    const parse = (hex) => {
+      const m = hex.trim().match(/^#([0-9a-f]{6})$/i);
+      if (!m) return null;
+      return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
+    };
+    const lum = (rgb) => {
+      const c = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    const ratio = (a, b) => {
+      const la = lum(a), lb = lum(b);
+      return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    };
+    const surface = parse(s.getPropertyValue("--surface"));
+    const practiseInk = parse(s.getPropertyValue("--practise-ink"));
+    const redInk = parse(s.getPropertyValue("--red-ink"));
+    return {
+      practiseRatio: surface && practiseInk ? ratio(practiseInk, surface) : 0,
+      redRatio: surface && redInk ? ratio(redInk, surface) : 0,
+      redInk: s.getPropertyValue("--red-ink").trim(),
+    };
+  });
+  ok(ink.practiseRatio >= 4.5, `dark --practise-ink contrast >= 4.5 (${ink.practiseRatio.toFixed(2)}:1)`);
+  ok(ink.redRatio >= 4.5, `dark --red-ink contrast >= 4.5 (${ink.redRatio.toFixed(2)}:1, ${ink.redInk})`);
+
+  // Chat mic recording rules: orange lip at rest (no leftover green-dark), stop square + halo while recording.
+  const cssCheck = await page.evaluate(() => {
+    const rules = [...document.styleSheets]
+      .flatMap((s) => { try { return [...s.cssRules]; } catch { return []; } })
+      .map((r) => r.cssText || "");
+    return {
+      practiceOrange: rules.some((t) => t.startsWith(".xat-practice-record {") && t.includes("var(--orange-dark)") && !t.includes("var(--green-dark)")),
+      stopSquare: rules.some((t) => t.includes(".xat-record.recording::after") && t.includes(".xat-practice-record.recording::after")),
+      haloRing: rules.some((t) => t.includes(".xat-record.recording::before") && t.includes(".xat-practice-record.recording::before")),
+      storyRight: rules.some((t) => t.startsWith(".story-opt.is-right") && t.includes("var(--practise-ink)")),
+      storyWrong: rules.some((t) => t.startsWith(".story-opt.is-wrong") && t.includes("var(--red-ink)")),
+      typedMiss: rules.some((t) => t.startsWith(".typed-word.miss") && t.includes("var(--red-ink)")),
+    };
+  });
+  ok(cssCheck.storyRight && cssCheck.storyWrong && cssCheck.typedMiss, `story & quiet rules use readable inks (${JSON.stringify(cssCheck)})`);
+  ok(cssCheck.practiceOrange && cssCheck.stopSquare && cssCheck.haloRing, `chat mic orange lip, stop square and halo (${JSON.stringify(cssCheck)})`);
+
   await done(browser, errors);
 })().catch((error) => { console.log("ui-refresh: crashed —", error.message.split("\n").slice(0, 3).join(" ")); process.exit(1); });

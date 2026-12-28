@@ -1,4 +1,4 @@
-// v188: the drill bugs from the December 2026 review (5 to 8), and the silent
+// v189: the drill bugs from the December 2026 review (5 to 8), and the silent
 // go in Review. Each block says what you would do on the phone.
 const { open, stubWorker, fakeAzure, tally } = require("./lib.js");
 const { ok, done } = tally("drill-fixes");

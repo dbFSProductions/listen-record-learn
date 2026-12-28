@@ -297,7 +297,7 @@ missing, `npx playwright@1.49.1 install chromium`.
   to send it; deleting a deck in one write, and nothing on a refused one.
 - `backup-tag.js`: a backup names its app; a sister app's is refused.
 - `take-order.js`: an older take finishing late leaves the newer on screen.
-- `drill-fixes.js`, `small-fixes.js`: v188's fixes from the December 2026
+- `drill-fixes.js`, `small-fixes.js`: v189's fixes from the December 2026
   review — the Record button mid-take, quiet typing, Back in Review, silent
   goes; sound and answers after leaving a page, the chat's two mics, feeds by
   language, EPUB fonts, two-tap deletes, the twice-listed Castells cards.
@@ -366,7 +366,7 @@ state below changed, update this one.
 
 ## State
 
-- **v188 / `xerra-v188`** — `js/version.js` first, `sw.js` second.
+- **v189 / `xerra-v189`** — `js/version.js` first, `sw.js` second.
   (`VENDOR_CACHE`: `xerra-vendor-v2`.)
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
@@ -531,7 +531,7 @@ state below changed, update this one.
   distinct Listen/Record/Yours/Next drill studio, elevated nested child
   decks, cleared `START` callout, single-row drill topbar, and porting notes
   for `deb-o-lingo` and `mum-o-lingo`. `notes/project.md`.
-- v188: the drill and smaller bugs from the December 2026 review of v185.
+- v189: the drill and smaller bugs from the December 2026 review of v185.
   The Record button is painted from the recorder; audio that arrives after you
   leave a page is dropped (`soundTicket`); a message's answer is not.
   `notes/drill.md`, `notes/voices.md`.

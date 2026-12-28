@@ -818,3 +818,74 @@ export function normaliseSentence(value, language = settings.language) {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+// ------------------------------------------------------------------ festive
+
+/* Auto-expiring seasonal overlay for Christmas, New Year and Three Kings
+   (Dec 15 – Jan 11 local time). Reverts cleanly to the Warm Mediterranean base
+   on Jan 12 with no teardown needed. Query override: ?festive=0 | 1 | xmas |
+   newyear | kings. */
+const FESTIVE_SUB = "Nadal · Any Nou · Reis";
+
+const FESTIVE_EMBLEM_SVG = `<svg class="festive-emblem" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M12 1.4l1.1 2.7 2.8.5-2.1 1.9.6 2.8-2.4-1.5-2.4 1.5.6-2.8L8.1 4.6l2.8-.5z" fill="#eab028" stroke="#c9880e" stroke-width="0.6" stroke-linejoin="round"/>
+  <path d="M4.5 19.2l-.9-7.4 4.2 3.1L12 10.6l4.2 4.3 4.2-3.1-.9 7.4a1.2 1.2 0 0 1-1.2 1H5.7a1.2 1.2 0 0 1-1.2-1z" fill="#eab028" stroke="#c9880e" stroke-width="0.9" stroke-linejoin="round"/>
+  <circle cx="8" cy="17.2" r="1.2" fill="#c93b3b"/>
+  <circle cx="12" cy="16.9" r="1.35" fill="#177f59"/>
+  <circle cx="16" cy="17.2" r="1.2" fill="#2474d6"/>
+</svg>`;
+
+export function festiveSeason(now = new Date()) {
+  const override = new URLSearchParams(location.search).get("festive")?.toLowerCase();
+  if (override === "0" || override === "off" || override === "false") return null;
+
+  const month = now.getMonth();
+  const day = now.getDate();
+  const inWindow = (month === 11 && day >= 15) || (month === 0 && day <= 11);
+
+  let phase = null;
+  if (override === "xmas" || override === "newyear" || override === "kings") {
+    phase = override;
+  } else if (override === "1" || override === "on" || override === "true" || inWindow) {
+    if (month === 11 && day <= 30) phase = "xmas";
+    else if ((month === 11 && day === 31) || (month === 0 && day === 1)) phase = "newyear";
+    else if (month === 0 && day <= 11) phase = "kings";
+    else phase = "xmas";
+  }
+  if (!phase) return null;
+
+  if (phase === "newyear") {
+    return { phase, title: "Feliç Any Nou!", sub: FESTIVE_SUB, salutation: "Feliç Any Nou" };
+  }
+  if (phase === "kings") {
+    const afterKings = !override && month === 0 && day >= 7;
+    return {
+      phase,
+      title: afterKings ? "Bon Any Nou!" : "Bons Reis!",
+      sub: FESTIVE_SUB,
+      salutation: afterKings ? "Bon Any Nou" : "Bons Reis",
+    };
+  }
+  return { phase, title: "Bones Festes!", sub: FESTIVE_SUB, salutation: "Bones Festes" };
+}
+
+export function applyFestiveTheme(now = new Date()) {
+  const festive = festiveSeason(now);
+  document.documentElement.classList.toggle("festive", Boolean(festive));
+  if (festive) document.documentElement.dataset.festive = festive.phase;
+  else delete document.documentElement.dataset.festive;
+  return festive;
+}
+
+export function festiveRibbonHTML(now = new Date()) {
+  const festive = festiveSeason(now);
+  if (!festive) return "";
+  return `
+    <div class="festive-ribbon" role="note" aria-label="${esc(festive.title)} ${esc(festive.sub)}">
+      ${FESTIVE_EMBLEM_SVG}
+      <span class="festive-title">${esc(festive.title)}</span>
+      <span class="festive-sparkle" aria-hidden="true">✦</span>
+      <span class="festive-sub">${esc(festive.sub)}</span>
+    </div>`;
+}
+

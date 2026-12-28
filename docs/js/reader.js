@@ -473,7 +473,7 @@ export function renderReader() {
      text; an item you have opened before reopens without a second call. */
   async function readItem(source, item, button) {
     if (!item) return;
-    // In its own language: one read on the Spanish side before v188 was explained as Spanish.
+    // In its own language: one read on the Spanish side before v189 was explained as Spanish.
     const already = messages.forLanguage(source.language).find((m) => m.source?.link && m.source.link === item.link);
     if (already) {
       state.message = already.id;

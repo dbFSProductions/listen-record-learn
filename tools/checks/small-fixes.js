@@ -1,4 +1,4 @@
-// v188: the "Smaller bugs" of the December 2026 review.
+// v189: the "Smaller bugs" of the December 2026 review.
 const { open, stubWorker, fakeAzure, tally } = require("./lib.js");
 const { ok, done } = tally("small-fixes");
 

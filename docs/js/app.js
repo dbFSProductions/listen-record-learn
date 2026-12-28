@@ -3,7 +3,7 @@
 import {
   library, settings, aboutMe, aiLog, progress, messages, chats, feeds, books, stories, streak, matchTally, sentenceTally, storageHealth,
 } from "./store.js";
-import { autosizeAll, state, stopEverything, toast, toggleFold, view } from "./core.js";
+import { applyFestiveTheme, autosizeAll, state, stopEverything, toast, toggleFold, view } from "./core.js";
 import { renderAbout } from "./about.js";
 import { renderAdd, renderAddWord } from "./add.js";
 import { renderBook, renderImportedBook } from "./books.js";
@@ -88,6 +88,7 @@ view.addEventListener("click", (event) => {
 });
 
 export function render() {
+  applyFestiveTheme();
   window.scrollTo(0, 0);
   /* The page wears the colour of the tile you came through, so Grammar's
      banner is the gold square you tapped. Not while drilling: the drill has
@@ -162,6 +163,7 @@ streak.load();
 matchTally.load();
 sentenceTally.load();
 state.showTranslation = settings.showTranslationUpFront;
+applyFestiveTheme();
 render();
 
 // Voice list on Safari populates asynchronously.

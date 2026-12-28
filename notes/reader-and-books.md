@@ -627,7 +627,7 @@ so Back and Done return to the page you were reading. A book page can also
 keep every word it looked up that recurs, in one tap. Checked for messages
 and the chat (`coaching-and-kept.js`); the book flows were not run.
 
-v188: each entry in `READER_SOURCES` has a `language`, and only the current
+v189: each entry in `READER_SOURCES` has a `language`, and only the current
 one's are offered. All five are Catalan; on the Spanish side they were being
 explained and saved as Spanish. Anything already saved that way stays where it
 is, and opening the item on the Catalan side reads it afresh. A heading with

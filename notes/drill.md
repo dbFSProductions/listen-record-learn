@@ -929,7 +929,7 @@ fix that broke Review. What shipped, after fixing:
   from `scoring.score()` — which includes a thrown network or SDK-load error —
   so a Review said on the metro with a key filed ten "failed" goes:
   *Review done for today* on the strip, all ten still due, and the same ten
-  dealt again. `scoring.lastNoMatch` (since v188 `scoring.heardNothing(blob)`) is the one signal; every other failure
+  dealt again. `scoring.lastNoMatch` (since v189 `scoring.heardNothing(blob)`) is the one signal; every other failure
   is filed "Not scored", as offline always was, and counts as spoken
   (unchanged from the rule earlier in this file).
 - **The next card's audio is made while you look at this one**
@@ -1110,7 +1110,7 @@ were to show short clitics without counting them toward the dial, or to
 hide them. The answer was to leave them scored like any word. See
 `notes/audio.md`, *And then the card said `Em` on a hundred*.
 
-v188: four drill bugs from the December 2026 review of v185, and one from
+v189: four drill bugs from the December 2026 review of v185, and one from
 Antigravity's.
 
 - **The Record button is painted from the recorder**, not from whichever tap
