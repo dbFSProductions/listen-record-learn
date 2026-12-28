@@ -11,7 +11,7 @@ import { GOOD, esc, homeLink, pageHead, player, scoreColour, toast, view, openSh
 import { render } from "./app.js";
 import { deckManagerPanel, wireDeckManager } from "./deck-manager.js";
 import { firstLine } from "./message.js";
-import { VOICE_TEST_LINE, voiceNameOf, voiceOption } from "./voices.js";
+import { VOICE_TEST_LINE, soundTicket, voiceNameOf, voiceOption } from "./voices.js";
 
 /* What the assistant's calls have actually cost, on this device, lately.
 
@@ -142,6 +142,7 @@ async function sayAsHear(text, { raw = false } = {}) {
      Otherwise the word goes through modelAudio like any card, so what plays
      is exactly what a card with that word in it will now get. */
   const phrase = { text, language: settings.language, voice: settings.azureVoice };
+  const wanted = soundTicket();
   const blob = await speech.modelAudio(raw ? { ...phrase } : phrase, raw ? { ...settings, sayAs: {} } : settings);
   if (!blob) {
     box.innerHTML = `<div class="notice">${esc(speech.lastError ?? "No voice to try it with — it needs the Azure key, or the card assistant for an ElevenLabs voice.")}</div>`;
@@ -149,6 +150,7 @@ async function sayAsHear(text, { raw = false } = {}) {
   }
   const by = `<p class="small muted">Said by ${esc(voiceNameOf(settings.azureVoice))}.</p>`;
   box.innerHTML = by;
+  if (!wanted()) return;
   try {
     await player.play(blob);
   } catch {
@@ -576,7 +578,9 @@ export function renderSettings() {
     // A sentence rather than a word: an accent shows in a phrase and hides in
     // "hola". This one has the schwa, the silent final r and a voiced j in it.
     const line = VOICE_TEST_LINE[settings.language] ?? "Hola, què tal?";
+    const wanted = soundTicket();
     const blob = await speech.modelAudio({ text: line, language: settings.language, voice }, settings);
+    if (!wanted()) return;
     if (!blob) {
       box.innerHTML = `<div class="notice bad">${esc(speech.lastError ?? "That voice said nothing.")}</div>`;
       return;

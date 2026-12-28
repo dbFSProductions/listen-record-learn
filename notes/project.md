@@ -293,7 +293,7 @@ removed; `pdf-fonts.js` still embeds Nunito for PDF export.
   5. Update the header logo `img` dimensions if resized (`44×44` here).
 
 
-## v187 — the history has a limit, and backups keep newer decks
+## v190 — the history has a limit, and backups keep newer decks
 
 From the review of 28 December 2026 (*"We should be able to purge old attempts,
 there's no point keeping recordings beyond 5 old"*).

@@ -130,7 +130,7 @@ The counter now decides only whether a new take may be put up; a score goes
 to whichever take is on screen (`state.attempt.id`). `take-order.js` holds A's
 score back and cancels B: on the first version the screen stayed pending.
 
-## v187 — saved data, from the 28 December 2026 review and `2026-12-v185-antigravity.md`
+## v190 — saved data, from the 28 December 2026 review and `2026-12-v185-antigravity.md`
 
 Fixed from Antigravity's v185 review: #3 (a card with no deck goes to My
 phrases, broken lists are refused), #4 (`removeMany` clears every key before

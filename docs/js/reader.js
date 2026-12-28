@@ -51,30 +51,35 @@ const FEED_SHOW = 10;
 const READER_SOURCES = [
   {
     key: "easy-catalan",
+    language: "ca-ES",
     name: "Easy Catalan",
     blurb: "Two hosts chatting about everyday life, at natural speed, for learners. Play an episode here; open it to read the notes with a tap on any word.",
     kind: "episode",
   },
   {
     key: "beteve-radio",
+    language: "ca-ES",
     name: "betevé ràdio",
     blurb: "The city channel's radio: neighbourhood talk, unscripted. Play an episode here; open it to read the blurb.",
     kind: "episode",
   },
   {
     key: "en-guardia",
+    language: "ca-ES",
     name: "En guàrdia!",
     blurb: "Catalunya Ràdio's history hour, since 2003. Play an episode here; open it to read the blurb with a tap on any word.",
     kind: "episode",
   },
   {
     key: "beteve",
+    language: "ca-ES",
     name: "betevé",
     blurb: "Barcelona's own news, a short piece at a time — the register of a notice on a wall. Open one to read it the way you read a message.",
     kind: "article",
   },
   {
     key: "sapiens",
+    language: "ca-ES",
     name: "Sàpiens",
     blurb: "The history magazine. Open a piece to read it the way you read a message.",
     kind: "article",
@@ -90,8 +95,11 @@ const READER_SOURCES = [
    source's `kind` is what sorts it — an episode has audio, an article
    hasn't, which is exactly the distinction. `mode` is derived rather than
    declared, so a source added to `FEEDS` cannot land in the wrong half. */
-const listenSources = () => READER_SOURCES.filter((source) => source.kind === "episode");
-const readSources = () => READER_SOURCES.filter((source) => source.kind !== "episode");
+/* Only the sources in the language being learned: all five are Catalan, and
+   offered on the Spanish side they were explained, and saved, as Spanish. */
+const sourcesNow = () => READER_SOURCES.filter((source) => source.language === settings.language);
+const listenSources = () => sourcesNow().filter((source) => source.kind === "episode");
+const readSources = () => sourcesNow().filter((source) => source.kind !== "episode");
 
 /* Each part of the reader wears its own colour, because "everything seems to
    be purple" was the reading of a page whose every row — a podcast, a news
@@ -146,6 +154,7 @@ function formatDuration(value) {
 export function renderReader() {
   const language = LANGUAGES[settings.language];
   const expanded = new Set();
+  const storyRows = storiesFold(settings.language);
 
   view.innerHTML = `
     ${pageHead(
@@ -158,14 +167,15 @@ export function renderReader() {
       <p class="reader-now" id="reader-now"></p>
       <audio id="reader-audio" controls preload="none"></audio>
     </div>
-    <div class="section-label">Stories</div>
+    ${/* A heading only over something: the stories and the feeds are Catalan. */ ""}
+    ${storyRows ? `<div class="section-label">Stories</div>
     <p class="small muted" style="margin:-4px 4px 10px">Six to eight sentences from your own week, then questions in ${esc(
       language.englishName
     )}. The English waits until you have answered.</p>
-    ${storiesFold(settings.language)}
-    <div class="section-label">Listen</div>
+    ${storyRows}` : ""}
+    ${listenSources().length ? `<div class="section-label">Listen</div>
     <p class="small muted" style="margin:-4px 4px 10px">Play it here, on the walk. Open an episode to read its notes.</p>
-    ${sourceFolds(listenSources(), READER_HUE.listen)}
+    ${sourceFolds(listenSources(), READER_HUE.listen)}` : ""}
     <div class="section-label">Read</div>
     <p class="small muted" style="margin:-4px 4px 10px">Tap any word you are stuck on; the English waits until you have said what you made of it.</p>
     ${sourceFolds(readSources(), READER_HUE.read)}
@@ -242,7 +252,7 @@ export function renderReader() {
 
   paintBooks();
   paintRead();
-  for (const source of READER_SOURCES) {
+  for (const source of sourcesNow()) {
     paintFeed(source, feeds.get(source.key));
     loadFeed(source);
   }
@@ -420,7 +430,7 @@ export function renderReader() {
       source.kind === "episode"
         ? [formatFeedDate(item.date), formatDuration(item.duration)].filter(Boolean).join(" · ")
         : firstLine(item.summary, 90) || formatFeedDate(item.date);
-    const opened = messages.items.some((m) => m.source?.link && m.source.link === item.link);
+    const opened = messages.forLanguage(source.language).some((m) => m.source?.link && m.source.link === item.link);
     const hue = source.kind === "episode" ? READER_HUE.listen : READER_HUE.read;
     return `
       <div class="row striped hue-${hue} reader-item">
@@ -463,7 +473,8 @@ export function renderReader() {
      text; an item you have opened before reopens without a second call. */
   async function readItem(source, item, button) {
     if (!item) return;
-    const already = messages.items.find((m) => m.source?.link && m.source.link === item.link);
+    // In its own language: one read on the Spanish side before v189 was explained as Spanish.
+    const already = messages.forLanguage(source.language).find((m) => m.source?.link && m.source.link === item.link);
     if (already) {
       state.message = already.id;
       render();
@@ -476,11 +487,12 @@ export function renderReader() {
     if (sub) sub.innerHTML = `<span class="spinner"></span> Reading…`;
     try {
       const read = await cardAssistant.readMessage(
-        { message: text, languageCode: settings.language, languageName: language.englishName },
+        { message: text, languageCode: source.language, languageName: LANGUAGES[source.language].englishName },
         settings
       );
       if (!read.translation?.trim()) throw new Error("Nothing came back. Try again.");
       const saved = messages.add({
+        language: source.language,
         kind: source.kind,
         title: item.title,
         text,

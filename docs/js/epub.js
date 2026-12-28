@@ -274,6 +274,27 @@ export function pageHash(text) {
   return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
 }
 
+/* Does META-INF/encryption.xml lock anything but fonts? Many DRM-free books
+   carry the file only because their embedded fonts are scrambled (the two
+   schemes below), and this reader never opens a font. Anything else listed,
+   or a file that can't be read, is taken as locked. */
+const FONT_SCRAMBLING = new Set(["http://www.idpf.org/2008/embedding", "http://ns.adobe.com/pdf/enc#RC"]);
+
+function textIsLocked(encryptionText) {
+  if (encryptionText === null) return false;
+  let doc;
+  try {
+    doc = parseXML(encryptionText);
+  } catch {
+    return true;
+  }
+  return byTag(doc, "EncryptedData").some((data) => {
+    const how = byTag(data, "EncryptionMethod")[0]?.getAttribute("Algorithm") ?? "";
+    const what = byTag(data, "CipherReference")[0]?.getAttribute("URI") ?? "";
+    return !FONT_SCRAMBLING.has(how) && !/\.(ttf|otf|ttc|woff2?)$/i.test(what);
+  });
+}
+
 /* Open an EPUB file and hand back its metadata and its pages.
 
    Throws with a sentence fit to print: this runs off a file picker, and
@@ -287,7 +308,7 @@ export async function readEpub(file) {
   /* An Adobe-DRM'd EPUB is still a zip and still has a container.xml; what it
      has as well is META-INF/encryption.xml, and its content documents are
      ciphertext. Say so, rather than importing a book of mojibake. */
-  if (entries.has("META-INF/encryption.xml")) {
+  if (textIsLocked(await readText(bytes, entries, "META-INF/encryption.xml"))) {
     throw new Error("That EPUB is DRM-protected, so its text can't be read. A watermarked or DRM-free copy will work.");
   }
 

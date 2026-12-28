@@ -301,6 +301,10 @@ missing, `npx playwright@1.49.1 install chromium`.
   backup keeps newer decks, damaged cards, book pages past sixty, saving
   frozen after a failed restore.
 - `take-order.js`: an older take finishing late leaves the newer on screen.
+- `drill-fixes.js`, `small-fixes.js`: v189's fixes from the December 2026
+  review — the Record button mid-take, quiet typing, Back in Review, silent
+  goes; sound and answers after leaving a page, the chat's two mics, feeds by
+  language, EPUB fonts, two-tap deletes, the twice-listed Castells cards.
 - `ui-refresh.js`: v186 Warm Mediterranean & Tactile refresh — vendored fonts
   loaded, distinct light/dark surfaces, no horizontal overflow, `START`
   callout clears the unit banner, nested decks step down visually.
@@ -366,7 +370,7 @@ state below changed, update this one.
 
 ## State
 
-- **v187 / `xerra-v187`** — `js/version.js` first, `sw.js` second.
+- **v190 / `xerra-v190`** — `js/version.js` first, `sw.js` second.
   (`VENDOR_CACHE`: `xerra-vendor-v2`.)
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
@@ -531,7 +535,11 @@ state below changed, update this one.
   distinct Listen/Record/Yours/Next drill studio, elevated nested child
   decks, cleared `START` callout, single-row drill topbar, and porting notes
   for `deb-o-lingo` and `mum-o-lingo`. `notes/project.md`.
-- v187: the newest five goes of each phrase are kept, older ones folded into
+- v189: the drill and smaller bugs from the December 2026 review of v185.
+  The Record button is painted from the recorder; audio that arrives after you
+  leave a page is dropped (`soundTicket`); a message's answer is not.
+  `notes/drill.md`, `notes/voices.md`.
+- v190: the newest five goes of each phrase are kept, older ones folded into
   `library.past` so levels and Review don't change; a restore keeps decks newer
   than the backup (format 2); pasted book pages have no cap. `notes/project.md`.
 - Not built: shadowing along with continuous speech. A tap on Record before

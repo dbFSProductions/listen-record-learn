@@ -175,10 +175,10 @@ const SEED_RETIRED = new Set([
 ]);
 
 /* When each deck (or family of them) reached the phone, for restoring a backup
-   from before v187, which doesn't say what it had been offered. A deck that
+   from before v190, which doesn't say what it had been offered. A deck that
    came after the backup was made is missing from it because it is newer;
    anything else missing was deleted. Finished: later backups carry the list
-   themselves (`seeded`), so a deck added after v187 does not go here, and one
+   themselves (`seeded`), so a deck added after v190 does not go here, and one
    not here is newer than any backup that needs this. */
 const DECK_ARRIVED = Object.fromEntries(
   Object.entries({
@@ -304,6 +304,20 @@ const SEED_NOTE_FIXES = new Map([
   ["Bon dia! Que em pot posar un tallat, si us plau?", "'si us plau' runs together as roughly 'si-us-plau' — don't over-separate it."],
   ["Estic segur que anirà bé.", "əs-TIK sə-GUR: estic ends on a hard k, segur keeps its r. ə-ni-RÀ BÉ."],
 ]);
+
+/* What `xerra.seeded` remembers a seed card by: its text, except that the
+   second card with the same words (Estrenyeu! and Aguanteu! are each in two
+   Castells decks) is remembered with its deck. Known by the text alone, the
+   second never reached a phone that already had the first. */
+const SEED_KEYS = new Map();
+{
+  const seen = new Set();
+  for (const seed of SEED_PHRASES) {
+    SEED_KEYS.set(seed, seen.has(seed.text) ? `${seed.deck}|${seed.text}` : seed.text);
+    seen.add(seed.text);
+  }
+}
+export const seedKey = (seed) => SEED_KEYS.get(seed) ?? seed.text;
 
 // The deck anything you write yourself lands in. It sorts ahead of the seed
 // decks everywhere rather than alphabetically, because it's the one you came
@@ -1271,7 +1285,7 @@ export class RestoreFailed extends Error {}
    refused; one that names none was written before the tag, and Settings says
    it cannot tell where it came from. */
 export const BACKUP_APP = "xerra";
-/* 2 (v187): older goes arrive folded in `past`. An app that didn't know the
+/* 2 (v190): older goes arrive folded in `past`. An app that didn't know the
    field would drop them, and the levels with them, so it must refuse the file.
    Format 1 is still read. */
 export const BACKUP_FORMAT = 2;
@@ -1625,10 +1639,19 @@ export const library = {
       }
     }
 
-    const existing = new Set(this.phrases.map((p) => p.text));
-    const newcomers = SEED_PHRASES.filter(
-      (p) => !existing.has(p.text) && !seeded.has(p.text)
-    ).map((p) => ({
+    const existing = new Map(); // text -> the decks holding a card with it
+    for (const p of this.phrases) existing.set(p.text, [...(existing.get(p.text) ?? []), p.deck]);
+    const isNew = (seed) => {
+      if (seeded.has(seedKey(seed))) return false;
+      const decks = existing.get(seed.text) ?? [];
+      if (seedKey(seed) === seed.text) return !decks.length;
+      /* A second copy, on a phone from before copies were told apart: offered
+         only beside the one card it has. Two means both are there, wherever
+         they were moved to; none means you deleted it. */
+      return seeded.has(seed.text) ? decks.length === 1 && decks[0] !== seed.deck : !decks.includes(seed.deck);
+    };
+    const unmarked = SEED_PHRASES.some((p) => !seeded.has(seedKey(p)));
+    const newcomers = SEED_PHRASES.filter(isNew).map((p) => ({
       id: uid(),
       text: p.text,
       translation: p.translation,
@@ -1658,7 +1681,7 @@ export const library = {
       createdAt: new Date().toISOString(),
     }));
 
-    if (!newcomers.length && !replacedPhrase && !retired && !backfilled) return;
+    if (!newcomers.length && !replacedPhrase && !retired && !backfilled && !unmarked) return;
     if (newcomers.length) this.phrases.push(...newcomers);
     /* The cards first, and "already offered" only once they are on disk: the
        other way round, a full phone marked them offered, lost them at the next
@@ -1674,8 +1697,8 @@ export const library = {
         this.first.push(...queued);
         this.saveFirst();
       }
-      writeJSON(KEYS.seeded, [...new Set([...seeded, ...SEED_PHRASES.map((p) => p.text)])]);
     }
+    if (unmarked) writeJSON(KEYS.seeded, [...new Set([...seeded, ...SEED_PHRASES.map(seedKey)])]);
   },
 
   savePhrases() {
@@ -1945,7 +1968,7 @@ export const library = {
 
   /* Every go used to be kept for good, words, sounds and recording, at about
      1 KB each in a store of about 5 MB: a few thousand goes in, the phone was
-     full and nothing saved (v187). Now the newest ATTEMPTS_KEEP of each phrase
+     full and nothing saved (v190). Now the newest ATTEMPTS_KEEP of each phrase
      are kept. Everything said today stays until tomorrow as well: a score may
      still be on its way, and the day's count and a lesson's result are read
      off today's goes. The sound-by-sound detail is only ever shown on the go
@@ -2175,7 +2198,8 @@ export const library = {
       .filter(({ review }) => review && review.last < midnight.getTime())
       .sort((a, b) => a.review.dueAt - b.review.dueAt)
       .map(({ phrase }) => phrase);
-    const fresh = open.filter((p) => !this.attemptsFor(p.id).length && !this.past[p.id]);
+    // Only silent goes is still never said: they never make it due, so it stays new.
+    const fresh = open.filter((p) => this.attemptsFor(p.id).every(attemptScoringFailed) && !this.past[p.id]);
     for (let i = fresh.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [fresh[i], fresh[j]] = [fresh[j], fresh[i]];
@@ -2241,6 +2265,16 @@ export const library = {
     this.saveAside();
   },
 
+  /** Has this card been said in Review today? One that has is not put aside
+      when Back shows it again: its own result already says when it is due. A
+      go Azure heard nothing in decides nothing, so passing it still counts. */
+  triedInReviewToday(phraseID, now = Date.now()) {
+    const today = localDay(new Date(now));
+    return this.attempts.some(
+      (a) => a.phraseID === phraseID && a.review && !attemptScoringFailed(a) && localDay(new Date(a.recordedAt)) === today
+    );
+  },
+
   /* The cards done in Review today: said in a Review session (the attempt
      carries `review: true`), or shown there and passed — which is what a
      card put aside today is. "Done" is these reaching REVIEW_CAP, so the
@@ -2254,7 +2288,8 @@ export const library = {
     const ids = new Set(this.drillable(language).map((p) => p.id));
     const done = new Set();
     for (const a of this.attempts) {
-      if (a.review && ids.has(a.phraseID) && localDay(new Date(a.recordedAt)) === today) done.add(a.phraseID);
+      // A go Azure heard nothing in was not said, so it is not one of the ten.
+      if (a.review && !attemptScoringFailed(a) && ids.has(a.phraseID) && localDay(new Date(a.recordedAt)) === today) done.add(a.phraseID);
     }
     for (const [id, day] of Object.entries(this.aside)) {
       if (day === asideToday && ids.has(id)) done.add(id);
@@ -2292,6 +2327,7 @@ export const library = {
       this.saveAside();
     }
     if (this.first.includes(attempt.phraseID)) {
+      this.leftFirst.set(attempt.phraseID, { at: this.first.indexOf(attempt.phraseID), since: attempt.recordedAt });
       this.first = this.first.filter((id) => id !== attempt.phraseID);
       this.saveFirst();
     }
@@ -2305,6 +2341,27 @@ export const library = {
     if (index === -1) return;
     this.attempts[index] = attempt;
     this.saveAttempts();
+    if (attemptScoringFailed(attempt)) this.backToFirst(attempt);
+  },
+
+  /* A queued-first card leaves the queue when it is said, which is before
+     Azure has answered. If Azure then heard nothing, it goes back where it
+     was — unless another go since was heard, or may yet be: that one, if it
+     turns out silent too, puts it back itself. */
+  leftFirst: new Map(),
+
+  backToFirst(attempt) {
+    const left = this.leftFirst.get(attempt.phraseID);
+    if (!left || this.first.includes(attempt.phraseID)) return;
+    const saidSince = this.attempts.some(
+      (a) =>
+        a.phraseID === attempt.phraseID &&
+        !attemptScoringFailed(a) &&
+        new Date(a.recordedAt) >= new Date(left.since)
+    );
+    if (saidSince) return;
+    this.first.splice(left.at, 0, attempt.phraseID);
+    this.saveFirst();
   },
 
   async removeAttempt(attemptID) {
@@ -2386,7 +2443,7 @@ export const library = {
       if (key?.startsWith("xerra.")) snapshot[key] = localStorage.getItem(key);
     }
     await bookStore.putGlosses(parsed.bookGlosses);
-    /* A file from before v187 has every pasted page's reading in the page. The
+    /* A file from before v190 has every pasted page's reading in the page. The
        older ones move over now, not at the next start: they may not fit here. */
     const pages = await packedPages(parsed.messages);
     const failuresBefore = storageHealth.failures;
@@ -2470,7 +2527,7 @@ export const library = {
     }
     /* The decks that came with the app after the backup was made. The phone
        has them down as already offered, so a restore used to take them away
-       for good (v187). The backup's own list says what it had been offered. A
+       for good (v190). The backup's own list says what it had been offered. A
        backup from before it carried the list is judged by its date: a card on
        the phone now, whose deck came after the backup was made, is newer. Any
        other card not in the file was deleted, and stays so, on a new phone as
@@ -2611,7 +2668,7 @@ export const aboutMe = {
 const MESSAGES_KEEP = 60;
 /* Pages of a pasted book sit in this list too, and are not counted in the
    sixty: they used to be, so page 61 silently deleted page 1 and the words
-   looked up on it (v187). They all stay until the book is forgotten. What is
+   looked up on it (v190). They all stay until the book is forgotten. What is
    heavy about a page is its reading (every word glossed), so past the newest
    PAGES_FULL that part moves to the store imported books keep theirs in,
    which rides in the backup already, and is fetched when the page is opened. */

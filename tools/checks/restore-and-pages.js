@@ -1,4 +1,4 @@
-// v187: a restore keeps the decks that came with the app after the backup was
+// v190: a restore keeps the decks that came with the app after the backup was
 // made, a card with no deck doesn't stop the app, a rolled-back restore can't
 // be saved over the library, and a pasted book keeps all its pages.
 const { open, stubWorker, tally } = require("./lib.js");

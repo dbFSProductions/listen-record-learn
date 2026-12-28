@@ -629,6 +629,12 @@ export function renderAddWord() {
     if (!text && !translation) {
       return fail(`Put in the ${language.englishName} word or its English — either will do.`);
     }
+    /* English on its own can be kept but not drilled. Nothing is saved, and
+       what is typed stays: saving it here and then again with the word filled
+       in would leave two half cards. */
+    if (practise && !text) {
+      return fail(`Fill in the ${language.englishName} to practise it, or tap Save and add another to keep just the English for now.`);
+    }
     /* Only a word that was given is checked: two English-only captures both
        have no text, and "" matched "" (v181). */
     const duplicate =

@@ -84,7 +84,7 @@ const { ok, done } = tally("review-fixes");
   });
   ok(rolled.rolledBack, "a quota error part way throws RestoreFailed");
   ok(rolled.same, "and the stored phrases are as they were");
-  // As Settings does: saving is frozen until then (v187).
+  // As Settings does: saving is frozen until then (v190).
   await page.reload();
   await page.waitForSelector(".tile");
 

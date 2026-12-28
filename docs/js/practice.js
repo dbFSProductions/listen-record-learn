@@ -3,11 +3,11 @@
 import {
   library, settings, LANGUAGES, ABOUT_DECK, deckLeaf, familyOpen, setFamilyOpen, attemptScore, sectionOf,
   QUICK_DECK, deckFamily, progress, messages, chats, REVIEW_DECK, WEAK_DECK, matchTally,
-  sentenceTally,
+  sentenceTally, books as importedBooks,
 } from "./store.js";
 import {
   CLOCK_SVG, FAMILY_PREFIX, FAVOURITES_DECK, SECTIONS, SECTION_PREFIX, TILES, TILE_BY_KEY,
-  esc, gearButton, homeLink, pageHead, reviewToday, scoreColour, sectionAddButton, starButton, state,
+  esc, festiveRibbonHTML, festiveSeason, gearButton, homeLink, pageHead, reviewToday, scoreColour, sectionAddButton, starButton, state,
   stopEverything, view,
 } from "./core.js";
 import { render } from "./app.js";
@@ -160,7 +160,9 @@ const LESSON_DONE = { "ca-ES": "Lliçó completada!", "es-ES": "¡Lección compl
 export function renderComplete() {
   const c = state.celebration;
   const confetti = Array.from({ length: 36 }, (_, i) => {
-    const colours = ["var(--green)", "var(--blue)", "var(--gold)", "var(--orange)", "var(--purple)"];
+    const colours = festiveSeason()
+      ? ["var(--red)", "var(--green)", "var(--gold)", "var(--purple)", "#fff8e7"]
+      : ["var(--green)", "var(--blue)", "var(--gold)", "var(--orange)", "var(--purple)"];
     return `<span class="confetto" style="left:${Math.random() * 100}%;width:${6 + Math.random() * 7}px;height:${
       3 + Math.random() * 4
     }px;background:${colours[i % colours.length]};animation-delay:${Math.random() * 0.9}s;animation-duration:${
@@ -250,6 +252,7 @@ export function renderPractice(section = null) {
            ${gearButton()}
          </div>
        </header>
+       ${festiveRibbonHTML()}
        ${dueStrip()}`;
 
   /* On the tiles the search box goes *under* them: the four squares are what
@@ -521,7 +524,8 @@ export function renderPractice(section = null) {
      for when there is nothing yet, like Real life's does. */
   function readerCount() {
     const all = messages.forLanguage(settings.language).filter((m) => !isMessage(m));
-    const books = bookList(settings.language).length;
+    // Pasted books and imported EPUBs, as the page behind the tile counts them.
+    const books = bookList(settings.language).length + importedBooks.forLanguage(settings.language).length;
     const read = all.length - all.filter((m) => m.kind === "book").length;
     const parts = [];
     if (read) parts.push(`${read} read`);

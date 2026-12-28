@@ -1,4 +1,4 @@
-// v187: the newest five goes of each phrase are kept and older ones folded
+// v190: the newest five goes of each phrase are kept and older ones folded
 // into a summary. The level, the Review ladder and the best score must read
 // exactly as they did over the whole history, the recordings go with the goes,
 // and a phone whose storage is already full must come back to life.
