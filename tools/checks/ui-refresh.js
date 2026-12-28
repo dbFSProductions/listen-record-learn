@@ -169,5 +169,51 @@ const { ok, done } = tally("ui-refresh");
   }));
   ok(!offState.active && !offState.ribbon, "festive=0 reverts cleanly to Warm Mediterranean base");
 
+  // Dark mode readability for story quiz, quiet-mode misses, and red ink tokens.
+  await page.emulateMedia({ colorScheme: "dark" });
+  const ink = await page.evaluate(() => {
+    const s = getComputedStyle(document.documentElement);
+    const parse = (hex) => {
+      const m = hex.trim().match(/^#([0-9a-f]{6})$/i);
+      if (!m) return null;
+      return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
+    };
+    const lum = (rgb) => {
+      const c = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    const ratio = (a, b) => {
+      const la = lum(a), lb = lum(b);
+      return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    };
+    const surface = parse(s.getPropertyValue("--surface"));
+    const practiseInk = parse(s.getPropertyValue("--practise-ink"));
+    const redInk = parse(s.getPropertyValue("--red-ink"));
+    return {
+      practiseRatio: surface && practiseInk ? ratio(practiseInk, surface) : 0,
+      redRatio: surface && redInk ? ratio(redInk, surface) : 0,
+      redInk: s.getPropertyValue("--red-ink").trim(),
+    };
+  });
+  ok(ink.practiseRatio >= 4.5, `dark --practise-ink contrast >= 4.5 (${ink.practiseRatio.toFixed(2)}:1)`);
+  ok(ink.redRatio >= 4.5, `dark --red-ink contrast >= 4.5 (${ink.redRatio.toFixed(2)}:1, ${ink.redInk})`);
+
+  // Chat mic recording rules: orange lip at rest (no leftover green-dark), stop square + halo while recording.
+  const cssCheck = await page.evaluate(() => {
+    const rules = [...document.styleSheets]
+      .flatMap((s) => { try { return [...s.cssRules]; } catch { return []; } })
+      .map((r) => r.cssText || "");
+    return {
+      practiceOrange: rules.some((t) => t.startsWith(".xat-practice-record {") && t.includes("var(--orange-dark)") && !t.includes("var(--green-dark)")),
+      stopSquare: rules.some((t) => t.includes(".xat-record.recording::after") && t.includes(".xat-practice-record.recording::after")),
+      haloRing: rules.some((t) => t.includes(".xat-record.recording::before") && t.includes(".xat-practice-record.recording::before")),
+      storyRight: rules.some((t) => t.startsWith(".story-opt.is-right") && t.includes("var(--practise-ink)")),
+      storyWrong: rules.some((t) => t.startsWith(".story-opt.is-wrong") && t.includes("var(--red-ink)")),
+      typedMiss: rules.some((t) => t.startsWith(".typed-word.miss") && t.includes("var(--red-ink)")),
+    };
+  });
+  ok(cssCheck.storyRight && cssCheck.storyWrong && cssCheck.typedMiss, `story & quiet rules use readable inks (${JSON.stringify(cssCheck)})`);
+  ok(cssCheck.practiceOrange && cssCheck.stopSquare && cssCheck.haloRing, `chat mic orange lip, stop square and halo (${JSON.stringify(cssCheck)})`);
+
   await done(browser, errors);
 })().catch((error) => { console.log("ui-refresh: crashed —", error.message.split("\n").slice(0, 3).join(" ")); process.exit(1); });

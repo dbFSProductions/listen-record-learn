@@ -36,6 +36,7 @@
   --gold-dark: #c98e14;
   --red: #dc4848;
   --red-dark: #b02e2e;
+  --red-ink: #b82d2d;
   --orange: #e46b2e;
   --orange-dark: #b94e1a;
   --purple: #7e57c2;
@@ -113,6 +114,7 @@
     --purple-ink: #b898f2;
     --teal-ink: #4ad4cc;
     --you-ink: #6cb0ff;
+    --red-ink: #ff8585;
   }
 }
 
@@ -523,7 +525,7 @@ p { margin: 0 0 10px; }
 .hue-purple { --hue: var(--purple); --hue-dark: var(--purple-dark); --hue-ink: var(--purple-ink);   --hue-on: #ffffff; }
 .hue-orange { --hue: var(--orange); --hue-dark: var(--orange-dark); --hue-ink: var(--add-ink);      --hue-on: #ffffff; }
 /* Red is the stories' — the one strong colour no tile and no reader row wore. */
-.hue-red    { --hue: var(--red);    --hue-dark: var(--red-dark);    --hue-ink: var(--red-dark);     --hue-on: #ffffff; }
+.hue-red    { --hue: var(--red);    --hue-dark: var(--red-dark);    --hue-ink: var(--red-ink);      --hue-on: #ffffff; }
 .hue-gold   { --hue: var(--gold);   --hue-dark: var(--gold-dark);   --hue-ink: var(--amber);        --hue-on: #2c2106; }
 /* Teal is quiet mode's and two grammar shapes'. */
 .hue-teal   { --hue: var(--teal);   --hue-dark: var(--teal-dark);   --hue-ink: var(--teal-ink);     --hue-on: #ffffff; }
@@ -1137,7 +1139,7 @@ button { font: inherit; }
   text-decoration-style: wavy;
   text-underline-offset: 3px;
 }
-.typed-word.miss { color: var(--red-dark); text-decoration: line-through; }
+.typed-word.miss { color: var(--red-ink); text-decoration: line-through; }
 /* A slip of a letter: amber like a lost accent, since both are "you had the
    word", but dotted rather than wavy — this one does want fixing. */
 .typed-word.close {
@@ -2369,11 +2371,51 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .xat-practice .xat-fixed { font-size: 1.1rem; margin: 2px 0 8px; }
 .xat-practice-row { display: flex; align-items: center; gap: 10px; }
 .xat-practice-row .btn { flex: 1; }
-.xat-practice-record { width: 56px; height: 56px; box-shadow: 0 4px 0 var(--green-dark); }
-.xat-practice-record:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--green-dark); }
+.xat-practice-record { width: 56px; height: 56px; box-shadow: 0 4px 0 var(--orange-dark); }
+.xat-practice-record:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--orange-dark); }
 .xat-practice-record.recording { box-shadow: 0 4px 0 var(--red-dark); }
+.xat-practice-record.recording:active { box-shadow: 0 1px 0 var(--red-dark); }
 .xat-practice-record svg { width: 24px; height: 24px; }
 .xat-practice-record:disabled { opacity: 0.45; cursor: default; }
+.xat-record.recording svg,
+.xat-practice-record.recording svg { opacity: 0; }
+.xat-record.recording::after,
+.xat-practice-record.recording::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #ffffff;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.xat-practice-record.recording::after {
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+}
+.xat-record.recording::before,
+.xat-practice-record.recording::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 3px solid color-mix(in srgb, var(--red) 65%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 20%, transparent);
+  pointer-events: none;
+  animation: xat-rec-pulse 1.25s ease-in-out infinite;
+}
+@keyframes xat-rec-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.12); opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xat-record.recording::before,
+  .xat-practice-record.recording::before { animation: none; }
+}
 .xat-practice-note { margin: 8px 0 0; text-align: center; }
 .xat-result { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 .xat-result-text { display: grid; gap: 2px; font-size: 0.9rem; line-height: 1.4; }
@@ -2746,12 +2788,12 @@ div.due-strip.done:active { transform: none; }
   place-items: center;
   border-radius: 999px;
   background: color-mix(in srgb, var(--red) 16%, var(--surface));
-  color: var(--red-dark);
+  color: var(--red-ink);
   font-weight: 900;
   font-size: 0.9rem;
 }
 .story-best { flex: none; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--text-2); }
-.story-best.full { color: var(--green-dark); }
+.story-best.full { color: var(--practise-ink); }
 
 /* The scene. Each line is a reply-shaped row — the same play button, the
    Catalan, and the English under it once it's allowed out. */
@@ -2793,8 +2835,8 @@ div.due-strip.done:active { transform: none; }
 }
 .story-opt:active { transform: translateY(2px); border-bottom-width: 2px; }
 .story-opt[disabled] { cursor: default; opacity: 0.7; }
-.story-opt.is-right { opacity: 1; border-color: var(--green); background: color-mix(in srgb, var(--green) 14%, var(--surface)); color: var(--green-dark); }
-.story-opt.is-wrong { opacity: 1; border-color: var(--red); background: color-mix(in srgb, var(--red) 10%, var(--surface)); color: var(--red-dark); text-decoration: line-through; }
+.story-opt.is-right { opacity: 1; border-color: var(--green); background: color-mix(in srgb, var(--green) 14%, var(--surface)); color: var(--practise-ink); }
+.story-opt.is-wrong { opacity: 1; border-color: var(--red); background: color-mix(in srgb, var(--red) 10%, var(--surface)); color: var(--red-ink); text-decoration: line-through; }
 .story-verdict { margin: 10px 0 0; font-size: 0.9rem; font-weight: 700; color: var(--text-2); }
 .story-result h2 { margin: 0; font-size: 1.2rem; }
 .story-result .btn-row { flex-direction: column; }
@@ -2955,7 +2997,7 @@ div.due-strip.done:active { transform: none; }
 
 /* v183: the count under a box the Worker reads only so much of. */
 .char-count { margin: 4px 0 0; text-align: right; color: var(--text-2); }
-.char-count.over { color: var(--red-dark); font-weight: 700; }
+.char-count.over { color: var(--red-ink); font-weight: 700; }
 .char-count[hidden] { display: none; }
 
 /* ---- Seasonal Festive Overlay (Dec 15 – Jan 11) ---- */
