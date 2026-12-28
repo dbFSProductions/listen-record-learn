@@ -352,7 +352,7 @@ export const browserSpeech = {
      forget, and only the failure is worth waiting around for. */
   speak(text, language, { rate = 1, onSilent = null, onEnd = null, deck = null } = {}) {
     if (!window.speechSynthesis) return false;
-    window.speechSynthesis.cancel();
+    this.stop();
     const utterance = new SpeechSynthesisUtterance(spokenFor({ text, language, deck }));
     const voice = this.voiceFor(language);
     // Assigning a voice can throw if the list went stale under us, and a throw
@@ -376,7 +376,7 @@ export const browserSpeech = {
     };
     window.speechSynthesis.speak(utterance);
     if (onSilent) {
-      setTimeout(() => {
+      this.silentTimer = setTimeout(() => {
         const busy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
         if (!started && !busy) onSilent();
       }, 800);
@@ -385,6 +385,8 @@ export const browserSpeech = {
   },
 
   stop() {
+    // Stopped is not silent: no "No sound came out" for a voice you cut off.
+    clearTimeout(this.silentTimer);
     window.speechSynthesis?.cancel();
   },
 };
@@ -393,10 +395,14 @@ export const browserSpeech = {
 
 export const scoring = {
   lastError: null,
-  /* True only when Azure ran and heard no speech (NoMatch). A thrown network
-     or SDK-load error leaves it false: that attempt was spoken, just not
-     scored, and is filed the way an offline attempt always was. */
-  lastNoMatch: false,
+  /* The recordings Azure ran on and heard no speech in (NoMatch), kept by
+     recording because two goes can be in flight at once: a single flag let one
+     go read the other's answer. A failed connection is not in here: that go
+     was spoken, just not scored. */
+  silent: new WeakSet(),
+  heardNothing(recordingBlob) {
+    return this.silent.has(recordingBlob);
+  },
 
   /**
    * Pronunciation assessment for one recording. Catalan is on Azure's
@@ -404,7 +410,6 @@ export const scoring = {
    */
   async score(recordingBlob, phrase, settings) {
     this.lastError = null;
-    this.lastNoMatch = false;
     if (!settings.hasAzure) {
       this.lastError = "Scoring needs an Azure key — add one in Settings.";
       return null;
@@ -430,7 +435,7 @@ export const scoring = {
       );
 
       if (result.reason === SDK.ResultReason.NoMatch) {
-        this.lastNoMatch = true;
+        this.silent.add(recordingBlob);
         this.lastError =
           "Azure couldn't make out any speech — try again, a bit closer to the mic.";
         return null;

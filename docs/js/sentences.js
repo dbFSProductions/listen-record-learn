@@ -1,7 +1,7 @@
 // Build, the sentence game: an English prompt, a tray of tiles, put the sentence together. A home square.
 
 import { library, settings, sentenceTally, LANGUAGES, attemptScore, voiceFor } from "./store.js";
-import { GOOD, PLAY_SVG, esc, sayRow, homeLink, pageHead, player, scoreClass, state, stopEverything, toast, view } from "./core.js";
+import { GOOD, PLAY_SVG, esc, sayRow, homeLink, pageHead, player, praise, scoreClass, state, stopEverything, toast, view } from "./core.js";
 import { goHome, render } from "./app.js";
 import { Recorder } from "./audio.js";
 import { scoring } from "./speech.js";
@@ -589,8 +589,7 @@ function paint() {
   const tile = (t, where, mark = "") =>
     `<button class="build-tile ${mark ? `mark-${mark}` : ""}" data-tile="${t.i}" data-where="${where}" lang="${esc(language)}">${esc(t.text)}</button>`;
   const placed = game.placed.map((i) => item.tiles[i]);
-  const right = language === "es-ES" ? ["¡Perfecto!", "¡Eso es! Got there."] : ["Perfecte!", "Això és! Got there."];
-  const verdict = game.shown ? "That's how it goes." : game.tries ? right[1] : right[0];
+  const verdict = game.shown ? "That's how it goes." : praise(language, game.tries > 0);
   host.innerHTML = `
     <div class="card build-card ${game.solved ? "solved" : ""}">
       <p class="build-prompt">${esc(item.en)}</p>

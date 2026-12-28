@@ -2,7 +2,20 @@
 
 import { settings, LANGUAGES, voicesFor, voiceProvider } from "./store.js";
 import { speech, browserSpeech } from "./speech.js";
-import { esc, player, toast } from "./core.js";
+import { esc, placeKey, player, toast } from "./core.js";
+
+/* Is a sound asked for now still wanted when it arrives? Taken before the
+   wait, called after it: false once anything has been stopped or played since
+   (`player.playToken` moves on both), or you have gone somewhere else. Without
+   it a Listen left behind played over the next page. */
+export function soundTicket() {
+  const token = player.playToken;
+  const place = placeKey();
+  return () => player.playToken === token && placeKey() === place;
+}
+
+// Each button's own ticket while its clip is on the way.
+const loading = new WeakMap();
 
 /* One tap, one voice. Stops whatever is playing, then the Azure audio for this
    text if there is a key (cached by text, so it's there offline afterwards) and
@@ -13,9 +26,12 @@ import { esc, player, toast } from "./core.js";
    the third of them and nothing ever passed `rate`. */
 export async function sayAloud(button, text, language, failed = "Couldn't play that.", { voice = null, rate = 1, fast = false, deck = null } = {}) {
   if (!text.trim()) return;
+  // Its own clip is still on the way, and still wanted: a second tap adds nothing.
+  if (button.dataset.busy === "1" && loading.get(button)?.()) return;
   player.stop();
   browserSpeech.stop();
-  if (button.dataset.busy === "1") return;
+  const wanted = soundTicket();
+  loading.set(button, wanted);
   button.dataset.busy = "1";
   button.classList.add("busy");
   try {
@@ -23,17 +39,22 @@ export async function sayAloud(button, text, language, failed = "Couldn't play t
        voice. `fast` declines a Worker voice for this one reading — see
        `readableVoice` in speech.js, and Real life below for who asks. */
     const blob = await speech.modelAudio({ text, language, voice, fast, deck }, settings);
+    if (!wanted()) return;
     // `rate` is the drill's Slow, for a page of a book or a story read aloud.
     if (blob) await player.play(blob, { rate });
     else if (browserSpeech.available(language)) {
       phoneVoiceToast();
       browserSpeech.speak(text, language, { rate, onSilent: noVoice, deck });
     } else noVoice();
-  } catch {
-    toast(failed);
+  } catch (error) {
+    // AbortError is a clip stopped as it started: you moved on, nothing failed.
+    if (error?.name !== "AbortError") toast(failed);
   } finally {
-    button.dataset.busy = "0";
-    button.classList.remove("busy");
+    // A later tap on the same button owns its busy mark now.
+    if (loading.get(button) === wanted) {
+      button.dataset.busy = "0";
+      button.classList.remove("busy");
+    }
   }
 }
 
@@ -94,9 +115,12 @@ export function readAloudControls({ listen, slow, stop }, textOf, language, voic
     stop.classList.add("busy");
     stop.innerHTML = `<span class="spinner"></span> Stop`;
     const still = () => mine === token;
+    const wanted = soundTicket();
     try {
       const blob = await speech.modelAudio({ text, language, voice: voiceOf(), fast }, settings);
       if (!still()) return;
+      // Left the page, or another clip was started, while this one was made.
+      if (!wanted()) return idle();
       stop.classList.remove("busy");
       stop.textContent = "■ Stop";
       if (blob) {

@@ -484,7 +484,10 @@ export function openSheet(title, html) {
   autosizeAll(sheetBody);
 }
 
+let sheetsClosed = 0;
+
 export function closeSheet() {
+  sheetsClosed += 1;
   sheet.hidden = true;
   sheetBody.innerHTML = "";
 }
@@ -582,6 +585,31 @@ export function toggleFold(head) {
   if (tri) tri.textContent = open ? "▼" : "▶";
   settings.folds = { ...settings.folds, [key]: open };
   settings.save();
+}
+
+/* Where you are, as one string: the same until you go somewhere else, and
+   unchanged by a page repainting itself. For anything that waits (audio, an
+   answer from the Worker) and must not then act on a page you have left.
+   Closing a sheet counts as leaving it. */
+export function placeKey() {
+  return JSON.stringify([
+    state.tab, state.section, state.deck, state.deck ? state.index : null, state.about, state.addKind,
+    state.message, state.chat, state.book, state.bookId, state.bookPage?.hash, state.story?.id,
+    Boolean(state.build), Boolean(state.celebration), Boolean(state.print?.showing), sheetsClosed,
+  ]);
+}
+
+/* What the two sentence games say when a sentence is right: at the first go,
+   and after a miss. In the language being built, not always Catalan. */
+const PRAISE = {
+  "ca-ES": ["Perfecte!", "Això és!"],
+  "es-ES": ["¡Perfecto!", "¡Eso es!"],
+  "it-IT": ["Perfetto!", "Esatto!"],
+};
+
+export function praise(language, missed) {
+  const [first, later] = PRAISE[language] ?? PRAISE["ca-ES"];
+  return missed ? `${later} Got there.` : first;
 }
 
 export function stopEverything() {

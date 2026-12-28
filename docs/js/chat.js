@@ -16,7 +16,7 @@ import { firstLine, glossSegments } from "./message.js";
 import { startCards } from "./practice.js";
 import { findKeptPhrase, replyKept } from "./replies.js";
 import { scoreDial } from "./score.js";
-import { sayAloud, voiceField } from "./voices.js";
+import { sayAloud, soundTicket, voiceField } from "./voices.js";
 
 /* Xerrada's own page: the starter card and the chats you have had. It was the
    third face of Real life, under the message box; it is a tile now — see
@@ -334,6 +334,8 @@ function chatAskContext(item) {
   };
 }
 
+const TALK_NOTE = "Tap, say your line, tap again. It is sent as you said it.";
+
 export function renderChat() {
   const item = chats.find(state.chat);
   if (!item) {
@@ -344,6 +346,12 @@ export function renderChat() {
   const language = LANGUAGES[item.language] ?? LANGUAGES[settings.language];
   let busy = false;
   let hearing = false;
+  /* Which of the page's two mics the recording belongs to: "line" for the
+     composer's, "practice" for the one on a line being said back. There is one
+     recorder, and either mic used to stop whatever it held and use the take as
+     its own, so a line said back could be sent as your next line. */
+  let micFor = null;
+  const recordingFor = (who) => state.recorder.isRecording && micFor === who;
   /* Which partner lines have their English or their hint open. Local to the
      page, like the message page's opened glosses: what you have looked at is
      not a fact about the chat, and it should survive the log being repainted
@@ -497,11 +505,7 @@ export function renderChat() {
       sayAloud(button, turn.correction.fixed, item.language, "Couldn't play that.", { voice: settings.azureVoice });
     else if (button.hasAttribute("data-practise")) {
       if (hold !== null || hearing) return;
-      if (state.recorder.isRecording) {
-        clearInterval(state.levelTimer);
-        state.levelTimer = null;
-        state.recorder.cancel();
-      }
+      dropTake();
       saying = saying === at ? null : at;
       practice = null;
       paintLog();
@@ -550,11 +554,7 @@ export function renderChat() {
       toast("Talk needs an Azure key so it can hear you. Add one in Settings, or type — the keyboard's dictation key works too.", 4500);
       return;
     }
-    if (state.recorder.isRecording) {
-      clearInterval(state.levelTimer);
-      state.levelTimer = null;
-      state.recorder.cancel();
-    }
+    dropTake("line");
     settings.chatTalk = talk;
     settings.save();
     document.getElementById("xat-talk")?.setAttribute("aria-pressed", String(talkNow()));
@@ -571,7 +571,7 @@ export function renderChat() {
       composer.innerHTML = `
         <div class="record-wrap xat-talk-box">
           <button class="record xat-record" id="xat-record" aria-label="Say your line" aria-pressed="false">${MIC_SVG}</button>
-          <div class="small muted xat-note" id="xat-note">Tap, say your line, tap again. It is sent as you said it.</div>
+          <div class="small muted xat-note" id="xat-note">${TALK_NOTE}</div>
         </div>`;
       document.getElementById("xat-record").addEventListener("click", toggleRecord);
     } else {
@@ -753,20 +753,34 @@ export function renderChat() {
 
   function closeSaying() {
     if (hearing) return;
-    if (state.recorder.isRecording) {
-      clearInterval(state.levelTimer);
-      state.levelTimer = null;
-      state.recorder.cancel();
-    }
+    // Only this card's take: your own next line may be going on below it.
+    dropTake("practice");
     saying = null;
     practice = null;
     paintLog();
   }
 
+  /* Let go of a take without using it, and put the composer's mic back to
+     rest. With `who`, only if it is that mic's. */
+  function dropTake(who = null) {
+    if (!state.recorder.isRecording && !state.recorder.isStarting) return;
+    if (who && micFor !== who) return;
+    clearInterval(state.levelTimer);
+    state.levelTimer = null;
+    state.recorder.cancel();
+    const button = document.getElementById("xat-record");
+    if (micFor === "line" && button) {
+      button.classList.remove("recording");
+      button.setAttribute("aria-pressed", "false");
+      document.getElementById("xat-note").textContent = TALK_NOTE;
+    }
+    micFor = null;
+  }
+
   /* `holding` is the fix's card, which ends in Move on; the partner's ends in
      Done and the conversation was never waiting on it. */
   function practiceCard(text, holding) {
-    const recording = state.recorder.isRecording;
+    const recording = recordingFor("practice");
     return `
       <div class="xat-practice ${holding ? "" : "xat-practice-line"}" id="xat-practice">
         <span class="xat-fix-label">${holding ? "Now you say it" : "Say it back"}</span>
@@ -843,7 +857,7 @@ export function renderChat() {
     const fixed = practiceText();
     const note = () => document.getElementById("xat-practice-note");
     if (!fixed) return;
-    if (state.recorder.isRecording) {
+    if (recordingFor("practice")) {
       clearInterval(state.levelTimer);
       state.levelTimer = null;
       hearing = true;
@@ -865,8 +879,10 @@ export function renderChat() {
       if (!scored && note()) note().textContent = scoring.lastError || "Couldn't score that. Try again.";
       return;
     }
+    dropTake();
     stopEverything();
     state.recorder = new Recorder();
+    micFor = "practice";
     try {
       await state.recorder.start();
     } catch (error) {
@@ -985,6 +1001,7 @@ export function renderChat() {
   async function turn(said = null) {
     if (busy) return;
     busy = true;
+    dropTake("practice"); // the card it was on is about to close
     saying = null;
     practice = null;
     errorBox.hidden = true;
@@ -1068,8 +1085,12 @@ export function renderChat() {
      a toast on every turn would be worse than the Listen button that is
      right there under the line. */
   async function autoplay(text) {
+    player.stop();
+    const wanted = soundTicket();
     try {
       const blob = await speech.modelAudio({ text, language: item.language, voice: partnerVoiceOf(item) }, settings);
+      // You left, tapped another Listen, or started talking while it was made.
+      if (!wanted()) return;
       if (blob) await player.play(blob);
       else if (browserSpeech.available(item.language)) browserSpeech.speak(text, item.language);
     } catch {
@@ -1084,7 +1105,7 @@ export function renderChat() {
   async function toggleRecord() {
     const button = document.getElementById("xat-record");
     const note = document.getElementById("xat-note");
-    if (state.recorder.isRecording) {
+    if (recordingFor("line")) {
       clearInterval(state.levelTimer);
       state.levelTimer = null;
       button.classList.remove("recording");
@@ -1108,13 +1129,17 @@ export function renderChat() {
         note.textContent = transcription.lastError || "Azure heard nothing. Try again.";
         return;
       }
-      note.textContent = "Tap, say your line, tap again. It is sent as you said it.";
+      note.textContent = TALK_NOTE;
       say(text);
       return;
     }
     if (busy) return;
+    const practising = recordingFor("practice");
+    dropTake();
     stopEverything();
+    if (practising) paintLog(); // its mic goes back to rest
     state.recorder = new Recorder();
+    micFor = "line";
     try {
       await state.recorder.start();
     } catch (error) {

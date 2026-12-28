@@ -271,3 +271,8 @@ starter remembers it, a reopened chat keeps it, an ended chat has no select,
 `#xat-again` carries it; a chat with no `voice` and Joana as the drill voice
 reads and plays as Enric; a `chatVoice` from another language falls back;
 and the drill's own fetch records `null`.
+
+v189: the page has two mics and one recorder. `micFor` says whose take it is.
+Tapping one while the other records drops that take and starts the new one;
+before, either mic stopped whatever was going and used it as its own, so a
+line being said back could be sent as your next line.

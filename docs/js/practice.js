@@ -3,7 +3,7 @@
 import {
   library, settings, LANGUAGES, ABOUT_DECK, deckLeaf, familyOpen, setFamilyOpen, attemptScore, sectionOf,
   QUICK_DECK, deckFamily, progress, messages, chats, REVIEW_DECK, WEAK_DECK, matchTally,
-  sentenceTally,
+  sentenceTally, books as importedBooks,
 } from "./store.js";
 import {
   CLOCK_SVG, FAMILY_PREFIX, FAVOURITES_DECK, SECTIONS, SECTION_PREFIX, TILES, TILE_BY_KEY,
@@ -524,7 +524,8 @@ export function renderPractice(section = null) {
      for when there is nothing yet, like Real life's does. */
   function readerCount() {
     const all = messages.forLanguage(settings.language).filter((m) => !isMessage(m));
-    const books = bookList(settings.language).length;
+    // Pasted books and imported EPUBs, as the page behind the tile counts them.
+    const books = bookList(settings.language).length + importedBooks.forLanguage(settings.language).length;
     const read = all.length - all.filter((m) => m.kind === "book").length;
     const parts = [];
     if (read) parts.push(`${read} read`);
