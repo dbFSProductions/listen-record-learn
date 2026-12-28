@@ -379,6 +379,8 @@ export function renderQuick() {
       });
       if (clips) messages.update(item.id, { clips: await keepNoteAudio(item.id, clips) });
       if (!stillHere()) {
+        // Back on this page by now: the list in front of you gets it too.
+        if (document.getElementById("quick-messages")) paintMessages();
         toast(`Your message is ready, under ${TILE_BY_KEY.quick.title}.`, 4000);
         return;
       }

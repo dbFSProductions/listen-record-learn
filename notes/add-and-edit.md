@@ -302,3 +302,8 @@ result still takes two taps. Reverting `dropFromQueue` fails four of those.
 Deb-o-lingo and Mum-o-lingo have both in the same shape, delete included — the
 same defect was there, since the lesson holds decorated copies in `lesson.queue`
 for the same reason. Keep them in step.
+
+v188: *Save and practise now* on Add a word with only the English saves
+nothing, keeps what is typed and says to fill in the word, or to keep just the
+English with the other button. It used to open a deck with nothing to drill;
+saving and clearing the form, tried first, led to two half cards.

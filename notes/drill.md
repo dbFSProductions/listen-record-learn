@@ -1127,8 +1127,11 @@ Antigravity's.
 - **Back to a card already tried in Review today does not put it aside.** Its
   own result says when it is due; the three days were for cards passed over.
 - **A take whose audio can't be stored is still filed and scored**, with a
-  toast. It used to throw and leave *Working on it…* up for good.
+  toast, including when the browser aborts the write with no error. It used to throw and leave *Working on it…* up for good.
 - **A silent go (NoMatch) is not one of the day's ten**, and a card queued to
-  open Review goes back to its place (`backToFirst`).
+  open Review goes back to its place (`backToFirst`), also when a second
+  silent go began before the first was answered. Passing the card after one
+  still counts and puts it aside, and a card with nothing but silent goes is
+  still new to Review (both from the review of #182).
 
 Checked in `drill-fixes.js`.

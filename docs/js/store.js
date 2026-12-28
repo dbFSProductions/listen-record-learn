@@ -1068,6 +1068,7 @@ async function idbPut(store, key, value) {
     tx.objectStore(store).put(value, key);
     tx.oncomplete = resolve;
     tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error ?? new DOMException("The write was stopped.", "AbortError"));
   });
 }
 
@@ -1939,7 +1940,8 @@ export const library = {
       .filter(({ review }) => review && review.last < midnight.getTime())
       .sort((a, b) => a.review.dueAt - b.review.dueAt)
       .map(({ phrase }) => phrase);
-    const fresh = open.filter((p) => !this.attemptsFor(p.id).length);
+    // Only silent goes is still never said: they never make it due, so it stays new.
+    const fresh = open.filter((p) => this.attemptsFor(p.id).every(attemptScoringFailed));
     for (let i = fresh.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [fresh[i], fresh[j]] = [fresh[j], fresh[i]];
@@ -2005,12 +2007,13 @@ export const library = {
     this.saveAside();
   },
 
-  /** Has this card had a go in Review today? One that has is not put aside
-      when Back shows it again: its own result already says when it is due. */
+  /** Has this card been said in Review today? One that has is not put aside
+      when Back shows it again: its own result already says when it is due. A
+      go Azure heard nothing in decides nothing, so passing it still counts. */
   triedInReviewToday(phraseID, now = Date.now()) {
     const today = localDay(new Date(now));
     return this.attempts.some(
-      (a) => a.phraseID === phraseID && a.review && localDay(new Date(a.recordedAt)) === today
+      (a) => a.phraseID === phraseID && a.review && !attemptScoringFailed(a) && localDay(new Date(a.recordedAt)) === today
     );
   },
 
@@ -2066,7 +2069,7 @@ export const library = {
       this.saveAside();
     }
     if (this.first.includes(attempt.phraseID)) {
-      this.leftFirst.set(attempt.id, this.first.indexOf(attempt.phraseID));
+      this.leftFirst.set(attempt.phraseID, { at: this.first.indexOf(attempt.phraseID), since: attempt.recordedAt });
       this.first = this.first.filter((id) => id !== attempt.phraseID);
       this.saveFirst();
     }
@@ -2084,21 +2087,21 @@ export const library = {
 
   /* A queued-first card leaves the queue when it is said, which is before
      Azure has answered. If Azure then heard nothing, it goes back where it
-     was — unless a later go at it was heard. */
+     was — unless another go since was heard, or may yet be: that one, if it
+     turns out silent too, puts it back itself. */
   leftFirst: new Map(),
 
   backToFirst(attempt) {
-    const at = this.leftFirst.get(attempt.id);
-    if (at === undefined || this.first.includes(attempt.phraseID)) return;
+    const left = this.leftFirst.get(attempt.phraseID);
+    if (!left || this.first.includes(attempt.phraseID)) return;
     const saidSince = this.attempts.some(
       (a) =>
         a.phraseID === attempt.phraseID &&
         !attemptScoringFailed(a) &&
-        a.id !== attempt.id &&
-        new Date(a.recordedAt) >= new Date(attempt.recordedAt)
+        new Date(a.recordedAt) >= new Date(left.since)
     );
     if (saidSince) return;
-    this.first.splice(at, 0, attempt.phraseID);
+    this.first.splice(left.at, 0, attempt.phraseID);
     this.saveFirst();
   },
 

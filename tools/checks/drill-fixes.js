@@ -194,6 +194,43 @@ const { ok, done } = tally("drill-fixes");
   const said = await review();
   ok(said.count === 1 && !said.first.includes(ids[0]), `a heard one does (${said.count})`);
 
+  // A silent go, then passed: the pass counts, or the day never reaches ten.
+  const passed = await page.evaluate(async (id) => {
+    const { library } = await import("/js/store.js");
+    const { state } = await import("/js/core.js");
+    const { loadPhrase } = await import("/js/drill.js");
+    const go = (n, extra = {}) => ({ id: `p${n}`, phraseID: id, recordedAt: new Date(Date.now() - 5000 + n).toISOString(), review: true, words: [], ...extra });
+    library.aside = {};
+    library.attempts = [];
+    library.first = [];
+    library.recordAttempt(go(1, { scoringFailed: true }));
+    const fresh = library.reviewSession("ca-ES", 9999).some((p) => p.id === id);
+    state.index = state.queue.findIndex((p) => p.id === id);
+    await loadPhrase();
+    const out = { fresh, aside: library.isAside(id), count: library.reviewedToday("ca-ES") };
+    // Queued first, and two silent goes with the second begun before the first is answered.
+    library.first = ["a", id, "b"];
+    const [one, two] = [go(2), go(3)];
+    library.recordAttempt(one);
+    library.recordAttempt(two);
+    library.updateAttempt({ ...one, scoringFailed: true });
+    out.waiting = library.first.join();
+    library.updateAttempt({ ...two, scoringFailed: true });
+    out.first = library.first.join();
+    library.first = [];
+    return out;
+  }, ids[2]);
+  ok(passed.aside && passed.count === 1, `passing a card after a silent go counts, and puts it aside (${JSON.stringify(passed)})`);
+  ok(passed.fresh, "a card with only silent goes is still offered as new");
+  ok(passed.waiting === "a,b" && passed.first === `a,${ids[2]},b`, `two silent goes in a row still put it back (${passed.first})`);
+  await page.evaluate(async () => {
+    const { state } = await import("/js/core.js");
+    const { library } = await import("/js/store.js");
+    library.attempts = [];
+    state.index = 0;
+    await (await import("/js/drill.js")).loadPhrase();
+  });
+
   // --- 8. The phone can't store the recording.
   await page.evaluate(async () => {
     const { audioStore } = await import("/js/store.js");
@@ -209,6 +246,22 @@ const { ok, done } = tally("drill-fixes");
   }, ids[1]);
   ok(kept.score === 95, `it is filed with its score (${kept.score})`);
   ok(!/Working/.test(kept.label) && /couldn't keep/.test(kept.toast), `the button is free and the phone says why (${kept.toast})`);
+
+  // --- A phone that stops the write part way: an abort, with no error event.
+  const aborted = await page.evaluate(async () => {
+    const { audioStore } = await import("/js/store.js");
+    const real = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      const request = real.apply(this, args);
+      request.onsuccess = () => this.transaction.abort();
+      return request;
+    };
+    const put = audioStore.putRecording("aborted", new Blob(["x"])).then(() => "kept", () => "refused");
+    const answer = await Promise.race([put, new Promise((r) => setTimeout(() => r("never answers"), 1500))]);
+    IDBObjectStore.prototype.put = real;
+    return answer;
+  });
+  ok(aborted === "refused", `a stopped write is reported (${aborted})`);
 
   await done(browser, errors);
 })().catch((error) => {

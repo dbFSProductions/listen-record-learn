@@ -71,9 +71,14 @@ const READ = { translation: "See you tomorrow.", register: "", glossary: [], kee
   await page.fill("#f-translation", "lighthouse");
   await page.click("#word-practise");
   await page.waitForTimeout(200);
-  ok(await page.$("#word-practise"), "English only: you stay on Add a word");
-  ok(/to practise it/.test(await toastText()), `and are told what is missing (${await toastText()})`);
-  ok(await page.evaluate(async () => (await import("/js/store.js")).library.phrases.some((p) => p.translation === "lighthouse" && !p.text)), "the word is kept");
+  ok((await page.inputValue("#f-translation")) === "lighthouse", "English only: you stay on Add a word, with what you typed");
+  ok(/to practise it/.test(await page.textContent("#word-error")), "and are told what is missing");
+  const halves = () => page.evaluate(async () => (await import("/js/store.js")).library.phrases.filter((p) => p.translation === "lighthouse").map((p) => p.text));
+  ok((await halves()).length === 0, "nothing half-made is saved behind your back");
+  await page.click("#word-save");
+  await page.waitForTimeout(200);
+  ok((await halves()).join() === "", "Save and add another keeps the English on its own");
+  ok((await halves()).length === 1, "once");
   await page.evaluate(async () => {
     const { state } = await import("/js/core.js");
     state.tab = "practise"; state.section = "vocab"; state.addKind = null;
@@ -150,6 +155,27 @@ const READ = { translation: "See you tomorrow.", register: "", glossary: [], kee
   ok(saved.item?.text === "Fins demà!" && saved.item.read.translation === READ.translation, "the message is kept");
   ok(saved.item?.language === "ca-ES", "in the language it was asked in");
   ok(saved.open === null, "and does not pull you back to it");
+  // Left, and back on Real life before the answer: it joins the list you see.
+  await language("ca-ES");
+  let release2;
+  const held2 = new Promise((r) => (release2 = r));
+  await page.unroute("https://assistant.invalid/**");
+  await page.route("https://assistant.invalid/**", async (route) => {
+    const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    await held2;
+    return route.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify(READ) });
+  });
+  await go({ section: "quick" });
+  await page.fill("#msg-text", "Fins dijous!");
+  await page.click("#msg-go");
+  await page.waitForTimeout(100);
+  await home();
+  await go({ section: "quick" });
+  await page.evaluate(() => (document.getElementById("toast").textContent = ""));
+  release2();
+  await page.waitForFunction(() => /ready/.test(document.getElementById("toast").textContent));
+  ok(/Fins dijous!/.test(await page.textContent("#quick-messages")), "back on the page by then, the list has it");
   await language("ca-ES");
   await go({ section: "quick" });
   await page.fill("#msg-text", "Fins després!");
