@@ -7,7 +7,7 @@ import {
 } from "./store.js";
 import {
   CLOCK_SVG, FAMILY_PREFIX, FAVOURITES_DECK, SECTIONS, SECTION_PREFIX, TILES, TILE_BY_KEY,
-  esc, gearButton, homeLink, pageHead, reviewToday, scoreColour, sectionAddButton, starButton, state,
+  esc, festiveRibbonHTML, festiveSeason, gearButton, homeLink, pageHead, reviewToday, scoreColour, sectionAddButton, starButton, state,
   stopEverything, view,
 } from "./core.js";
 import { render } from "./app.js";
@@ -160,7 +160,9 @@ const LESSON_DONE = { "ca-ES": "Lliçó completada!", "es-ES": "¡Lección compl
 export function renderComplete() {
   const c = state.celebration;
   const confetti = Array.from({ length: 36 }, (_, i) => {
-    const colours = ["var(--green)", "var(--blue)", "var(--gold)", "var(--orange)", "var(--purple)"];
+    const colours = festiveSeason()
+      ? ["var(--red)", "var(--green)", "var(--gold)", "var(--purple)", "#fff8e7"]
+      : ["var(--green)", "var(--blue)", "var(--gold)", "var(--orange)", "var(--purple)"];
     return `<span class="confetto" style="left:${Math.random() * 100}%;width:${6 + Math.random() * 7}px;height:${
       3 + Math.random() * 4
     }px;background:${colours[i % colours.length]};animation-delay:${Math.random() * 0.9}s;animation-duration:${
@@ -250,6 +252,7 @@ export function renderPractice(section = null) {
            ${gearButton()}
          </div>
        </header>
+       ${festiveRibbonHTML()}
        ${dueStrip()}`;
 
   /* On the tiles the search box goes *under* them: the four squares are what
