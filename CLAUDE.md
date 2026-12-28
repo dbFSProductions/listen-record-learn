@@ -362,7 +362,7 @@ state below changed, update this one.
 
 ## State
 
-- **v186 / `xerra-v186`** — `js/version.js` first, `sw.js` second.
+- **v188 / `xerra-v188`** — `js/version.js` first, `sw.js` second.
   (`VENDOR_CACHE`: `xerra-vendor-v2`.)
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
