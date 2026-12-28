@@ -93,5 +93,33 @@ const { ok, done } = tally("ui-refresh");
   await page.waitForSelector("#s-voice");
   await noOverflow("settings");
 
+  // Festive seasonal overlay (default active in Dec 15 – Jan 11 window,
+  // query overrides for Three Kings preview and off-season expiry check).
+  const baseUrl = page.url().split("#")[0].split("?")[0];
+  await page.goto(baseUrl);
+  await page.waitForSelector(".tile");
+  const festiveState = await page.evaluate(() => ({
+    active: document.documentElement.classList.contains("festive"),
+    ribbon: Boolean(document.querySelector(".festive-ribbon")),
+    wordmark: document.querySelector(".wordmark")?.textContent?.trim(),
+  }));
+  ok(festiveState.wordmark === "fin·o·lingo", `wordmark intact (${festiveState.wordmark})`);
+  ok(festiveState.active && festiveState.ribbon, "festive overlay active with ribbon during Dec 15 – Jan 11");
+  await noOverflow("festive home");
+
+  await page.goto(`${baseUrl}?festive=kings`);
+  await page.waitForSelector(".festive-ribbon");
+  const kingsTitle = await page.$eval(".festive-title", (el) => el.textContent.trim());
+  ok(kingsTitle === "Bons Reis!", `kings override shows Bons Reis! (${kingsTitle})`);
+  await noOverflow("festive kings home");
+
+  await page.goto(`${baseUrl}?festive=0`);
+  await page.waitForSelector(".tile");
+  const offState = await page.evaluate(() => ({
+    active: document.documentElement.classList.contains("festive"),
+    ribbon: Boolean(document.querySelector(".festive-ribbon")),
+  }));
+  ok(!offState.active && !offState.ribbon, "festive=0 reverts cleanly to Warm Mediterranean base");
+
   await done(browser, errors);
 })().catch((error) => { console.log("ui-refresh: crashed —", error.message.split("\n").slice(0, 3).join(" ")); process.exit(1); });

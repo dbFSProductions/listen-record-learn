@@ -2957,3 +2957,140 @@ div.due-strip.done:active { transform: none; }
 .char-count { margin: 4px 0 0; text-align: right; color: var(--text-2); }
 .char-count.over { color: var(--red-dark); font-weight: 700; }
 .char-count[hidden] { display: none; }
+
+/* ---- Seasonal Festive Overlay (Dec 15 – Jan 11) ---- */
+html.festive {
+  --bg: #f8f3ea;
+  --green: #177f59;
+  --green-dark: #0f5d40;
+  --red: #c93b3b;
+  --red-dark: #992626;
+  --gold: #eab028;
+  --gold-dark: #be860f;
+  --purple: #784eb8;
+  --purple-dark: #573391;
+}
+
+html.festive body {
+  background-image:
+    radial-gradient(ellipse 95% 240px at 50% -30px, rgba(234, 176, 40, 0.19), transparent 70%),
+    radial-gradient(circle at 12% 28px, rgba(23, 127, 89, 0.10), transparent 200px),
+    radial-gradient(circle at 88% 24px, rgba(201, 59, 59, 0.09), transparent 200px);
+  background-repeat: no-repeat;
+}
+
+html.festive .home-head:not(.section-head) .brand::after {
+  content: "✦";
+  color: var(--gold-dark);
+  font-size: 13px;
+  line-height: 1;
+  margin-left: -2px;
+  transform: translateY(-4px);
+}
+
+html.festive .crest {
+  box-shadow: 0 0 0 2px rgba(234, 176, 40, 0.65), var(--shadow-sm);
+}
+
+html.festive .tile::after {
+  background: radial-gradient(circle, rgba(255, 240, 185, 0.28) 0%, rgba(255, 240, 185, 0) 70%);
+}
+
+html.festive .tile {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 190, 0.42),
+    0 4px 0 var(--tile-dark),
+    0 8px 16px color-mix(in srgb, var(--tile-dark) 22%, transparent);
+}
+
+html.festive .due-strip:not(.done) {
+  box-shadow: inset 0 1px 0 rgba(255, 232, 165, 0.5), 0 4px 0 var(--teal-dark), var(--shadow-sm);
+}
+
+.festive-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 11px;
+  margin: 0 0 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fffdf7 0%, #fdf4dc 100%);
+  border: 1px solid rgba(218, 165, 32, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), var(--shadow-sm);
+  min-width: 0;
+}
+
+.festive-emblem {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+}
+
+.festive-title {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: #7c4d08;
+  white-space: nowrap;
+}
+
+.festive-sparkle {
+  color: var(--gold-dark);
+  font-size: 11px;
+  line-height: 1;
+  animation: festive-twinkle 2.8s ease-in-out infinite;
+}
+
+.festive-sub {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+@keyframes festive-twinkle {
+  0%, 100% { opacity: 0.45; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .festive-sparkle { animation: none; opacity: 0.9; }
+}
+
+@media (prefers-color-scheme: dark) {
+  html.festive {
+    --bg: #11151d;
+    --surface: #1a202b;
+    --surface-2: #242b38;
+    --line: #2d3748;
+  }
+
+  html.festive body {
+    background-image:
+      radial-gradient(ellipse 95% 260px at 50% -30px, rgba(234, 176, 40, 0.17), rgba(120, 78, 184, 0.11) 46%, transparent 78%),
+      radial-gradient(circle at 85% 24px, rgba(201, 59, 59, 0.10), transparent 180px);
+  }
+
+  html.festive .home-head:not(.section-head) .brand::after {
+    color: #f4c84a;
+  }
+
+  html.festive .festive-ribbon {
+    background: linear-gradient(135deg, #212536 0%, #2a2433 100%);
+    border-color: rgba(234, 176, 40, 0.34);
+    box-shadow: inset 0 1px 0 rgba(255, 232, 165, 0.08), var(--shadow-sm);
+  }
+
+  html.festive .festive-title {
+    color: #f8d568;
+  }
+
+  html.festive .festive-sparkle {
+    color: #f8d568;
+  }
+}
+
