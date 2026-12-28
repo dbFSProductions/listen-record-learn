@@ -162,6 +162,7 @@ stories.load();
 streak.load();
 matchTally.load();
 sentenceTally.load();
+library.sweepRecordings();
 state.showTranslation = settings.showTranslationUpFront;
 applyFestiveTheme();
 render();

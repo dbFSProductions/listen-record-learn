@@ -2047,6 +2047,36 @@ export const library = {
     }
   },
 
+  /* Recordings no go points at: one made when the phone was too full to save
+     its go, or one whose go was missing from a restored backup. Nothing can
+     show or play them, and `clearPurgedAudio` only knows the goes it let go.
+     Once, at start (v191). Deleting is for good, so it takes no chances:
+
+     - A history that is missing or can't be read says nothing about what is a
+       leftover, so nothing goes.
+     - A recording is written just before its go, so one with no go yet may be
+       half way in. It must have none now and again after `wait`, here and on
+       disk, where another tab's goes are.
+     - A voice note's audio lives here too, under `msg:`. It isn't a go, and
+       `keepNoteAudio` looks after it. */
+  async sweepRecordings(wait = 3000) {
+    const leftovers = (keys) => {
+      const stored = readJSON(KEYS.attempts, null);
+      if (storageHealth.frozen || !Array.isArray(stored)) return [];
+      const known = new Set([...stored, ...this.attempts].map((a) => a?.id));
+      return keys.filter((key) => !known.has(key) && !String(key).startsWith("msg:"));
+    };
+    try {
+      const found = leftovers(await audioStore.recordingKeys());
+      if (!found.length) return;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      const gone = leftovers(found);
+      if (gone.length) await audioStore.deleteRecordings(gone);
+    } catch {
+      // Next time.
+    }
+  },
+
   attemptsFor(phraseID) {
     return this.attempts
       .filter((a) => a.phraseID === phraseID)
