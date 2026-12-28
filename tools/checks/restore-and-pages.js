@@ -155,6 +155,22 @@ const { ok, done } = tally("restore-and-pages");
   ok(packed.packed === 40 && packed.store, `all but the newest thirty have their reading moved out (${packed.packed})`);
   ok(packed.backed === "Page 1 of the book.", `which the backup still carries (${packed.backed})`);
   ok(packed.words === 70, "and every page keeps its looked-up words");
+  // Restored from a file that has every reading in its page, they move over then.
+  const back = await page.evaluate(async (id) => {
+    const { library, messages, bookStore } = await import("/js/store.js");
+    const file = JSON.parse(await library.exportJSON());
+    file.messages = file.messages.map((m) => (m.read?.packed ? { ...m, read: file.bookGlosses[`page:${m.id}`] } : m));
+    file.bookGlosses = {};
+    const whole = file.messages.filter((m) => m.kind === "book" && m.read.translation).length;
+    await bookStore.deleteGloss(`page:${id}`);
+    await library.importJSON(library.parseBackup(JSON.stringify(file)));
+    const pages = JSON.parse(localStorage.getItem("xerra.messages")).filter((m) => m.kind === "book");
+    return { whole, pages: pages.length, packed: pages.filter((m) => m.read.packed).length, store: (await bookStore.getGloss(`page:${id}`))?.translation };
+  }, packed.first);
+  ok(
+    back.whole === 70 && back.pages === 70 && back.packed === 40 && back.store === "Page 1 of the book.",
+    `a restore moves the older pages' readings out as it goes (${JSON.stringify(back)})`
+  );
   await page.evaluate((id) => document.querySelector(`[data-page-open="${id}"]`).click(), packed.first);
   await page.waitForFunction(() => /Pàgina/.test(document.querySelector("#view").textContent) && !document.querySelector("#book-forget"));
   const shown = await page.evaluate(async (id) => (await import("/js/store.js")).messages.find(id).read.translation, packed.first);

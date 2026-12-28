@@ -18,13 +18,18 @@ import { fetchReplies, repliesBlock, wireReplies } from "./replies.js";
 
 export async function showHistory(phrase) {
   const attempts = library.attemptsFor(phrase.id);
+  const past = library.past[phrase.id];
+  const cleared = past?.n
+    ? `<p class="tiny muted" id="history-past" style="margin:12px 0 0">${past.n} older ${
+        past.n === 1 ? "go" : "goes"
+      } cleared to save space. ${past.n === 1 ? "It still counts" : "They still count"} towards this phrase's level and Review.</p>`
+    : "";
   if (!attempts.length) {
-    openSheet(phrase.text, `<div class="empty"><p>No attempts yet.</p></div>`);
+    openSheet(phrase.text, `<div class="empty"><p>${cleared ? "No recent attempts." : "No attempts yet."}</p></div>${cleared}`);
     return;
   }
 
   // The first score may belong to a go that has since been let go.
-  const past = library.past[phrase.id];
   const scores = [past?.first, ...[...attempts].reverse().map(attemptScore)].filter((s) => s != null);
   let trend = "";
   if (scores.length >= 2) {
@@ -60,13 +65,7 @@ export async function showHistory(phrase) {
          )
          .join("")}
      </div>
-     ${
-       past?.n
-         ? `<p class="tiny muted" id="history-past" style="margin:12px 0 0">${past.n} older ${
-             past.n === 1 ? "go" : "goes"
-           } cleared to save space. ${past.n === 1 ? "It still counts" : "They still count"} towards this phrase's level and Review.</p>`
-         : ""
-     }`
+     ${cleared}`
   );
 
   sheetBody.querySelectorAll("[data-play]").forEach((button) =>

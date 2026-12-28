@@ -2386,9 +2386,12 @@ export const library = {
       if (key?.startsWith("xerra.")) snapshot[key] = localStorage.getItem(key);
     }
     await bookStore.putGlosses(parsed.bookGlosses);
+    /* A file from before v187 has every pasted page's reading in the page. The
+       older ones move over now, not at the next start: they may not fit here. */
+    const pages = await packedPages(parsed.messages);
     const failuresBefore = storageHealth.failures;
     try {
-      this.applyBackup(parsed);
+      this.applyBackup({ ...parsed, messages: pages });
     } catch (error) {
       storageHealth.failures += 1;
       storageHealth.lastError = error;
@@ -2624,6 +2627,23 @@ function capMessages(items) {
     .reverse();
 }
 
+/* The pages whose reading belongs in the bigger store and is still here. */
+const pagesToPack = (items) =>
+  items.filter((item) => item.kind === "book").slice(0, -PAGES_FULL).filter((item) => item.read && !item.read.packed);
+
+/* A backup's messages with those moved over; as they came if that fails. */
+async function packedPages(items) {
+  if (!Array.isArray(items)) return items;
+  const old = new Set(pagesToPack(items.filter((item) => item && typeof item === "object" && item.id)));
+  if (!old.size) return items;
+  try {
+    await bookStore.putGlosses(Object.fromEntries([...old].map((item) => [pageGlossKey(item.id), item.read])));
+  } catch {
+    return items;
+  }
+  return items.map((item) => (old.has(item) ? { ...item, read: { packed: true } } : item));
+}
+
 export const messages = {
   items: [],
   unpacked: new Set(), // pages opened this session, which stay whole in memory
@@ -2642,7 +2662,7 @@ export const messages = {
   /* At start only, while no page is open. The readings are on the other side
      before any is let go of here. */
   async packPages() {
-    const old = this.items.filter((item) => item.kind === "book").slice(0, -PAGES_FULL).filter((item) => item.read && !item.read.packed);
+    const old = pagesToPack(this.items);
     if (!old.length) return;
     const readings = old.map((item) => item.read);
     try {

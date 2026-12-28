@@ -139,6 +139,17 @@ const { ok, done } = tally("history-limit");
   ok(/46 older goes cleared/.test((await page.textContent("#history-past")) ?? ""), "the history says how many older goes were cleared (45, and one more when the new go came)");
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/history.png` });
 
+  // --- And still does when the recent ones have all been deleted.
+  const emptied = await page.evaluate(async (id) => {
+    const { library } = await import("/js/store.js");
+    const kept = library.attempts;
+    library.attempts = kept.filter((a) => a.phraseID !== id);
+    (await import("/js/phrase.js")).showHistory(library.phrases.find((p) => p.id === id));
+    library.attempts = kept;
+    return document.querySelector("#sheet-body, .sheet-body")?.textContent ?? document.body.textContent;
+  }, planted.id);
+  ok(/46 older goes cleared/.test(emptied) && !/No attempts yet/.test(emptied), "with no recent goes left it still says so");
+
   // --- If the summary can't be written, nothing is let go.
   const refused = await page.evaluate(async (id) => {
     const { library } = await import("/js/store.js");
