@@ -292,3 +292,49 @@ removed; `pdf-fonts.js` still embeds Nunito for PDF export.
      `print-pdf.js`).
   5. Update the header logo `img` dimensions if resized (`44×44` here).
 
+
+## v190 — the history has a limit, and backups keep newer decks
+
+From the review of 28 December 2026 (*"We should be able to purge old attempts,
+there's no point keeping recordings beyond 5 old"*).
+
+**The newest five goes of each phrase are kept.** Every go used to be stored
+for good, about 1 KB each, in a localStorage of about 5 MB: at a few thousand
+the phone was full and nothing saved. `library.prune` runs at start, before
+anything else saves, and for a phrase each time a go is recorded. What it lets
+go is folded into `library.past` (`xerra.past`): how many, how many good, the
+best, first and latest score, and the Review ladder as far as the last finished
+day. Everything that read the whole history (level two, `reviewOf`, best score,
+Weak spots, *up N points since your first go*) reads the summary plus the five,
+and gives the same answer; `history-limit.js` compares the two over 300 random
+histories. Three choices worth knowing:
+
+- Goes from today all stay until tomorrow. A score may still be on its way, and
+  the day's count and a lesson's result are read off today's goes.
+- The sound-by-sound detail is dropped after its day. Only the go just made
+  ever shows it.
+- The shorter list is written before the summary. On a full phone nothing fits
+  until it has been. If either write is refused, both keys go back.
+
+The recordings are deleted after, from a list on disk (`xerra.purgedAudio`), so
+closing the app part way leaves none behind.
+`prune` only lists them: a restore starts the deleting once all of it has
+fitted, or a rolled-back one would lose the audio of a go it put back.
+
+**Backups are format 2**: they carry `past` and `seeded`. An older app would
+drop `past` and the levels with it, so it must refuse the file. Format 1 and
+untagged files are still read. `seeded` is what lets a restore bring back the
+decks that shipped after the backup; for a backup without it, its date
+is held against when each deck shipped (`DECK_ARRIVED` in `store.js`): a card
+from a later deck is newer, any other card missing from the file was deleted.
+The first version asked the phone instead (on it now and not in the file means
+newer), which on a new phone, holding every built-in card, brought back all the
+deleted ones (Claude review of #181). One gap: a deck that had shipped but not
+yet reached the phone when it was backed up counts as deleted.
+
+**Pages of a pasted book are not counted in the sixty messages.** Past the
+newest thirty, a page's reading moves to the gloss store under `page:<id>` at
+start (`messages.packPages`) and is fetched when the page is opened.
+
+**A restore that is rolled back freezes saving until the reload**
+(`storageHealth.frozen`), because memory still holds the backup.

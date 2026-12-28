@@ -37,7 +37,7 @@ const { ok, done } = tally("backup-tag");
       formatOnly: refused({ format: 1, phrases: [] }),
     };
   });
-  ok(tags.app === "xerra" && tags.format === 1, `a backup names its app (${tags.app}, format ${tags.format})`);
+  ok(tags.app === "xerra" && tags.format === 2, `a backup names its app (${tags.app}, format ${tags.format})`);
   ok(tags.ownOk, "and this app's own backup reads back");
   ok(/Mum-o-lingo, not fin·o·lingo/.test(tags.sister || ""), `a sister app's backup is refused: ${tags.sister}`);
   ok(/sister apps/.test(tags.sisterUntagged || ""), `an untagged one of their shape too: ${tags.sisterUntagged}`);

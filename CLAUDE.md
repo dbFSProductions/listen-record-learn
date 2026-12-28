@@ -296,6 +296,10 @@ missing, `npx playwright@1.49.1 install chromium`.
 - `limits-and-decks.js`: the count under a long message and the refusal
   to send it; deleting a deck in one write, and nothing on a refused one.
 - `backup-tag.js`: a backup names its app; a sister app's is refused.
+- `history-limit.js`: five goes a phrase, the same level and Review as the
+  whole history gives, and a full phone rescued. `restore-and-pages.js`: an old
+  backup keeps newer decks, damaged cards, book pages past sixty, saving
+  frozen after a failed restore.
 - `take-order.js`: an older take finishing late leaves the newer on screen.
 - `drill-fixes.js`, `small-fixes.js`: v189's fixes from the December 2026
   review — the Record button mid-take, quiet typing, Back in Review, silent
@@ -366,7 +370,7 @@ state below changed, update this one.
 
 ## State
 
-- **v189 / `xerra-v189`** — `js/version.js` first, `sw.js` second.
+- **v190 / `xerra-v190`** — `js/version.js` first, `sw.js` second.
   (`VENDOR_CACHE`: `xerra-vendor-v2`.)
 - Home is ten tiles: Practice, Vocab, Real life, Grammar, Listen & read,
   Chat, Match, Build, About me, All Phrases; plus the Review strip, the
@@ -535,6 +539,9 @@ state below changed, update this one.
   The Record button is painted from the recorder; audio that arrives after you
   leave a page is dropped (`soundTicket`); a message's answer is not.
   `notes/drill.md`, `notes/voices.md`.
+- v190: the newest five goes of each phrase are kept, older ones folded into
+  `library.past` so levels and Review don't change; a restore keeps decks newer
+  than the backup (format 2); pasted book pages have no cap. `notes/project.md`.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
   place instead, not yet confirmed on the phone.

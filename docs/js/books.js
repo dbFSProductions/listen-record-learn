@@ -1,6 +1,6 @@
 // Books: pasted pages, imported EPUBs, the words looked up across pages.
 
-import { library, settings, LANGUAGES, messages, readingWordsDeck, books, bookStore } from "./store.js";
+import { library, settings, LANGUAGES, messages, readingWordsDeck, books, bookStore, uid } from "./store.js";
 import { readEpub, chunkChapters, pageHash } from "./epub.js";
 import { cardAssistant, WORKER_LIMITS } from "./card-assistant.js";
 import { esc, foldCard, limitField, overLimit, pageHead, state, toast, view } from "./core.js";
@@ -289,7 +289,8 @@ export function wireBookCard(fixedTitle = null) {
 }
 
 /* One page through /message as a book, saved as it arrives with its page
-   number — the count of that book's pages plus one — and opened. */
+   number — one past the book's highest, so a page you forgot in the middle
+   doesn't make two of the last — and opened. */
 async function readBookPage(title, text) {
   const language = LANGUAGES[settings.language];
   const read = await cardAssistant.readMessage(
@@ -297,7 +298,8 @@ async function readBookPage(title, text) {
     settings
   );
   if (!read.translation?.trim()) throw new Error("Nothing came back. Try again.");
-  const page = (bookList(settings.language).find((book) => book.title === title)?.pages.length ?? 0) + 1;
+  const sofar = bookList(settings.language).find((book) => book.title === title)?.pages ?? [];
+  const page = Math.max(0, ...sofar.map((entry) => Number(entry.source?.page) || 0)) + 1;
   const saved = messages.add({
     kind: "book",
     title,
@@ -377,9 +379,14 @@ export function renderBook() {
   };
   wireBookCard(title);
   view.querySelectorAll("[data-page-open]").forEach((button) =>
-    button.addEventListener("click", () => {
-      state.message = button.dataset.pageOpen;
+    button.addEventListener("click", async () => {
+      const id = button.dataset.pageOpen;
+      // An older page keeps its reading in the bigger store; see `packPages`.
+      const whole = await messages.unpackPage(id);
+      if (!inReader() || state.book !== title || state.message) return;
+      state.message = id;
       render();
+      if (!whole) toast("This page's English isn't on this phone any more. Paste the page again to have it read.");
     })
   );
   /* A word into the Vocab family, with the book as its situation — not into
@@ -522,16 +529,20 @@ export async function importEpubFile(file) {
        wrote its pages over the first's. */
     const sameAll = (b) => b.hashes?.length === hashes.length && b.hashes.every((h, i) => h === hashes[i]);
     const already = books.forLanguage(settings.language).find(sameAll);
+    /* The text first, then the book: a phone that refused the text used to
+       be left listing a book that could not be opened. */
+    const id = already?.id ?? uid();
+    await bookStore.putPages(id, pages.map((page) => page.text));
     const book =
       already ??
       books.add({
+        id,
         title,
         author: parsed.author || "",
         pageCount: pages.length,
         hashes,
         position: 0,
       });
-    await bookStore.putPages(book.id, pages.map((page) => page.text));
     if (already) books.update(book.id, { pageCount: pages.length, hashes });
     if (!inReader()) return;
     state.bookId = book.id;
@@ -719,7 +730,7 @@ export function renderImportedBook() {
       return;
     }
     const title = book.title;
-    await books.remove(book.id);
+    if (!(await books.remove(book.id))) return; // Not saved, and toasted as such.
     state.bookId = null;
     render();
     toast(`«${title}» forgotten. Any cards you kept from it are still in the library.`);

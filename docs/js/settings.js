@@ -1,7 +1,7 @@
 // Settings, the speed and scorer panels, and the version panel.
 
 import {
-  library, settings, audioStore, aiLog, LANGUAGES, RECALL_AFTER, attemptScore, defaultVoice, voicesFor,
+  library, settings, audioStore, aiLog, LANGUAGES, RECALL_AFTER, ATTEMPTS_KEEP, attemptScore, defaultVoice, voicesFor,
   voiceProvider, DAY_DONE_SECONDS, spokenText, RestoreFailed,
 } from "./store.js";
 import { speech, scoring } from "./speech.js";
@@ -311,6 +311,8 @@ export function renderSettings() {
       </label>
       <p class="tiny muted" style="margin:10px 0 0">
         ${library.phrases.length} phrases · ${library.attempts.length} attempts.
+        The newest ${ATTEMPTS_KEEP} goes at each phrase are kept, with their recordings; older ones are cleared
+        the next day and still count towards its level and Review.
         iOS can clear a web app's storage if it goes unused for a long time, so export
         anything you'd be sorry to lose. The file holds your phrases, scores and
         everything you've written; not your recordings, drawings or book text.
