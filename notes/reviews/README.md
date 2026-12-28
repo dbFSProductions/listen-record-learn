@@ -129,3 +129,13 @@ failed to start or was too short left the take on screen "scoring" for good.
 The counter now decides only whether a new take may be put up; a score goes
 to whichever take is on screen (`state.attempt.id`). `take-order.js` holds A's
 score back and cancels B: on the first version the screen stayed pending.
+
+## v187 — saved data, from the 28 December 2026 review and `2026-12-v185-antigravity.md`
+
+Fixed from Antigravity's v185 review: #3 (a card with no deck goes to My
+phrases, broken lists are refused), #4 (`removeMany` clears every key before
+putting any back), #5 (saving is frozen after a failed restore), #7
+(`tx.onabort`), the seeded-before-saved half of #10, and the delete and import
+order for books, pages and messages. New in ours: the limit on the history, a
+restore keeping newer decks, and book pages outside the sixty-message cap. The
+reasoning is at the end of `notes/project.md`.

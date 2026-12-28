@@ -30,6 +30,8 @@ const KEYS = {
   reviewAside: "xerra.reviewAside",
   reviewFirst: "xerra.reviewFirst",
   retired: "xerra.retired",
+  past: "xerra.past",
+  purgedAudio: "xerra.purgedAudio",
 };
 
 /* Level two. A phrase is read aloud until it has been said well four times;
@@ -51,6 +53,9 @@ const REVIEW_STEP_BACK = 2;
 /* Missed on this many days running, a card is rested this many days. */
 const REVIEW_REST_AFTER = 3;
 const REVIEW_REST_DAYS = 7;
+/* Goes kept in full for each phrase; older ones are folded into
+   `library.past` (see `library.prune`). */
+export const ATTEMPTS_KEEP = 5;
 /* A card shown in Review and not said is put away this many days. */
 export const REVIEW_ASIDE_DAYS = 3;
 /* The fifth string in deck-key space, after `*`, `★`, `family:` and
@@ -1054,6 +1059,7 @@ async function idbPut(store, key, value) {
     tx.objectStore(store).put(value, key);
     tx.oncomplete = resolve;
     tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error ?? new DOMException("The write was stopped.", "AbortError"));
   });
 }
 
@@ -1074,6 +1080,19 @@ async function idbDelete(store, key) {
     tx.objectStore(store).delete(key);
     tx.oncomplete = resolve;
     tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error ?? new DOMException("The write was stopped.", "AbortError"));
+  });
+}
+
+/* Many keys in one transaction: all go or none do. */
+async function idbDeleteMany(store, keys) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, "readwrite");
+    for (const key of keys) tx.objectStore(store).delete(key);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error ?? new DOMException("The write was stopped.", "AbortError"));
   });
 }
 
@@ -1094,6 +1113,7 @@ async function idbClear(store) {
     tx.objectStore(store).clear();
     tx.oncomplete = resolve;
     tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error ?? new DOMException("The write was stopped.", "AbortError"));
   });
 }
 
@@ -1103,6 +1123,7 @@ export const audioStore = {
   putRecording: (key, blob) => idbPut(STORE_RECORDINGS, key, blob),
   getRecording: (key) => idbGet(STORE_RECORDINGS, key),
   deleteRecording: (key) => idbDelete(STORE_RECORDINGS, key),
+  deleteRecordings: (keys) => idbDeleteMany(STORE_RECORDINGS, keys),
   recordingKeys: () => idbKeys(STORE_RECORDINGS),
   clearModelCache: () => idbClear(STORE_MODEL),
   modelKeys: () => idbKeys(STORE_MODEL),
@@ -1136,6 +1157,7 @@ export const bookStore = {
 
   putGloss: (hash, gloss) => idbPut(STORE_GLOSSES, hash, gloss),
   getGloss: (hash) => idbGet(STORE_GLOSSES, hash),
+  deleteGloss: (hash) => idbDelete(STORE_GLOSSES, hash),
 
   /* Every gloss on the device, for the export. Keyed by hash, so a backup
      restored onto a phone that already has some simply overwrites like with
@@ -1179,9 +1201,14 @@ export const storageHealth = {
   failures: 0,
   lastError: null,
   onFailure: null,
+  /* Set once a restore has been rolled back. Memory then holds the backup
+     that did not fit while the disk holds the library as it was, and any save
+     before the reload would put the one over the other. */
+  frozen: false,
 };
 
 function writeJSON(key, value) {
+  if (storageHealth.frozen) return false;
   try {
     localStorage.setItem(key, JSON.stringify(value));
     return true;
@@ -1212,13 +1239,30 @@ export class RestoreFailed extends Error {}
    refused; one that names none was written before the tag, and Settings says
    it cannot tell where it came from. */
 export const BACKUP_APP = "xerra";
-export const BACKUP_FORMAT = 1;
+/* 2 (v187): older goes arrive folded in `past`. An app that didn't know the
+   field would drop them, and the levels with them, so it must refuse the file.
+   Format 1 is still read. */
+export const BACKUP_FORMAT = 2;
 const BACKUP_NAMES = {
   xerra: "fin·o·lingo",
   debolingo: "Deb-o-lingo",
   mumolingo: "Mum-o-lingo",
   dadolingo: "Dad-o-lingo",
 };
+
+const isListOfRecords = (list) => Array.isArray(list) && list.every((item) => item && typeof item === "object");
+
+/* A phrase with no deck stopped the app at every start: the deck lists sort
+   and split the name. It is a good card with nowhere to live, so it goes to
+   My phrases rather than being refused. The lists are read without checking
+   all over the app, so a broken one is emptied here. */
+function mendPhrase(phrase) {
+  if (typeof phrase.deck !== "string" || !phrase.deck.trim()) phrase.deck = MY_PHRASES;
+  for (const key of ["notes", "replies"]) {
+    if (phrase[key] != null && !isListOfRecords(phrase[key])) phrase[key] = [];
+  }
+  return phrase;
+}
 
 export function backupProblem(parsed) {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return "That isn't a backup file.";
@@ -1250,6 +1294,8 @@ export function backupProblem(parsed) {
     const strings = ["deck", "translation", "focusNote", "picture", "sounds", "situation", "voice", "gender"];
     const wrong = strings.find((key) => phrase?.[key] != null && typeof phrase[key] !== "string");
     if (!ok || wrong) return `Phrase ${i + 1} in that file is damaged${wrong ? ` (its ${wrong})` : ""}.`;
+    const list = ["notes", "replies"].find((key) => phrase[key] != null && !isListOfRecords(phrase[key]));
+    if (list) return `Phrase ${i + 1} in that file is damaged (its ${list}).`;
     if (ids.has(phrase.id)) return `Two phrases in that file share an id (${phrase.id}).`;
     ids.add(phrase.id);
   }
@@ -1258,6 +1304,7 @@ export function backupProblem(parsed) {
     if (!attempt || typeof attempt !== "object" || typeof attempt.id !== "string" || typeof attempt.phraseID !== "string") {
       return `Attempt ${i + 1} in that file is damaged.`;
     }
+    if (attempt.words != null && !isListOfRecords(attempt.words)) return `Attempt ${i + 1} in that file is damaged (its words).`;
   }
   return null;
 }
@@ -1361,6 +1408,86 @@ export const customDecks = {
 
 // ------------------------------------------------------------------ library
 
+/* A scored attempt counts if it passed; an unscored one on its own. */
+const isMiss = (attempt) => attemptScore(attempt) != null && attemptScore(attempt) < RECALL_PASS;
+const isGoodAttempt = (attempt) => !attemptScoringFailed(attempt) && !isMiss(attempt);
+
+/** One finished day on the review ladder. */
+const climb = ({ streak, missRun }, missed) =>
+  missed
+    ? { streak: Math.max(0, streak - REVIEW_STEP_BACK), missRun: missRun + 1 }
+    : { streak: Math.min(streak + 1, REVIEW_DAYS.length), missRun: 0 };
+
+/** Add one go to a phrase's summary of old ones. Oldest first. */
+function foldAttempt(past, attempt) {
+  const next = {
+    ...(past ?? { n: 0, good: 0, best: null, first: null, latest: null, last: null, streak: 0, missRun: 0, day: null, missed: false }),
+  };
+  next.n += 1;
+  if (isGoodAttempt(attempt)) next.good += 1;
+  const score = attemptScore(attempt);
+  if (typeof score === "number") {
+    next.best = Math.max(next.best ?? 0, score);
+    next.first ??= score;
+    if (!attemptScoringFailed(attempt)) next.latest = score;
+  }
+  const at = new Date(attempt.recordedAt);
+  if (attemptScoringFailed(attempt) || Number.isNaN(at.getTime())) return next;
+  const day = at.toDateString();
+  if (next.day !== day) {
+    if (next.day) Object.assign(next, climb(next, next.missed));
+    next.day = day;
+    next.missed = false;
+  }
+  next.missed ||= isMiss(attempt);
+  next.last = at.getTime();
+  return next;
+}
+
+/** A stored or imported `past`, with anything not shaped like one dropped. */
+function cleanPast(data) {
+  const past = {};
+  for (const [id, p] of Object.entries(data && typeof data === "object" && !Array.isArray(data) ? data : {})) {
+    if (!p || typeof p !== "object") continue;
+    const number = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
+    past[id] = {
+      n: number(p.n) ?? 0,
+      good: number(p.good) ?? 0,
+      best: number(p.best),
+      first: number(p.first),
+      latest: number(p.latest),
+      last: number(p.last),
+      streak: number(p.streak) ?? 0,
+      missRun: number(p.missRun) ?? 0,
+      day: typeof p.day === "string" ? p.day : null,
+      missed: p.missed === true,
+    };
+  }
+  return past;
+}
+
+/* What is on disk under some keys, and putting it back. Every key is cleared
+   before any is written: the strings fitted together before, and one at a time
+   the first could be refused while a longer second was still there. Returns
+   the keys that did not go back. */
+const storedStrings = (keys) => Object.fromEntries(keys.map((key) => [key, localStorage.getItem(key)]));
+
+function putBack(stored) {
+  for (const key of Object.keys(stored)) localStorage.removeItem(key);
+  const lost = [];
+  for (const [key, value] of Object.entries(stored)) {
+    if (value === null) continue;
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // Checked below.
+    }
+    if (localStorage.getItem(key) !== value) lost.push(key);
+  }
+  if (lost.length) console.warn("Couldn't put back", lost);
+  return lost;
+}
+
 export const library = {
   phrases: [],
   attempts: [],
@@ -1370,12 +1497,17 @@ export const library = {
        the stored list used to stop the app at start (Codex review, #1). */
     const phrases = readJSON(KEYS.phrases, []);
     const attempts = readJSON(KEYS.attempts, []);
-    this.phrases = (Array.isArray(phrases) ? phrases : []).filter(
-      (p) => p && typeof p === "object" && typeof p.id === "string" && typeof p.text === "string"
-    );
+    this.phrases = (Array.isArray(phrases) ? phrases : [])
+      .filter((p) => p && typeof p === "object" && typeof p.id === "string" && typeof p.text === "string")
+      .map(mendPhrase);
     this.attempts = (Array.isArray(attempts) ? attempts : []).filter(
       (a) => a && typeof a === "object" && typeof a.phraseID === "string"
     );
+    for (const a of this.attempts) if (a.words != null && !isListOfRecords(a.words)) a.words = [];
+    this.past = cleanPast(readJSON(KEYS.past, {}));
+    // First, so a full phone has room again before anything below saves.
+    this.prune();
+    this.clearPurgedAudio();
     this.loadAside(readJSON(KEYS.reviewAside, {}));
     customDecks.load();
     this.loadFirst(readJSON(KEYS.reviewFirst, []));
@@ -1407,7 +1539,7 @@ export const library = {
     /* Withdrawn seed cards go, unless you have practised them. Done before
        `existing` is built so a retired text can be re-offered later if it ever
        comes back into the decks under the same words. */
-    const practised = new Set(this.attempts.map((a) => a.phraseID));
+    const practised = new Set([...this.attempts.map((a) => a.phraseID), ...Object.keys(this.past)]);
     const kept = this.phrases.filter(
       (p) => !SEED_RETIRED.has(p.text) || practised.has(p.id)
     );
@@ -1482,8 +1614,12 @@ export const library = {
     }));
 
     if (!newcomers.length && !replacedPhrase && !retired && !backfilled) return;
+    if (newcomers.length) this.phrases.push(...newcomers);
+    /* The cards first, and "already offered" only once they are on disk: the
+       other way round, a full phone marked them offered, lost them at the next
+       start and never offered them again. */
+    if (!this.savePhrases()) return;
     if (newcomers.length) {
-      this.phrases.push(...newcomers);
       /* Only on a phone that already had seed content: on a first install
          everything is new and Review starts the ordinary way. */
       const queued = seeded.size
@@ -1495,7 +1631,6 @@ export const library = {
       }
       writeJSON(KEYS.seeded, [...new Set([...seeded, ...SEED_PHRASES.map((p) => p.text)])]);
     }
-    this.savePhrases();
   },
 
   savePhrases() {
@@ -1719,29 +1854,20 @@ export const library = {
      failure is toasted by writeJSON (Codex's follow-up). Returns whether it
      happened. */
   async removeMany(ids) {
-    const before = { phrases: this.phrases, attempts: this.attempts };
+    const before = { phrases: this.phrases, attempts: this.attempts, past: this.past };
     /* What is on disk, exactly — not what is in memory. They can differ: a
        card whose own save was refused is in memory only, and rewriting the
        larger in-memory list could be refused again, leaving the shortened
        list on disk (Codex, #176). The stored strings fitted before, so they
        fit again once the shortened one is gone. */
-    const stored = { [KEYS.phrases]: localStorage.getItem(KEYS.phrases), [KEYS.attempts]: localStorage.getItem(KEYS.attempts) };
+    const stored = storedStrings([KEYS.phrases, KEYS.attempts, KEYS.past]);
     const doomed = this.attempts.filter((a) => ids.has(a.phraseID));
     this.attempts = this.attempts.filter((a) => !ids.has(a.phraseID));
     this.phrases = this.phrases.filter((p) => !ids.has(p.id));
-    if (!(this.savePhrases() & this.saveAttempts())) {
-      this.phrases = before.phrases;
-      this.attempts = before.attempts;
-      for (const [key, value] of Object.entries(stored)) {
-        localStorage.removeItem(key);
-        if (value === null) continue;
-        try {
-          localStorage.setItem(key, value);
-        } catch {
-          // Checked below.
-        }
-        if (localStorage.getItem(key) !== value) console.warn("Couldn't put back", key);
-      }
+    this.past = Object.fromEntries(Object.entries(this.past).filter(([id]) => !ids.has(id)));
+    if (!(this.savePhrases() && this.saveAttempts() && this.savePast())) {
+      Object.assign(this, before);
+      putBack(stored);
       return false;
     }
     let retired = false;
@@ -1757,6 +1883,103 @@ export const library = {
     return true;
   },
 
+  /* The goes that have been let go, one short record per phrase:
+       n        how many
+       good     how many counted towards level two
+       best     the best score among them; first and latest, the end ones
+       last     when the latest was made
+       streak, missRun   the review ladder as far as the last finished day
+       day, missed       the day it stops in, which a kept go may share
+     Nothing else in the app reads an old go, so with this a phrase's level,
+     its place in Review and its best score are what they were. */
+  past: {},
+
+  savePast() {
+    return writeJSON(KEYS.past, this.past);
+  },
+
+  /* Every go used to be kept for good, words, sounds and recording, at about
+     1 KB each in a store of about 5 MB: a few thousand goes in, the phone was
+     full and nothing saved (v187). Now the newest ATTEMPTS_KEEP of each phrase
+     are kept. Everything said today stays until tomorrow as well: a score may
+     still be on its way, and the day's count and a lesson's result are read
+     off today's goes. The sound-by-sound detail is only ever shown on the go
+     just made, so it goes after its day.
+
+     The shorter list is written before the summary, because on a full phone
+     nothing fits until it has been. If either is refused, both go back.
+     Returns whether it saved the attempts. */
+  prune(phraseIDs = null) {
+    const today = localDay();
+    const time = (a) => new Date(a.recordedAt).getTime() || 0;
+    const fromToday = (a) => time(a) > 0 && localDay(new Date(time(a))) >= today;
+    const byPhrase = new Map();
+    for (const a of this.attempts) {
+      if (phraseIDs && !phraseIDs.includes(a.phraseID)) continue;
+      if (!byPhrase.has(a.phraseID)) byPhrase.set(a.phraseID, []);
+      byPhrase.get(a.phraseID).push(a);
+    }
+    const past = { ...this.past };
+    const gone = new Set();
+    for (const [id, list] of byPhrase) {
+      const old = list
+        .sort((a, b) => time(b) - time(a))
+        .filter((a, i) => i >= ATTEMPTS_KEEP && !fromToday(a))
+        .reverse();
+      if (!old.length) continue;
+      past[id] = old.reduce(foldAttempt, past[id] ?? null);
+      for (const a of old) gone.add(a);
+    }
+    let slimmed = false;
+    const attempts = this.attempts
+      .filter((a) => !gone.has(a))
+      .map((a) => {
+        if (fromToday(a) || !a.words?.some((word) => word.phonemes)) return a;
+        slimmed = true;
+        // A copy: the drill may still be showing this one.
+        return { ...a, words: a.words.map(({ phonemes, ...word }) => word) };
+      });
+    if (!gone.size && !slimmed) return false;
+
+    const before = { attempts: this.attempts, past: this.past };
+    const stored = storedStrings([KEYS.attempts, KEYS.past]);
+    this.attempts = attempts;
+    this.past = past;
+    if (!(this.saveAttempts() && (!gone.size || this.savePast()))) {
+      Object.assign(this, before);
+      putBack(stored);
+      return false;
+    }
+    const audio = [...gone].map((a) => a.id).filter(Boolean);
+    if (audio.length) {
+      writeJSON(KEYS.purgedAudio, [...readJSON(KEYS.purgedAudio, []), ...audio]);
+      this.clearPurgedAudio();
+    }
+    return true;
+  },
+
+  /* The recordings behind them. Listed on disk until they are gone, so one
+     the app was closed on is finished at the next start. A go that is in the
+     list again, from a backup, keeps its audio. */
+  async clearPurgedAudio() {
+    if (this.clearingAudio) return; // It reads the list again when it is done.
+    this.clearingAudio = true;
+    try {
+      for (;;) {
+        const listed = readJSON(KEYS.purgedAudio, []);
+        if (!Array.isArray(listed) || !listed.length) return;
+        const here = new Set(this.attempts.map((a) => a.id));
+        await audioStore.deleteRecordings(listed.filter((id) => !here.has(id)));
+        const done = new Set(listed);
+        if (!writeJSON(KEYS.purgedAudio, readJSON(KEYS.purgedAudio, []).filter((id) => !done.has(id)))) return;
+      }
+    } catch {
+      // Still listed; next time.
+    } finally {
+      this.clearingAudio = false;
+    }
+  },
+
   attemptsFor(phraseID) {
     return this.attempts
       .filter((a) => a.phraseID === phraseID)
@@ -1766,6 +1989,7 @@ export const library = {
   bestScore(phraseID) {
     const scores = this.attemptsFor(phraseID)
       .map(attemptScore)
+      .concat(this.past[phraseID]?.best)
       .filter((s) => typeof s === "number");
     return scores.length ? Math.max(...scores) : null;
   },
@@ -1774,9 +1998,7 @@ export const library = {
      one counts on its own, because with no Azure key there is no score to
      judge it by and a phrase would otherwise never leave level one. */
   goodAttempts(phraseID) {
-    return this.attemptsFor(phraseID).filter(
-      (a) => !attemptScoringFailed(a) && (attemptScore(a) == null || attemptScore(a) >= RECALL_PASS)
-    ).length;
+    return (this.past[phraseID]?.good ?? 0) + this.attemptsFor(phraseID).filter(isGoodAttempt).length;
   },
 
   /** True once the phrase should be drilled from memory instead of read. */
@@ -1815,28 +2037,21 @@ export const library = {
     const attempts = [...this.attemptsFor(phraseID)]
       .filter((a) => !attemptScoringFailed(a))
       .sort((a, b) => new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime());
-    if (!attempts.length) return null;
-    /* One verdict per day: a day with any miss in it is a miss day. */
-    const daysMissed = new Map();
+    const past = this.past[phraseID];
+    if (!attempts.length && !past?.last) return null;
+    /* One verdict per day: a day with any miss in it is a miss day. The goes
+       already let go come first, their last day still open. */
+    const daysMissed = new Map(past?.day ? [[past.day, past.missed]] : []);
     for (const attempt of attempts) {
       const day = new Date(attempt.recordedAt).toDateString();
-      const score = attemptScore(attempt);
-      const missed = score != null && score < RECALL_PASS;
-      daysMissed.set(day, (daysMissed.get(day) ?? false) || missed);
+      daysMissed.set(day, (daysMissed.get(day) ?? false) || isMiss(attempt));
     }
-    let streak = 0; // the rung reached, 0 to REVIEW_DAYS.length
-    let missRun = 0; // miss days running, ended by a good day
-    for (const missed of daysMissed.values()) {
-      if (missed) {
-        streak = Math.max(0, streak - REVIEW_STEP_BACK);
-        missRun += 1;
-      } else {
-        streak = Math.min(streak + 1, REVIEW_DAYS.length);
-        missRun = 0;
-      }
-    }
+    // The rung reached, 0 to REVIEW_DAYS.length, and miss days running.
+    let ladder = { streak: past?.streak ?? 0, missRun: past?.missRun ?? 0 };
+    for (const missed of daysMissed.values()) ladder = climb(ladder, missed);
+    const { streak, missRun } = ladder;
     const resting = missRun >= REVIEW_REST_AFTER;
-    const last = new Date(attempts[attempts.length - 1].recordedAt).getTime();
+    const last = attempts.length ? new Date(attempts[attempts.length - 1].recordedAt).getTime() : past.last;
     const interval = resting ? REVIEW_REST_DAYS : REVIEW_DAYS[Math.max(streak, 1) - 1];
     /* Due at the start of a day, not to the minute: a card said at 06:40 is
        due from midnight, so a session at 06:30 the next morning finds it.
@@ -1880,7 +2095,7 @@ export const library = {
         (a, b) => new Date(b.recordedAt) - new Date(a.recordedAt)
       );
       const latestScored = attempts.find((a) => typeof attemptScore(a) === "number");
-      const score = latestScored ? attemptScore(latestScored) : null;
+      const score = latestScored ? attemptScore(latestScored) : this.past[phrase.id]?.latest ?? null;
       const resting = Boolean(this.reviewOf(phrase.id)?.resting);
       if (resting || (score != null && score < WEAK_THRESHOLD)) {
         items.push({ phrase, score, resting });
@@ -1916,7 +2131,7 @@ export const library = {
       .filter(({ review }) => review && review.last < midnight.getTime())
       .sort((a, b) => a.review.dueAt - b.review.dueAt)
       .map(({ phrase }) => phrase);
-    const fresh = open.filter((p) => !this.attemptsFor(p.id).length);
+    const fresh = open.filter((p) => !this.attemptsFor(p.id).length && !this.past[p.id]);
     for (let i = fresh.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [fresh[i], fresh[j]] = [fresh[j], fresh[i]];
@@ -2037,7 +2252,7 @@ export const library = {
       this.saveFirst();
     }
     this.attempts.push(attempt);
-    this.saveAttempts();
+    if (!this.prune([attempt.phraseID])) this.saveAttempts();
   },
 
   updateAttempt(attempt) {
@@ -2075,6 +2290,8 @@ export const library = {
         exportedAt: new Date().toISOString(),
         phrases: this.phrases,
         attempts: this.attempts,
+        past: this.past,
+        seeded: readJSON(KEYS.seeded, []),
         aboutMe: aboutMe.turns,
         decks: customDecks.byLanguage,
         progress: progress.lessons,
@@ -2132,6 +2349,7 @@ export const library = {
       storageHealth.lastError = error;
     }
     if (storageHealth.failures === failuresBefore) return;
+    storageHealth.frozen = true;
     /* Every `xerra.*` key goes, not only the ones the copy holds (Codex's
        follow-up): a key the import created — attempts, on a phone with none
        yet — kept its megabytes and left no room to put the phrases back.
@@ -2143,15 +2361,7 @@ export const library = {
       if (key?.startsWith("xerra.")) current.push(key);
     }
     for (const key of current) localStorage.removeItem(key);
-    const lost = [];
-    for (const [key, value] of Object.entries(snapshot)) {
-      try {
-        localStorage.setItem(key, value);
-      } catch {
-        // Checked below.
-      }
-      if (localStorage.getItem(key) !== value) lost.push(key);
-    }
+    const lost = putBack(snapshot);
     if (lost.length) {
       throw new RestoreFailed(
         `The phone ran out of room part way, and ${lost.map((k) => k.replace("xerra.", "")).join(", ")} could not be put back.`
@@ -2162,11 +2372,18 @@ export const library = {
 
   applyBackup(parsed) {
     const ids = new Set(parsed.phrases.map((phrase) => phrase.id));
-    this.phrases = parsed.phrases;
+    const mine = new Set(this.phrases.map((phrase) => phrase.text));
+    this.phrases = parsed.phrases.map(mendPhrase);
     // An attempt whose phrase is not in the file has nothing to hang off.
     this.attempts = (parsed.attempts ?? []).filter((attempt) => ids.has(attempt.phraseID));
+    // Absent in a backup taken before older goes were folded up: they are all there.
+    this.past = Object.fromEntries(Object.entries(cleanPast(parsed.past)).filter(([id]) => ids.has(id)));
     this.savePhrases();
-    this.saveAttempts();
+    /* The old history goes before the new one is written, and a long one is
+       shortened before it is: a backup from a full phone must fit. */
+    localStorage.removeItem(KEYS.attempts);
+    this.savePast();
+    if (!this.prune()) this.saveAttempts();
     // Absent in a file exported before the interview existed, which is not an
     // error — those backups simply have no conversation to restore. Same for
     // the hand-made deck names: an older backup's decks are all implied by its
@@ -2199,6 +2416,17 @@ export const library = {
       settings.sayAs = cleanSayAs(parsed.sayAs);
       settings.save();
     }
+    /* The decks that came with the app after the backup was made. The phone
+       has them down as already offered, so a restore used to take them away
+       for good (v187). The backup's own list says what it had been offered. A
+       backup from before it carried the list can't tell a card that is newer
+       from one deleted, so the phone decides: a card on it now and not in the
+       file is offered again; one on neither was deleted, and stays so. */
+    const offered = Array.isArray(parsed.seeded)
+      ? parsed.seeded.filter((text) => typeof text === "string")
+      : readJSON(KEYS.seeded, []).filter((text) => !mine.has(text));
+    writeJSON(KEYS.seeded, [...new Set([...offered, ...this.phrases.map((phrase) => phrase.text)])]);
+    this.installNewSeedContent();
   },
 };
 
@@ -2327,18 +2555,65 @@ export const aboutMe = {
    last; capped, since a phone's storage is evictable and the phrases worth
    having are already cards. Rides in export/import with the phrases. */
 const MESSAGES_KEEP = 60;
+/* Pages of a pasted book sit in this list too, and are not counted in the
+   sixty: they used to be, so page 61 silently deleted page 1 and the words
+   looked up on it (v187). They all stay until the book is forgotten. What is
+   heavy about a page is its reading (every word glossed), so past the newest
+   PAGES_FULL that part moves to the store imported books keep theirs in,
+   which rides in the backup already, and is fetched when the page is opened. */
+const PAGES_FULL = 30;
+const pageGlossKey = (id) => `page:${id}`;
+
+function capMessages(items) {
+  let room = MESSAGES_KEEP;
+  return items
+    .slice()
+    .reverse()
+    .filter((item) => item.kind === "book" || room-- > 0)
+    .reverse();
+}
 
 export const messages = {
   items: [],
+  unpacked: new Set(), // pages opened this session, which stay whole in memory
 
   load() {
     const stored = readJSON(KEYS.messages, null);
-    this.items = Array.isArray(stored) ? stored.slice(-MESSAGES_KEEP) : [];
+    this.items = Array.isArray(stored) ? capMessages(stored.filter((item) => item && typeof item === "object")) : [];
+    this.packPages();
   },
 
   save() {
-    if (this.items.length > MESSAGES_KEEP) this.items = this.items.slice(-MESSAGES_KEEP);
-    writeJSON(KEYS.messages, this.items);
+    this.items = capMessages(this.items);
+    return writeJSON(KEYS.messages, this.items);
+  },
+
+  /* At start only, while no page is open. The readings are on the other side
+     before any is let go of here. */
+  async packPages() {
+    const old = this.items.filter((item) => item.kind === "book").slice(0, -PAGES_FULL).filter((item) => item.read && !item.read.packed);
+    if (!old.length) return;
+    const readings = old.map((item) => item.read);
+    try {
+      await bookStore.putGlosses(Object.fromEntries(old.map((item) => [pageGlossKey(item.id), item.read])));
+    } catch {
+      return; // Still whole; next time.
+    }
+    old.forEach((item, i) => {
+      if (item.read === readings[i] && !this.unpacked.has(item.id)) item.read = { packed: true };
+    });
+    this.save();
+  },
+
+  /** Make a page whole again before it is shown. False if its reading has gone. */
+  async unpackPage(id) {
+    this.unpacked.add(id);
+    const item = this.find(id);
+    if (!item?.read?.packed) return Boolean(item);
+    const read = await bookStore.getGloss(pageGlossKey(id)).catch(() => null);
+    if (!read) return false;
+    item.read = read;
+    return true;
   },
 
   add(entry) {
@@ -2373,8 +2648,15 @@ export const messages = {
   },
 
   remove(id) {
-    this.items = this.items.filter((item) => item.id !== id);
-    this.save();
+    const before = this.items;
+    const item = this.find(id);
+    this.items = this.items.filter((entry) => entry.id !== id);
+    if (!this.save()) {
+      this.items = before;
+      return false;
+    }
+    if (item?.kind === "book") bookStore.deleteGloss(pageGlossKey(id)).catch(() => null);
+    return true;
   },
 
   forLanguage(language) {
@@ -2383,7 +2665,7 @@ export const messages = {
 
   replace(items) {
     this.items = Array.isArray(items)
-      ? items.filter((item) => item && typeof item === "object" && typeof item.text === "string" && item.id).slice(-MESSAGES_KEEP)
+      ? capMessages(items.filter((item) => item && typeof item === "object" && typeof item.text === "string" && item.id))
       : [];
     this.save();
   },
@@ -2508,7 +2790,7 @@ export const books = {
   },
 
   save() {
-    writeJSON(KEYS.books, this.items);
+    return writeJSON(KEYS.books, this.items);
   },
 
   add(entry) {
@@ -2566,9 +2848,14 @@ export const books = {
   /* Forgetting a book drops its record and its pages, and leaves every card
      it made behind — the same bargain as forgetting a message or a chat. */
   async remove(id) {
+    const before = this.items;
     this.items = this.items.filter((book) => book.id !== id);
-    this.save();
-    await bookStore.deletePages(id);
+    if (!this.save()) {
+      this.items = before;
+      return false;
+    }
+    await bookStore.deletePages(id).catch(() => null);
+    return true;
   },
 
   replace(items) {

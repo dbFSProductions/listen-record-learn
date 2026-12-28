@@ -23,7 +23,9 @@ export async function showHistory(phrase) {
     return;
   }
 
-  const scores = [...attempts].reverse().map(attemptScore).filter((s) => s != null);
+  // The first score may belong to a go that has since been let go.
+  const past = library.past[phrase.id];
+  const scores = [past?.first, ...[...attempts].reverse().map(attemptScore)].filter((s) => s != null);
   let trend = "";
   if (scores.length >= 2) {
     const change = scores[scores.length - 1] - scores[0];
@@ -57,7 +59,14 @@ export async function showHistory(phrase) {
          </div>`
          )
          .join("")}
-     </div>`
+     </div>
+     ${
+       past?.n
+         ? `<p class="tiny muted" id="history-past" style="margin:12px 0 0">${past.n} older ${
+             past.n === 1 ? "go" : "goes"
+           } cleared to save space. ${past.n === 1 ? "It still counts" : "They still count"} towards this phrase's level and Review.</p>`
+         : ""
+     }`
   );
 
   sheetBody.querySelectorAll("[data-play]").forEach((button) =>

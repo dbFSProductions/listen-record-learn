@@ -525,8 +525,8 @@ export function renderMessage() {
   if (voiceNote) paintNote();
   if (document.getElementById("msg-forget")) document.getElementById("msg-forget").onclick = () => {
     stopEverything();
+    if (!messages.remove(item.id)) return; // Not saved, and toasted as such.
     dropNoteAudio(item);
-    messages.remove(item.id);
     state.message = null;
     render();
     toast("Forgotten. Any cards you kept from it are still in the library.");
