@@ -685,3 +685,21 @@ recording.
 - Porting notes for `deb-o-lingo` and `mum-o-lingo` live in
   `notes/project.md`.
 
+### v187 — Seasonal festive overlay (Christmas / New Year / Three Kings)
+
+- Auto-expiring seasonal layer active **Dec 15 – Jan 11** local calendar date
+  (`festiveSeason` / `applyFestiveTheme` / `festiveRibbonHTML` in `docs/js/core.js`).
+  Reverts automatically to the pure Warm Mediterranean base on Jan 12 with no
+  teardown needed. Query overrides for previewing/testing: `?festive=0`,
+  `?festive=1`, `?festive=xmas`, `?festive=newyear`, `?festive=kings`.
+- Adds a compact single-row Catalan greeting ribbon above the Review strip on
+  Home only (zero impact on drill screen height): *Bones Festes!* (Dec 15–30),
+  *Feliç Any Nou!* (Dec 31–Jan 1), *Bons Reis!* (Jan 2–6), *Bon Any Nou!*
+  (Jan 7–11), with a Star of Bethlehem + Three Kings crown inline SVG emblem
+  and subtle twinkle animation disabled under `prefers-reduced-motion`.
+- Layers pine-emerald, holly-crimson, star-gold, and royal-plum accents plus
+  a subtle header glow in light and dark modes, a gold halo around the crest,
+  a `✦` beside the wordmark (`::after`, outside `.wordmark` text), and festive
+  confetti colours on lesson completion.
+
+
