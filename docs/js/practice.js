@@ -242,7 +242,7 @@ export function renderPractice(section = null) {
     ? pageHead(section, TILE_BY_KEY[section].title, sectionSub(), backLink())
     : `<header class="home-head">
          <div class="brand">
-           <img class="crest" src="icons/crest.png" alt="" width="34" height="34">
+           <img class="crest" src="icons/crest.png" alt="" width="44" height="44">
            <span class="wordmark">fin·o·lingo</span>
          </div>
          <div class="head-tools">

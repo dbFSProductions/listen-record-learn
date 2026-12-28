@@ -664,3 +664,24 @@ second tap on the same chip says it at Slow's rate, the next at full speed
 again: one control, rather than a row of Slow buttons under every chip.
 Punctuation is stripped from the chip's word, shown and said. Ignored while
 recording.
+
+### v186 — Warm Mediterranean & Tactile UI refresh
+
+- Refreshed palette, typography (**Plus Jakarta Sans** UI + **Fraunces**
+  editorial serif for phrases, wordmark, and completion/grammar prompts), and
+  elevated card surfaces across light (`#f6f2eb` / `#fffefb`) and dark
+  (`#131619` / `#1c2126`) themes.
+- Home tiles wear tonal gradients, soft top-right radial sheen, rounded icon
+  badges, and tactile press lips; the Review strip wears sea-glass teal with
+  an icon badge and pill CTA.
+- Practice path adds `36px` top padding on `.path` so the bobbing `START`
+  callout (with downward caret) clears `.unit-banner` cleanly; completed gold
+  nodes switch their check icon to `#2c2106`.
+- Nested child decks inside families (`.rows-spaced .row.filled.nested`) step
+  down from full-bleed rainbow banners to calm tinted cards with a crisp
+  `4px` `::before` accent bar.
+- Drill `.topbar` spacing tightened so `‹ Practice 1/5 ☆ ROAD QUIET Edit`
+  sits on a single row at 390px (still wraps on wide counts).
+- Porting notes for `deb-o-lingo` and `mum-o-lingo` live in
+  `notes/project.md`.
+

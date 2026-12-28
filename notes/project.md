@@ -259,3 +259,36 @@ Navigations are fetched by URL with `cache: "no-cache"`; a redirected
 response is handed back as a redirect (Safari refuses a followed response for
 a navigation). Neither has been exercised anywhere: the checks block the
 service worker. Watch Settings → Version after this lands.
+
+---
+
+## v186 — Warm Mediterranean & Tactile UI refresh
+
+Replaces the flat Duolingo-style primaries and Nunito with a warm
+paper/charcoal palette (`#f6f2eb` / `#131619` canvas, `#fffefb` / `#1c2126`
+elevated cards), sunlit accents (emerald `#1d9a6c`, cobalt `#2474d6`,
+terracotta `#e46b2e`, saffron `#f2b632`, plum `#7e57c2`, sea-glass
+`#0f9690`), and a vendored variable font pairing: **Plus Jakarta Sans** for UI
+and **Fraunces** for phrases (`docs/vendor/fonts/`). `nunito-latin.woff2` was
+removed; `pdf-fonts.js` still embeds Nunito for PDF export.
+
+- **Drill studio separation:** Listen (emerald), Record (terracotta hero, red
+  while recording), Yours (cobalt), and Next (deep ink `--text` on `--bg`).
+- **Hierarchy fixes:** nested child decks (`.rows-spaced .row.filled.nested`)
+  step down to tinted elevated cards with a `4px` `::before` accent bar; the
+  Practice path's `START` callout clears `.unit-banner` via `.path` top
+  padding; the drill topbar fits on one row at 390px.
+- **Porting to `deb-o-lingo` and `mum-o-lingo`:**
+  1. Copy `docs/vendor/fonts/plus-jakarta-sans-latin.woff2`,
+     `fraunces-latin.woff2`, and both `LICENSE-*.txt` files; remove
+     `nunito-latin.woff2`.
+  2. Replace `SHELL`'s font entry in `sw.js` and bump `VERSION` and
+     `VENDOR_CACHE`.
+  3. Port `docs/app.css` (same class names and `[hidden]` rules; check any
+     fork-specific rules such as parrot/medals classes).
+  4. Update `docs/index.html` (media-matched light/dark `theme-color`),
+     `docs/manifest.webmanifest` (`#f6f2eb` / `#1d9a6c`), and any hardcoded
+     light-ink hex maps (`DECK_INK` in `deck-manager.js`, `INK` in
+     `print-pdf.js`).
+  5. Update the header logo `img` dimensions if resized (`44×44` here).
+
