@@ -1637,7 +1637,7 @@ async function handleRecording({ blob, duration }, take) {
   const result = await scoring.score(blob, phrase, settings);
   if (result) {
     Object.assign(attempt, result);
-  } else if (scoring.lastNoMatch) {
+  } else if (scoring.heardNothing(blob)) {
     // Azure ran and heard nothing: not a good go, and no rung climbed.
     attempt.scoringFailed = true;
     attempt.engine = "Azure failed";

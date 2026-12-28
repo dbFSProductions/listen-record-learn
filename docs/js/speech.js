@@ -395,10 +395,14 @@ export const browserSpeech = {
 
 export const scoring = {
   lastError: null,
-  /* True only when Azure ran and heard no speech (NoMatch). A thrown network
-     or SDK-load error leaves it false: that attempt was spoken, just not
-     scored, and is filed the way an offline attempt always was. */
-  lastNoMatch: false,
+  /* The recordings Azure ran on and heard no speech in (NoMatch), kept by
+     recording because two goes can be in flight at once: a single flag let one
+     go read the other's answer. A failed connection is not in here: that go
+     was spoken, just not scored. */
+  silent: new WeakSet(),
+  heardNothing(recordingBlob) {
+    return this.silent.has(recordingBlob);
+  },
 
   /**
    * Pronunciation assessment for one recording. Catalan is on Azure's
@@ -406,7 +410,6 @@ export const scoring = {
    */
   async score(recordingBlob, phrase, settings) {
     this.lastError = null;
-    this.lastNoMatch = false;
     if (!settings.hasAzure) {
       this.lastError = "Scoring needs an Azure key — add one in Settings.";
       return null;
@@ -432,7 +435,7 @@ export const scoring = {
       );
 
       if (result.reason === SDK.ResultReason.NoMatch) {
-        this.lastNoMatch = true;
+        this.silent.add(recordingBlob);
         this.lastError =
           "Azure couldn't make out any speech — try again, a bit closer to the mic.";
         return null;

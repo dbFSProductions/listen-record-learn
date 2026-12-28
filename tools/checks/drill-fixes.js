@@ -247,6 +247,35 @@ const { ok, done } = tally("drill-fixes");
   ok(kept.score === 95, `it is filed with its score (${kept.score})`);
   ok(!/Working/.test(kept.label) && /couldn't keep/.test(kept.toast), `the button is free and the phone says why (${kept.toast})`);
 
+  // --- Two goes at once: the first loses the signal after Azure heard nothing
+  // in the second. Only the second is the silent one.
+  await page.evaluate(() => {
+    const Real = SpeechSDK.SpeechRecognizer;
+    let made = 0;
+    window.__answers = [];
+    window.__recogniser = Real;
+    SpeechSDK.SpeechRecognizer = function (config) {
+      Real.call(this, config);
+      const second = made++ === 1;
+      this.recognizeOnceAsync = (heard, failed) =>
+        setTimeout(() => {
+          window.__answers.push(second ? "second" : "first");
+          if (second) heard({ reason: 0, text: "" });
+          else failed("Failed to fetch");
+        }, second ? 30 : 3000);
+    };
+  });
+  const goesFor = (id) => page.evaluate(async (id) => (await import("/js/store.js")).library.attemptsFor(id).map((a) => ({ id: a.id, at: a.recordedAt, silent: Boolean(a.scoringFailed) })), id);
+  const earlier = (await goesFor(ids[1])).map((a) => a.id);
+  await take();
+  await page.waitForTimeout(500);
+  await take();
+  await page.waitForTimeout(4500);
+  const pair = (await goesFor(ids[1])).filter((a) => !earlier.includes(a.id)).sort((a, b) => a.at.localeCompare(b.at));
+  const order = await page.evaluate(() => { SpeechSDK.SpeechRecognizer = window.__recogniser; return window.__answers; });
+  ok(order[0] === "second" && order.length > 1, `the second go is answered first (${order.join()})`);
+  ok(pair.length === 2 && !pair[0].silent && pair[1].silent, `a go keeps its own answer (${JSON.stringify(pair.map((a) => a.silent))})`);
+
   // --- A phone that stops the write part way: an abort, with no error event.
   const aborted = await page.evaluate(async () => {
     const { audioStore } = await import("/js/store.js");

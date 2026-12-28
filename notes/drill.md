@@ -929,7 +929,7 @@ fix that broke Review. What shipped, after fixing:
   from `scoring.score()` — which includes a thrown network or SDK-load error —
   so a Review said on the metro with a key filed ten "failed" goes:
   *Review done for today* on the strip, all ten still due, and the same ten
-  dealt again. `scoring.lastNoMatch` is the one signal; every other failure
+  dealt again. `scoring.lastNoMatch` (since v188 `scoring.heardNothing(blob)`) is the one signal; every other failure
   is filed "Not scored", as offline always was, and counts as spoken
   (unchanged from the rule earlier in this file).
 - **The next card's audio is made while you look at this one**
@@ -1133,5 +1133,8 @@ Antigravity's.
   silent go began before the first was answered. Passing the card after one
   still counts and puts it aside, and a card with nothing but silent goes is
   still new to Review (both from the review of #182).
+- **A go keeps its own answer.** "Azure heard nothing" was one flag shared by
+  every go being scored, so a first go that lost its signal could be marked
+  silent by the second. It is now kept by recording (`scoring.heardNothing`).
 
 Checked in `drill-fixes.js`.
