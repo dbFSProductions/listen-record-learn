@@ -300,8 +300,8 @@ missing, `npx playwright@1.49.1 install chromium`.
   whole history gives, and a full phone rescued. `restore-and-pages.js`: an old
   backup keeps newer decks, damaged cards, book pages past sixty, saving
   frozen after a failed restore.
-- `leftover-audio.js`: recordings no go points at go at start; everything that
-  only looks like one stays.
+- `leftover-audio.js`: a recording no go points at goes after thirty days, and
+  not if its go comes back first.
 - `take-order.js`: an older take finishing late leaves the newer on screen.
 - `drill-fixes.js`, `small-fixes.js`: v189's fixes from the December 2026
   review — the Record button mid-take, quiet typing, Back in Review, silent
@@ -544,7 +544,7 @@ state below changed, update this one.
 - v190: the newest five goes of each phrase are kept, older ones folded into
   `library.past` so levels and Review don't change; a restore keeps decks newer
   than the backup (format 2); pasted book pages have no cap. `notes/project.md`.
-- v191: recordings no go points at are deleted at start
+- v191: recordings no go has pointed at for thirty days are deleted
   (`library.sweepRecordings`). `notes/project.md`.
 - Not built: shadowing along with continuous speech. A tap on Record before
   the model audio has loaded used to be lost to a re-render; v159 repaints in
