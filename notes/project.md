@@ -338,3 +338,25 @@ start (`messages.packPages`) and is fetched when the page is opened.
 
 **A restore that is rolled back freezes saving until the reload**
 (`storageHealth.frozen`), because memory still holds the backup.
+
+## v191 — leftover recordings are cleared after thirty days
+
+`clearPurgedAudio` deletes the recordings of goes the app let go, so it only
+knows the ones it had listed. Two kinds stayed for good, unseen: a go recorded
+while the phone was too full to save it (the audio is written first), and a go
+missing from a backup that was then restored. `library.sweepRecordings` runs
+once at start and looks for recordings no go points at. dbFS agreed to it on
+28 December 2026.
+
+**It notes them first (`leftoverAudio`, id to date) and deletes one only when it
+has had no go for `LEFTOVER_DAYS`.** The first version deleted at once, and did
+nothing if the history was missing or unreadable. Claude's review showed that
+held for one opening: the next go writes a list of one, every older recording
+then looks like a leftover, and the backup restored afterwards has no audio left
+to go with it. Waiting covers that, restoring the wrong backup and then the
+right one, a go another tab holds but hasn't saved, and a go still being saved.
+The list isn't in the backup. Lost with the rest, it only starts the thirty
+days again.
+
+Voice notes (`msg:`) share the store and are left alone: `keepNoteAudio` clears
+the ones whose message has gone the next time one is kept.

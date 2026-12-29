@@ -32,6 +32,7 @@ const KEYS = {
   retired: "xerra.retired",
   past: "xerra.past",
   purgedAudio: "xerra.purgedAudio",
+  leftoverAudio: "xerra.leftoverAudio",
 };
 
 /* Level two. A phrase is read aloud until it has been said well four times;
@@ -56,6 +57,8 @@ const REVIEW_REST_DAYS = 7;
 /* Goes kept in full for each phrase; older ones are folded into
    `library.past` (see `library.prune`). */
 export const ATTEMPTS_KEEP = 5;
+// How long a recording no go points at is kept, in case its go comes back.
+export const LEFTOVER_DAYS = 30;
 /* A card shown in Review and not said is put away this many days. */
 export const REVIEW_ASIDE_DAYS = 3;
 /* The fifth string in deck-key space, after `*`, `★`, `family:` and
@@ -2044,6 +2047,45 @@ export const library = {
       // Still listed; next time.
     } finally {
       this.clearingAudio = false;
+    }
+  },
+
+  /* Recordings no go points at: one made when the phone was too full to save
+     its go, or one whose go was missing from a restored backup. Nothing can
+     show or play them, and `clearPurgedAudio` only knows the goes it let go.
+     Looked for once, at start (v191).
+
+     Its go may still come back, from a backup or from another tab, and
+     deleting is for good. So a leftover is only noted, with the date, and
+     deleted at a start LEFTOVER_DAYS later if it has had no go since. A
+     history that is missing or can't be read says nothing about what is a
+     leftover, so then nothing is noted or deleted.
+
+     A voice note's audio lives here too, under `msg:`. It isn't a go, and
+     `keepNoteAudio` looks after it. */
+  async sweepRecordings() {
+    try {
+      const keys = await audioStore.recordingKeys();
+      const stored = readJSON(KEYS.attempts, null);
+      if (storageHealth.frozen || !Array.isArray(stored)) return;
+      const known = new Set([...stored, ...this.attempts].map((a) => a?.id));
+      const before = readJSON(KEYS.leftoverAudio, null) ?? {};
+      const now = Date.now();
+      const noted = {};
+      const gone = [];
+      for (const key of keys) {
+        if (known.has(key) || String(key).startsWith("msg:")) continue;
+        // Not a date, or one still to come (the clock was changed): start again.
+        const since = Number.isFinite(before[key]) && before[key] <= now ? before[key] : now;
+        if (now - since >= LEFTOVER_DAYS * 86400e3) gone.push(key);
+        else noted[key] = since;
+      }
+      if (gone.length) await audioStore.deleteRecordings(gone);
+      // Not `writeJSON`: a refusal here is nothing to tell anyone about.
+      if (Object.keys(noted).length) localStorage.setItem(KEYS.leftoverAudio, JSON.stringify(noted));
+      else localStorage.removeItem(KEYS.leftoverAudio);
+    } catch {
+      // Next time.
     }
   },
 
